@@ -141,9 +141,10 @@ export function AskLohith({ mode }: { mode: ExperienceId }) {
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="cine-focus flex min-h-[48px] items-center gap-2 rounded-full border border-white/15 bg-[#0e0e0e]/95 px-4 text-sm font-medium text-[#f4f1ea] shadow-2xl backdrop-blur hover:border-[#ff7849]"
+        className="cine-focus flex min-h-[48px] w-12 items-center justify-center gap-2 rounded-full border border-white/15 bg-[#0e0e0e]/95 text-sm font-medium text-[#f4f1ea] shadow-2xl backdrop-blur hover:border-[#ff7849] sm:w-auto sm:px-4"
       >
-        <MessageCircle aria-hidden="true" className="h-4 w-4 text-[#ff7849]" /> Ask Lohith
+        {/* Icon-only on phones so it covers less of the page; the name stays for screen readers. */}
+        <MessageCircle aria-hidden="true" className="h-4 w-4 text-[#ff7849]" /> <span className="sr-only sm:not-sr-only">Ask Lohith</span>
       </button>
     </div>
   );

@@ -55,9 +55,10 @@ export function ExperienceNav({ mode, theme, links }: { mode?: ExperienceId; the
   return (
     <header className={`no-print sticky top-0 z-40 border-b backdrop-blur-md ${t.bar}`}>
       <div className="shell-wide flex h-14 items-center gap-3 sm:gap-5">
-        <Link href="/?intro=skip" className="cine-focus flex min-h-[44px] items-center gap-2 rounded-sm font-anton text-lg uppercase tracking-wide" aria-label={`${profile.name}, home`}>
-          <span className={t.mark}>LK</span>
-          <span className="hidden sm:inline">{profile.name}</span>
+        <Link href="/?intro=skip" className="cine-focus flex min-h-[44px] items-center gap-2 rounded-sm font-anton text-lg uppercase tracking-wide">
+          <span aria-hidden="true" className={t.mark}>LK</span>
+          <span className="sr-only sm:not-sr-only">{profile.name}</span>
+          <span className="sr-only">, home</span>
         </Link>
         <nav aria-label="Sections" className="hidden flex-1 items-center gap-5 text-sm lg:flex">
           {links.map((l) => (

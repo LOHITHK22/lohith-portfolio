@@ -110,11 +110,11 @@ export function CommandPalette() {
 
   useEffect(() => {
     if (open) {
+      track("command_palette_open");
+    } else {
+      // Reset on close, not on open, so nothing typed right after opening is wiped.
       setQuery("");
       setActiveIndex(0);
-      track("command_palette_open");
-      const t = window.setTimeout(() => inputRef.current?.focus(), 50);
-      return () => window.clearTimeout(t);
     }
   }, [open]);
 
@@ -170,6 +170,8 @@ export function CommandPalette() {
               <Search className="h-4 w-4 shrink-0 text-slate-400" />
               <input
                 ref={inputRef}
+                // Focused as it mounts, before the first paint: a 50 ms delay here lost the first keystrokes.
+                autoFocus
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}

@@ -14,8 +14,9 @@ export function SubpageNav({ current }: { current: string }) {
   return (
     <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-ink-950/85 backdrop-blur">
       <div className="section-shell flex h-16 items-center justify-between gap-4">
-        <Link href="/?intro=skip" aria-label="Lohith Kovuri, home" className="font-hero text-lg font-black tracking-tight text-white">
-          LK<span className="text-teal">.</span>
+        <Link href="/?intro=skip" className="font-hero text-lg font-black tracking-tight text-white">
+          <span aria-hidden="true">LK<span className="text-teal">.</span></span>
+          <span className="sr-only">Lohith Kovuri, home</span>
         </Link>
         <nav aria-label="Site" className="flex items-center gap-1 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] sm:gap-2 sm:tracking-[0.16em]">
           {LINKS.map((l) => (

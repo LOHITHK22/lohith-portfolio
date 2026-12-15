@@ -18,10 +18,11 @@ async function shot(page, name, opts = {}) {
 async function scrollThrough(page) {
   await page.evaluate(async () => {
     for (let y = 0; y < document.body.scrollHeight; y += innerHeight / 2) {
-      window.scrollTo(0, y);
+      window.scrollTo({ top: y, behavior: "instant" });
       await new Promise((r) => setTimeout(r, 120));
     }
-    window.scrollTo(0, 0);
+    // Instant: the site uses smooth scrolling, and a capture taken mid-scroll misplaces fixed headers.
+    window.scrollTo({ top: 0, behavior: "instant" });
   });
   await page.waitForTimeout(400);
 }
@@ -107,6 +108,7 @@ for (const [w, [width, height]] of Object.entries(SIZES)) {
     await dial.focus();
     await page.keyboard.press("Home");
     await page.keyboard.press("ArrowRight");
+    await page.waitForTimeout(900); // the hand's rotation transition (--m-slow)
     await shot(page, `${w}-state-time-dial`);
   });
   await step(`${w} agent run`, async () => {

@@ -66,7 +66,7 @@ jobs:
     name: Lighthouse and screenshots
     if: github.event_name == 'workflow_dispatch' || github.head_ref == 'feat/cinematic-portfolio-v2'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
         with:
@@ -89,9 +89,12 @@ jobs:
             url="http://localhost:3100/$p"; [ "$p" = home ] && url="http://localhost:3100/"
             for ff in mobile desktop; do
               preset=""; [ "$ff" = desktop ] && preset="--preset=desktop"
-              CHROME_PATH=$CHROME npx --yes lighthouse@12 "$url" $preset --quiet \
-                --chrome-flags="--headless=new --no-sandbox" \
-                --output=json --output=html --output-path="artifacts/lighthouse/$p-$ff" || echo "lighthouse failed for $p $ff"
+              # Three runs per page: shared runners are noisy; the summary reports the median run.
+              for i in 1 2 3; do
+                CHROME_PATH=$CHROME npx --yes lighthouse@12 "$url" $preset --quiet \
+                  --chrome-flags="--headless=new --no-sandbox" \
+                  --output=json --output=html --output-path="artifacts/lighthouse/$p-$ff-run$i" || echo "lighthouse failed for $p $ff run $i"
+              done
             done
           done
           node scripts/ci/lighthouse-summary.mjs artifacts/lighthouse | tee -a "$GITHUB_STEP_SUMMARY"
