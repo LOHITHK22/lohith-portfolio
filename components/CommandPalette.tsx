@@ -22,7 +22,11 @@ import {
 import { profile } from "@/data/profile";
 import { track } from "@/lib/analytics";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
-import { openAgentTeam } from "@/lib/agentTeamEvents";
+import { useRouter } from "next/navigation";
+import { experienceModes } from "@/data/experiences";
+import { flagshipProjects } from "@/data/projects";
+import { unpublishedProjects } from "@/data/unpublishedProjects";
+import { skillGroups } from "@/data/skills";
 
 type Command = {
   id: string;
@@ -33,10 +37,6 @@ type Command = {
   action: () => void;
 };
 
-const scrollTo = (id: string) => {
-  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-};
-
 export function CommandPalette() {
   const reducedMotion = useReducedMotion();
   const [open, setOpen] = useState(false);
@@ -44,42 +44,28 @@ export function CommandPalette() {
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const commands: Command[] = useMemo(
-    () => [
-      { id: "top", label: "Go to top", hint: "Hero", icon: Home, action: () => scrollTo("top") },
-      { id: "pipelinemedic", label: "PipelineMedic AI", hint: "Flagship system", icon: Sparkles, keywords: "mcp incident agent", action: () => scrollTo("pipelinemedic") },
-      {
-        id: "projects",
-        label: "Projects",
-        hint: "Section",
-        icon: Wrench,
-        keywords: "case studies engineering",
-        action: () => scrollTo("projects"),
-      },
-      {
-        id: "ai-lab",
-        label: "AI Lab",
-        hint: "Interactive demos",
-        icon: FlaskConical,
-        keywords: "mcp rag tool calling orchestration demo",
-        action: () => scrollTo("ai-lab"),
-      },
-      { id: "skills", label: "Skills", hint: "Section", icon: Wrench, action: () => scrollTo("skills") },
-      {
-        id: "experience",
-        label: "Experience",
-        hint: "Section",
-        icon: Briefcase,
-        action: () => scrollTo("experience"),
-      },
-      {
-        id: "education",
-        label: "Education & Certifications",
-        hint: "Section",
-        icon: GraduationCap,
-        action: () => scrollTo("education-heading"),
-      },
-      { id: "contact", label: "Contact", hint: "Section", icon: Mail, action: () => scrollTo("contact") },
+  const router = useRouter();
+  const commands: Command[] = useMemo(() => {
+    const go = (href: string) => () => router.push(href);
+    const external = (href: string, event: "github_click" | "linkedin_click") => () => {
+      track(event, { source: "command_palette" });
+      window.open(href, "_blank", "noopener,noreferrer");
+    };
+    return [
+      { id: "home", label: "Home", hint: "Choose an experience", icon: Home, keywords: "start switch experience", action: go("/?intro=skip") },
+      ...experienceModes.map((m) => ({ id: m.id, label: `${m.label} experience`, hint: m.description, icon: m.id === "recruiter" ? Zap : m.id === "developer" ? Wrench : m.id === "visitor" ? Sparkles : FlaskConical, keywords: m.title, action: go(m.href) })),
+      ...flagshipProjects.map((p) => ({ id: `project-${p.id}`, label: p.name, hint: "Case study", icon: Briefcase, keywords: `project ${p.tech.join(" ")}`, action: go(`/projects/${p.id}`) })),
+      ...unpublishedProjects.map((p) => ({ id: `project-${p.id}`, label: p.name, hint: "Project (details unpublished)", icon: Briefcase, keywords: "project", action: go(`/projects/${p.id}`) })),
+      ...skillGroups.map((g) => ({ id: `skills-${g.id}`, label: `Skills: ${g.label}`, hint: g.skills.slice(0, 3).join(", "), icon: GraduationCap, keywords: `skill ${g.skills.join(" ")}`, action: go("/recruiter#skills") })),
+      { id: "incident", label: "Pipeline Incident Commander", hint: "Playable simulation", icon: FlaskConical, keywords: "demo pipelinemedic kafka flink airflow", action: go("/playground/incident-commander") },
+      { id: "sql", label: "SQL Detective", hint: "Browser-local SQL challenges", icon: FlaskConical, keywords: "demo sqlite data quality", action: go("/playground/sql-detective") },
+      { id: "agent-run", label: "Agent orchestration demo", hint: "Planner, executor, evaluator, approval", icon: FlaskConical, keywords: "demo jarvis trace", action: go("/explorer#agent-run") },
+      { id: "ai-lab", label: "AI Lab demos", hint: "MCP, tool calling, RAG evaluation", icon: FlaskConical, keywords: "mcp rag tool calling orchestration demo", action: go("/explorer#ai-lab") },
+      { id: "ai-team", label: "Meet My AI Team", hint: "Narrated, scripted introduction", icon: Users, keywords: "audio voice agents tour", action: go("/explorer#ai-team") },
+      { id: "agent-hq", label: "Agent HQ", hint: "The agents' office", icon: Users, action: go("/agent-hq") },
+      { id: "agents", label: "Agent Activity Center", hint: "Real scheduled runs", icon: Users, keywords: "github actions maintenance monitoring", action: go("/agents") },
+      { id: "resources", label: "AI Resources", hint: "Curated reading list", icon: FlaskConical, keywords: "papers mcp rag links", action: go("/resources") },
+      { id: "event", label: "AI Event Mode", hint: "45-second narrated demo", icon: Zap, keywords: "event demo", action: go("/event") },
       {
         id: "resume",
         label: "View Resume",
@@ -91,56 +77,18 @@ export function CommandPalette() {
           window.open(profile.resumeUrl, "_blank", "noopener,noreferrer");
         },
       },
-      {
-        id: "recruiter",
-        label: "Recruiter Mode",
-        hint: "30-second summary",
-        icon: Zap,
-        action: () => {
-          track("recruiter_mode_open", { source: "command_palette" });
-          window.location.href = "/recruiter";
-        },
-      },
-      {
-        id: "github",
-        label: "Open GitHub",
-        hint: profile.githubLabel,
-        icon: Github,
-        action: () => {
-          track("github_click", { source: "command_palette" });
-          window.open(profile.githubUrl, "_blank", "noopener,noreferrer");
-        },
-      },
-      {
-        id: "linkedin",
-        label: "Open LinkedIn",
-        hint: profile.linkedinLabel,
-        icon: Linkedin,
-        action: () => {
-          track("linkedin_click", { source: "command_palette" });
-          window.open(profile.linkedinUrl, "_blank", "noopener,noreferrer");
-        },
-      },
-      {
-        id: "ai-team",
-        label: "Meet My AI Team",
-        hint: "Narrated agent introduction",
-        icon: Users,
-        keywords: "audio voice agents tour",
-        action: () => openAgentTeam(),
-      },
-      { id: "agents", label: "Agent Activity Center", hint: "Real scheduled runs", icon: Users, keywords: "github actions maintenance monitoring", action: () => (window.location.href = "/agents") },
-      { id: "resources", label: "AI Resources", hint: "Curated reading list", icon: FlaskConical, keywords: "papers mcp rag links", action: () => (window.location.href = "/resources") },
-      { id: "event", label: "Launch AI Experience", hint: "45 seconds", icon: Zap, keywords: "event demo", action: () => (window.location.href = "/event") },
-    ],
-    []
-  );
+      { id: "contact", label: "Contact", hint: profile.email, icon: Mail, keywords: "email hire", action: go("/recruiter#contact") },
+      { id: "github", label: "Open GitHub", hint: profile.githubLabel, icon: Github, action: external(profile.githubUrl, "github_click") },
+      { id: "linkedin", label: "Open LinkedIn", hint: profile.linkedinLabel, icon: Linkedin, action: external(profile.linkedinUrl, "linkedin_click") },
+      { id: "replay", label: "Replay intro", hint: "Cinematic opening", icon: Sparkles, action: () => window.location.assign("/?intro=replay") },
+    ];
+  }, [router]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return commands;
     return commands.filter(
-      (c) => c.label.toLowerCase().includes(q) || c.keywords?.toLowerCase().includes(q)
+      (c) => c.label.toLowerCase().includes(q) || c.hint.toLowerCase().includes(q) || c.keywords?.toLowerCase().includes(q)
     );
   }, [commands, query]);
 

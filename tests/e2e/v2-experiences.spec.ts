@@ -1,0 +1,211 @@
+import { test, expect, type Page } from "@playwright/test";
+import { answerFor, buildKnowledge, NO_ANSWER } from "@/lib/knowledge";
+import { experienceModes } from "@/data/experiences";
+import { flagshipProjects } from "@/data/projects";
+import { unpublishedProjects } from "@/data/unpublishedProjects";
+import { milestones } from "@/data/timeline";
+
+// Cinematic portfolio v2: intro, experience selection, the four experiences, assistant fallback.
+
+function consoleErrors(page: Page) {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && !/_vercel\/insights|Failed to load resource/.test(m.text()) && errors.push(m.text()));
+  return errors;
+}
+const intro = (page: Page) => page.locator(".intro");
+
+test.describe("intro", () => {
+  test("plays on the first visit with Skip visible at once, then hands over to the selector and is not shown again", async ({ page }) => {
+    const errors = consoleErrors(page);
+    await page.goto("/");
+    await expect(intro(page)).toBeVisible();
+    await expect(page.getByRole("button", { name: /Skip intro/ })).toBeVisible();
+    await expect(intro(page)).toBeHidden({ timeout: 10_000 }); // ends by itself
+    await expect(page.getByRole("heading", { name: /Who.s visiting today/ })).toBeFocused();
+    await page.reload();
+    await expect(intro(page)).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+
+  test("Escape and the Skip button both skip it", async ({ page }) => {
+    await page.goto("/");
+    await expect(intro(page)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(intro(page)).toBeHidden({ timeout: 3000 });
+    await page.goto("/?intro=replay");
+    await expect(intro(page)).toBeVisible();
+    await page.getByRole("button", { name: /Skip intro/ }).click();
+    await expect(intro(page)).toBeHidden({ timeout: 3000 });
+  });
+
+  test("reduced-motion visitors get the static composition, not the intro", async ({ browser }) => {
+    const ctx = await browser.newContext({ reducedMotion: "reduce" });
+    const page = await ctx.newPage();
+    await page.goto("/");
+    await expect(intro(page)).toBeHidden();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lohith Kovuri");
+    await ctx.close();
+  });
+
+  test("direct links never show the intro, and client navigation home does not start it", async ({ page }) => {
+    await page.goto("/developer");
+    await page.getByRole("link", { name: /Lohith Kovuri, home/ }).click();
+    await page.waitForURL(/\/\?intro=skip$/);
+    await expect(intro(page)).toBeHidden();
+  });
+
+  test("without JavaScript the professional content is still there and nothing is covered", async ({ browser }) => {
+    const ctx = await browser.newContext({ javaScriptEnabled: false });
+    const page = await ctx.newPage();
+    await page.goto("/");
+    await expect(intro(page)).toBeHidden();
+    for (const m of experienceModes) await expect(page.locator(`a[href="${m.href}"]`).first()).toBeVisible();
+    await expect(page.getByText(/Currently Data Analyst at Uline/)).toBeVisible();
+    await page.goto("/recruiter");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lohith Kovuri");
+    await ctx.close();
+  });
+});
+
+test.describe("experience selection", () => {
+  test("four options, each routes to its experience; the choice is remembered, and can be forgotten", async ({ page }) => {
+    await page.goto("/?intro=skip");
+    for (const m of experienceModes) {
+      await expect(page.locator(".portal", { hasText: m.title })).toHaveAttribute("href", m.href);
+    }
+    await page.locator(".portal--recruiter").click();
+    await page.waitForURL(/\/recruiter$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/\?intro=skip$/);
+    await page.reload();
+    await expect(page.getByText(/Last time you chose/)).toContainText("Recruiter");
+    await page.getByLabel("Remember my choice on this device").uncheck();
+    await expect(page.getByText(/Last time you chose/)).toBeHidden();
+    expect(await page.evaluate(() => localStorage.getItem("lk.experience.v1"))).toBeNull();
+    await page.goForward();
+    await expect(page).toHaveURL(/\/recruiter$/);
+  });
+
+  test("arrow keys move between portals", async ({ page }) => {
+    await page.goto("/?intro=skip");
+    await page.locator(".portal--recruiter").focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.locator(".portal--developer")).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.locator(".portal--explorer")).toBeFocused();
+  });
+
+  test("career-fair QR codes redirect to the recruiter view", async ({ page }) => {
+    await page.goto("/?careerfair=true");
+    await expect(page).toHaveURL(/\/recruiter\?careerfair=true$/);
+  });
+});
+
+test.describe("experiences", () => {
+  const ROUTES = ["/recruiter", "/developer", "/visitor", "/explorer", ...flagshipProjects.map((p) => `/projects/${p.id}`), ...unpublishedProjects.map((p) => `/projects/${p.id}`)];
+
+  test("every experience and project page renders one h1 without console errors", async ({ page }) => {
+    const errors = consoleErrors(page);
+    for (const r of ROUTES) {
+      const res = await page.goto(r);
+      expect(res?.status(), r).toBe(200);
+      await expect(page.getByRole("heading", { level: 1 }), r).toHaveCount(1);
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test("recruiter: resume, contact card, email and LinkedIn are real", async ({ page, request }) => {
+    await page.goto("/recruiter");
+    const resume = page.getByRole("link", { name: /Download resume/ });
+    expect((await request.get((await resume.getAttribute("href"))!)).status()).toBe(200);
+    expect((await request.get("/event/lohith-kovuri.vcf")).status()).toBe(200);
+    await expect(page.getByRole("link", { name: /Contact me/ })).toHaveAttribute("href", "mailto:lohithkovuri321@gmail.com");
+    await expect(page.getByRole("link", { name: "LinkedIn" }).first()).toHaveAttribute("href", "https://linkedin.com/in/contact-lohithkovuri");
+    for (const n of ["75,000+", "15 hrs", "22%"]) await expect(page.getByText(n, { exact: true })).toBeVisible();
+    await expect(page.getByText("250,000")).toHaveCount(0); // not supported by the resume
+  });
+
+  test("Switch experience is available everywhere and works from the keyboard", async ({ page }) => {
+    await page.goto("/recruiter");
+    await page.getByText("Switch experience").click();
+    await page.getByRole("link", { name: /^Developer/ }).click();
+    await page.waitForURL(/\/developer$/);
+    await page.locator("summary", { hasText: "Switch" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("link", { name: /^Explorer/ })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("link", { name: /^Explorer/ })).toBeHidden();
+  });
+
+  test("Ctrl+K command menu finds demos and navigates", async ({ page }) => {
+    await page.goto("/visitor", { waitUntil: "networkidle" }); // the palette is loaded lazily
+    await page.keyboard.press("Control+k");
+    await expect(page.getByRole("listbox")).toBeVisible();
+    await page.keyboard.type("sql detective");
+    await page.keyboard.press("Enter");
+    await page.waitForURL(/\/playground\/sql-detective$/);
+  });
+
+  test("developer workspace switches projects and shows the recovery paths", async ({ page }) => {
+    await page.goto("/developer");
+    await page.getByRole("radio", { name: /Model proposes a shell command/ }).click();
+    await expect(page.getByText("Blocked in code.")).toBeVisible();
+    await page.getByRole("button", { name: /^JARVIS/ }).click();
+    await expect(page.getByText(/Private repository, no published results/)).toBeVisible();
+  });
+
+  test("visitor time dial moves with the keyboard", async ({ page }) => {
+    await page.goto("/visitor");
+    const dial = page.getByRole("slider", { name: "Timeline" });
+    await dial.focus();
+    await page.keyboard.press("Home");
+    await expect(dial).toHaveAttribute("aria-valuetext", `${milestones[0].year}: ${milestones[0].title}`);
+    await page.keyboard.press("ArrowRight");
+    await expect(dial).toHaveAttribute("aria-valuenow", "1");
+  });
+
+  test("explorer orchestration trace steps through a failure", async ({ page }) => {
+    await page.goto("/explorer");
+    await page.getByRole("radio", { name: "Approval denied" }).click();
+    await expect(page.getByText(/no action taken/)).toBeVisible({ timeout: 15_000 });
+  });
+
+  test("Ask Lohith answers from local search when the live model is unavailable", async ({ page }) => {
+    // Never reach the paid model in tests.
+    await page.route("**/api/ask", (r) => r.fulfill({ json: { answer: "not configured", live: false } }));
+    await page.goto("/recruiter");
+    await page.getByRole("button", { name: "Ask Lohith" }).click();
+    await page.getByLabel("Your question about Lohith").fill("What degree does he have?");
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Ask Lohith" });
+    await expect(dialog).toContainText("M.S. Data Science");
+    await expect(dialog).toContainText("Local search of site content");
+  });
+});
+
+test.describe("knowledge base (unit)", () => {
+  const docs = buildKnowledge();
+  test("answers are grounded and unknowns are refused", () => {
+    expect(answerFor("Where did he study?", "recruiter", docs).text).toContain("Rowan University");
+    expect(answerFor("What is PipelineMedic?", "developer", docs).text).toContain("Architecture:");
+    expect(answerFor("Is he certified on AWS?", "visitor", docs).text).toContain("AWS Certified");
+    expect(answerFor("What demos can I try?", "explorer", docs).text).toContain("Try it:");
+    expect(answerFor("What is his favourite food?", "visitor", docs).text).toBe(NO_ANSWER);
+    expect(answerFor("Does he need visa sponsorship?", "recruiter", docs).text).toContain("not listed");
+  });
+});
+
+test.describe("mobile", () => {
+  for (const width of [320, 390]) {
+    test(`no horizontal overflow on the main routes at ${width}px @mobile`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      for (const r of ["/?intro=skip", "/recruiter", "/developer", "/visitor", "/explorer"]) {
+        await page.goto(r);
+        const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        expect(over, r).toBeLessThanOrEqual(0);
+      }
+    });
+  }
+});

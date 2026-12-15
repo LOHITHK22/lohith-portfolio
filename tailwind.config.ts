@@ -10,6 +10,16 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        // v2 tokens (app/design-system.css): cinematic, recruiter (r), developer (d).
+        cine: {
+          bg: "var(--c-bg)", bg2: "var(--c-bg-2)", bg3: "var(--c-bg-3)", fg: "var(--c-fg)", fg2: "var(--c-fg-2)",
+          fg3: "var(--c-fg-3)", accent: "var(--c-accent)", deep: "var(--c-accent-deep)", hi: "var(--c-accent-hi)", line: "var(--c-line)",
+        },
+        r: { bg: "var(--r-bg)", bg2: "var(--r-bg-2)", fg: "var(--r-fg)", fg2: "var(--r-fg-2)", accent: "var(--r-accent)", line: "var(--r-line)" },
+        d: {
+          bg: "var(--d-bg)", bg2: "var(--d-bg-2)", bg3: "var(--d-bg-3)", fg: "var(--d-fg)", fg2: "var(--d-fg-2)",
+          green: "var(--d-green)", amber: "var(--d-amber)", line: "var(--d-line)",
+        },
         // Midnight-blue / charcoal scale for the AI-lab look.
         // Teal-black scale shared with the Design A hero.
         base: {
@@ -33,6 +43,7 @@ const config: Config = {
         },
       },
       fontFamily: {
+        anton: ["var(--f-display)"],
         hero: ["var(--font-hero)", "var(--font-display)", "ui-sans-serif", "sans-serif"],
         display: ["var(--font-display)", "var(--font-inter)", "ui-sans-serif", "sans-serif"],
         sans: [

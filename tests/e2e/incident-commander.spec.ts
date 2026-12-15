@@ -341,8 +341,8 @@ test.describe("Incident Commander", () => {
     expect(after.filter((u) => !isPrefetch(u) && !u.includes("/_vercel/insights/"))).toEqual([]);
   });
 
-  test("homepage card and the PipelineMedic case study link to the simulator", async ({ page }) => {
-    await page.goto("/");
+  test("AI Lab card and the PipelineMedic case study link to the simulator", async ({ page }) => {
+    await page.goto("/explorer");
     const section = page.locator("#playground");
     await expect(section.getByRole("link", { name: /Fix a Broken Pipeline/ })).toHaveAttribute("href", ROUTE);
     await page.goto("/projects/pipelinemedic-ai");

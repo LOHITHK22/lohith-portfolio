@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, ExternalLink, Github, AlertTriangle, CheckCircle2, FileText } from "lucide-react";
+import { ArrowRight, ExternalLink, Github, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { flagshipProjects } from "@/data/projects";
 import { caseStudies } from "@/data/caseStudies";
 import { profile } from "@/data/profile";
 import { ArchitectureExplorer } from "@/components/ArchitectureExplorer";
 import { Footer } from "@/components/Footer";
+import { ExperienceNav } from "@/components/navigation/ExperienceNav";
+import { ExperienceExtras } from "@/components/shared/ExperienceExtras";
+import { unpublishedProjects } from "@/data/unpublishedProjects";
 
 // Data-platform case studies link to the hands-on SQL challenge.
 const PLAYGROUND_DATA_PROJECTS = ["aws-streaming-platform", "retailbench"];
@@ -14,36 +17,78 @@ const PLAYGROUND_DATA_PROJECTS = ["aws-streaming-platform", "retailbench"];
 const INCIDENT_PROJECT = "pipelinemedic-ai";
 
 export function generateStaticParams() {
-  return flagshipProjects.filter((p) => caseStudies[p.id]).map((p) => ({ id: p.id }));
+  return [...flagshipProjects.filter((p) => caseStudies[p.id]), ...unpublishedProjects].map((p) => ({ id: p.id }));
 }
 
 export function generateMetadata({ params }: { params: { id: string } }): Metadata {
-  const project = flagshipProjects.find((p) => p.id === params.id);
+  const project = flagshipProjects.find((p) => p.id === params.id) ?? unpublishedProjects.find((p) => p.id === params.id);
   if (!project) return {};
-  return { title: `${project.name} case study`, description: project.tagline };
+  const description = "tagline" in project ? project.tagline : project.summary;
+  return { title: `${project.name} case study`, description, alternates: { canonical: `/projects/${project.id}` } };
+}
+
+/** Pages for projects with no public material yet: scope as described, clearly unverified. */
+function UnpublishedPage({ id }: { id: string }) {
+  const p = unpublishedProjects.find((x) => x.id === id)!;
+  return (
+    <div className="min-h-screen bg-d-bg text-d-fg">
+      <ExperienceNav theme="graphite" links={[]} />
+      <main id="main-content" className="shell py-14 sm:py-20">
+        <p className="font-mono text-xs text-d-amber">Project · details not yet published</p>
+        <h1 className="mt-3 text-[length:var(--t-2xl)] font-semibold tracking-tight">{p.name}</h1>
+        <p className="mt-4 max-w-[64ch] text-[length:var(--t-md)] leading-relaxed text-d-fg2">{p.summary}</p>
+        <p role="note" className="mt-8 flex max-w-[70ch] gap-2 rounded border border-d-amber/40 bg-d-amber/5 p-4 text-sm">
+          <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-d-amber" />
+          The repository is private and no results, metrics or outputs are published, so this page lists only the scope as Lohith describes it. None of it is presented as verified, and nothing here connects to a running system.
+        </p>
+        {p.flow && (
+          <>
+            <h2 className="mt-12 font-mono text-xs uppercase tracking-[0.2em] text-d-fg2">Pipeline, as described</h2>
+            <ol className="mt-4 flex flex-wrap gap-2 font-mono text-xs">
+              {p.flow.map((f, i) => (
+                <li key={f} className="rounded border border-d-line px-2.5 py-1.5 text-d-fg2">{String(i + 1).padStart(2, "0")} {f}</li>
+              ))}
+            </ol>
+          </>
+        )}
+        <h2 className="mt-12 font-mono text-xs uppercase tracking-[0.2em] text-d-fg2">Scope, as described</h2>
+        <ul className="mt-4 list-disc space-y-1.5 pl-5 text-d-fg2">
+          {p.scope.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+        </ul>
+        {p.stack && <p className="mt-6 text-sm text-d-fg2">Stack, as described: {p.stack.join(", ")}</p>}
+        <p className="mt-12 text-sm text-d-fg2">
+          Verified work you can inspect today: <Link href="/projects/pipelinemedic-ai" className="text-d-green underline">PipelineMedic AI</Link> ·{" "}
+          <Link href="/explorer#agent-run" className="text-d-green underline">agent orchestration traces</Link>
+        </p>
+      </main>
+      <ExperienceExtras mode="developer" />
+    </div>
+  );
 }
 
 export default function CaseStudyPage({ params }: { params: { id: string } }) {
+  if (unpublishedProjects.some((p) => p.id === params.id)) return <UnpublishedPage id={params.id} />;
   const project = flagshipProjects.find((p) => p.id === params.id);
   const study = caseStudies[params.id];
   if (!project || !study) notFound();
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": project.githubUrl ? "SoftwareSourceCode" : "CreativeWork",
+    name: project.name,
+    description: project.tagline,
+    author: { "@type": "Person", name: profile.name, url: profile.githubUrl },
+    keywords: project.tech.join(", "),
+    ...(project.githubUrl ? { codeRepository: project.githubUrl } : {}),
+  };
 
   const others = flagshipProjects.filter((p) => p.id !== project.id && caseStudies[p.id]);
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-white/5 bg-base-950/80 backdrop-blur-xl">
-        <div className="section-shell flex h-14 items-center justify-between">
-          <Link href="/#projects" className="btn-ghost !px-2 text-sm">
-            <ArrowLeft className="h-4 w-4" />
-            {profile.name}
-          </Link>
-          <a href={profile.resumeUrl} target="_blank" rel="noopener noreferrer" className="btn-ghost !px-3 text-xs">
-            <FileText className="h-3.5 w-3.5" />
-            Resume
-          </a>
-        </div>
-      </header>
+      <ExperienceNav theme="graphite" links={[]} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
       <main id="main-content" className="relative isolate overflow-hidden">
         <div
@@ -217,6 +262,7 @@ export default function CaseStudyPage({ params }: { params: { id: string } }) {
         </section>
       </main>
       <Footer />
+      <ExperienceExtras mode="developer" />
     </>
   );
 }

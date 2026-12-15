@@ -9,6 +9,8 @@ const MAX_ANSWER_TOKENS = 300;
 
 type AskResponse = {
   answer: string;
+  /** true only when the model actually answered; false means a local canned reply. */
+  live: boolean;
   projectId: string | null;
   sectionId: string | null;
 };
@@ -17,7 +19,7 @@ type AskResponse = {
 const NO_STORE = { "Cache-Control": "no-store" };
 
 function fallbackResponse(answer: string): NextResponse<AskResponse> {
-  return NextResponse.json({ answer, projectId: null, sectionId: null }, { headers: NO_STORE });
+  return NextResponse.json({ answer, live: false, projectId: null, sectionId: null }, { headers: NO_STORE });
 }
 
 function errorResponse(status: number, error: string) {
@@ -98,7 +100,7 @@ export async function POST(req: NextRequest) {
         ? reply.section_id
         : null;
 
-    return NextResponse.json({ answer, projectId, sectionId } satisfies AskResponse, { headers: NO_STORE });
+    return NextResponse.json({ answer, live: true, projectId, sectionId } satisfies AskResponse, { headers: NO_STORE });
   } catch (err) {
     // Log the kind of failure only: never the error object, which can carry request details.
     const e = err as { name?: string; status?: number; code?: string };

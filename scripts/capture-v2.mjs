@@ -1,0 +1,140 @@
+// Review screenshots of the v2 experiences from a running production build.
+// Usage: node scripts/capture-v2.mjs [baseUrl] [outDir]   (run in CI; see .github/workflows/v2-verification.yml)
+import { chromium } from "@playwright/test";
+import { mkdirSync } from "fs";
+
+const BASE = process.argv[2] ?? "http://localhost:3100";
+const OUT = process.argv[3] ?? "artifacts/screenshots";
+mkdirSync(OUT, { recursive: true });
+const SIZES = { "390": [390, 844], "768": [768, 1024], "1440": [1440, 900], "1920": [1920, 1080] };
+const ROUTES = ["recruiter", "developer", "visitor", "explorer", "projects/pipelinemedic-ai", "projects/jarvis"];
+const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || "chrome" });
+const failures = [];
+
+async function shot(page, name, opts = {}) {
+  await page.screenshot({ path: `${OUT}/${name}.png`, ...opts });
+}
+// Scroll the whole page so in-view animations have run before a full-page capture.
+async function scrollThrough(page) {
+  await page.evaluate(async () => {
+    for (let y = 0; y < document.body.scrollHeight; y += innerHeight / 2) {
+      window.scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 120));
+    }
+    window.scrollTo(0, 0);
+  });
+  await page.waitForTimeout(400);
+}
+async function step(label, fn) {
+  try {
+    await fn();
+  } catch (e) {
+    failures.push(`${label}: ${String(e.message ?? e).split("\n")[0]}`);
+  }
+}
+
+for (const [w, [width, height]] of Object.entries(SIZES)) {
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  // Never call the paid model while capturing.
+  await page.route("**/api/ask", (r) => r.fulfill({ json: { answer: "not configured", live: false } }));
+
+  await step(`${w} intro`, async () => {
+    // Freeze the intro's timers, then seek its CSS animations to fixed moments: deterministic frames.
+    await page.clock.install();
+    await page.goto(`${BASE}/`, { waitUntil: "load" });
+    for (const t of [300, 1200, 2200, 3300, 4400]) {
+      await page.evaluate((ms) => document.getAnimations().forEach((a) => { a.pause(); a.currentTime = ms; }), t);
+      await shot(page, `${w}-intro-${String(t).padStart(4, "0")}ms`);
+    }
+    await page.clock.runFor(6000); // intro hands over to the selector
+    await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
+    await page.waitForTimeout(300);
+    await shot(page, `${w}-selector`);
+  });
+
+  await step(`${w} home`, async () => {
+    await page.goto(`${BASE}/?intro=skip`, { waitUntil: "networkidle" });
+    await scrollThrough(page);
+    await shot(page, `${w}-home-full`, { fullPage: true });
+    if (width >= 1024) {
+      await page.locator(".portal--developer").hover();
+      await page.waitForTimeout(700);
+      await page.locator(".portals").screenshot({ path: `${OUT}/${w}-selector-hover-developer.png` });
+    }
+  });
+
+  for (const route of ROUTES) {
+    await step(`${w} ${route}`, async () => {
+      await page.goto(`${BASE}/${route}`, { waitUntil: "networkidle" });
+      await scrollThrough(page);
+      await shot(page, `${w}-${route.replace("/", "-")}`, { fullPage: true });
+    });
+  }
+
+  // Interactive states.
+  await step(`${w} switch menu`, async () => {
+    await page.goto(`${BASE}/recruiter`, { waitUntil: "networkidle" });
+    await page.locator("summary", { hasText: "Switch" }).first().click();
+    await page.waitForTimeout(300);
+    await shot(page, `${w}-state-switch-menu`);
+  });
+  await step(`${w} ask lohith`, async () => {
+    await page.getByRole("button", { name: "Ask Lohith" }).click();
+    await page.getByLabel("Your question about Lohith").fill("What degree does he have?");
+    await page.keyboard.press("Enter");
+    await page.getByText("Local search of site content").first().waitFor();
+    await shot(page, `${w}-state-ask-lohith`);
+  });
+  await step(`${w} command menu`, async () => {
+    await page.goto(`${BASE}/visitor`, { waitUntil: "networkidle" });
+    await page.keyboard.press("Control+k");
+    await page.getByRole("listbox").waitFor();
+    await page.keyboard.type("pipeline");
+    await shot(page, `${w}-state-command-menu`);
+  });
+  await step(`${w} recovery path`, async () => {
+    await page.goto(`${BASE}/developer`, { waitUntil: "networkidle" });
+    await page.getByRole("radio", { name: /Model proposes a shell command/ }).click();
+    await page.getByText("Blocked in code.").scrollIntoViewIfNeeded();
+    await shot(page, `${w}-state-recovery-blocked`);
+  });
+  await step(`${w} time dial`, async () => {
+    await page.goto(`${BASE}/visitor`, { waitUntil: "networkidle" });
+    const dial = page.getByRole("slider", { name: "Timeline" });
+    await dial.scrollIntoViewIfNeeded();
+    await dial.focus();
+    await page.keyboard.press("Home");
+    await page.keyboard.press("ArrowRight");
+    await shot(page, `${w}-state-time-dial`);
+  });
+  await step(`${w} agent run`, async () => {
+    await page.goto(`${BASE}/explorer#agent-run`, { waitUntil: "networkidle" });
+    await page.getByRole("radio", { name: "Evaluator rejects" }).click();
+    await page.waitForTimeout(4000);
+    await page.locator("#agent-run").scrollIntoViewIfNeeded();
+    await shot(page, `${w}-state-agent-run`);
+  });
+  await ctx.close();
+}
+
+// Reduced motion: the static composition, and the candidate PRISM reference captured exactly as PRISM does
+// (scripts/agents/browser.mjs captureScreens). Not copied over agents/prism/reference until approved.
+for (const [w, [width, height]] of Object.entries(SIZES)) {
+  await step(`${w} reduced motion`, async () => {
+    const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, reducedMotion: "reduce" });
+    const page = await ctx.newPage();
+    await page.goto(`${BASE}/`, { waitUntil: "networkidle", timeout: 60_000 });
+    await page.waitForTimeout(1500);
+    await shot(page, `${w}-reduced-motion-home`);
+    if (w === "1440") await shot(page, "prism-reference-candidate-design-a-1440x900");
+    await ctx.close();
+  });
+}
+
+await browser.close();
+console.log("saved to", OUT);
+if (failures.length) {
+  console.error("capture steps that failed:\n" + failures.join("\n"));
+  process.exitCode = 1;
+}

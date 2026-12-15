@@ -85,13 +85,15 @@ export async function smokeTest({ site, channel = process.env.PW_CHANNEL || "chr
     const page = await browser.newPage({ viewport: { width: 1366, height: 860 } });
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e)));
-    await check("homepage renders headline and Launch CTA", async () => {
-      await page.goto(site + "/", { waitUntil: "load", timeout: 60_000 });
+    await check("homepage renders headline and the experience selector", async () => {
+      await page.goto(site + "/?intro=skip", { waitUntil: "load", timeout: 60_000 });
       await page.getByRole("heading", { level: 1 }).first().waitFor({ timeout: 15_000 });
-      await page.getByRole("link", { name: /Launch AI Experience/ }).first().waitFor({ timeout: 15_000 });
+      await page.locator('a.portal[href="/recruiter"]').first().waitFor({ timeout: 15_000 });
     });
     await check("AI team overlay opens", async () => {
-      await page.locator("header").getByRole("button", { name: /ai team/i }).first().click();
+      await page.goto(site + "/explorer", { waitUntil: "load", timeout: 60_000 });
+      await page.evaluate(() => window.scrollTo(0, 1600)); // the launcher appears once the hero is passed
+      await page.getByRole("button", { name: /Meet my AI team/i }).first().click();
       await page.getByRole("dialog").first().waitFor({ timeout: 10_000 });
       await page.keyboard.press("Escape");
     });

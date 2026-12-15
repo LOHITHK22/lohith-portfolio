@@ -1,0 +1,115 @@
+# Verification for the cinematic portfolio v2 branch: full e2e suite, Lighthouse and review screenshots,
+# all against a production build inside the runner. Read-only: no deploys, no secrets, no paid APIs.
+name: v2 verification
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v2-verification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: Lint, types, unit tests, build, full e2e
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'feat/cinematic-portfolio-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npx tsc --noEmit
+      - run: node --test scripts/agents/tests/*.test.mjs scripts/security/tests/*.test.mjs
+      - run: npm run build
+      - name: Playwright (all 233+ tests, desktop + mobile projects)
+        id: e2e
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-report/results.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-html
+          PLAYWRIGHT_HTML_OPEN: never
+        run: npx playwright test --reporter=list,json,html
+      - name: Test totals
+        if: always()
+        run: |
+          node -e '
+            const fs = require("fs");
+            if (!fs.existsSync("playwright-report/results.json")) { console.log("no results.json"); process.exit(0); }
+            const s = require("./playwright-report/results.json").stats;
+            const line = `Playwright: ${s.expected} passed, ${s.unexpected} failed, ${s.flaky} flaky, ${s.skipped} skipped (${Math.round(s.duration / 1000)} s)`;
+            console.log(line);
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${line}\n`);
+          '
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-report
+          path: |
+            playwright-html/
+            playwright-report/
+            test-results/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  visual:
+    name: Lighthouse and screenshots
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'feat/cinematic-portfolio-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - name: Start production server
+        run: |
+          npx next start -p 3100 > server.log 2>&1 &
+          npx --yes wait-on@8 -t 60000 http://localhost:3100/recruiter
+      - name: Lighthouse (mobile and desktop)
+        run: |
+          mkdir -p artifacts/lighthouse
+          CHROME=$(command -v google-chrome)
+          for p in recruiter developer visitor explorer home; do
+            url="http://localhost:3100/$p"; [ "$p" = home ] && url="http://localhost:3100/"
+            for ff in mobile desktop; do
+              preset=""; [ "$ff" = desktop ] && preset="--preset=desktop"
+              CHROME_PATH=$CHROME npx --yes lighthouse@12 "$url" $preset --quiet \
+                --chrome-flags="--headless=new --no-sandbox" \
+                --output=json --output=html --output-path="artifacts/lighthouse/$p-$ff" || echo "lighthouse failed for $p $ff"
+            done
+          done
+          node scripts/ci/lighthouse-summary.mjs artifacts/lighthouse | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Screenshots (390, 768, 1440, 1920)
+        run: node scripts/capture-v2.mjs http://localhost:3100 artifacts/screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse
+          path: artifacts/lighthouse/
+          retention-days: 14
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: |
+            artifacts/screenshots/
+            server.log
+          retention-days: 14
+          if-no-files-found: ignore

@@ -476,19 +476,11 @@ test.describe("Agent HQ with reduced motion", () => {
   });
 });
 
-test.describe("Agent HQ and PRISM on the homepage", () => {
+test.describe("Agent HQ from the AI Lab", () => {
   test.beforeEach(async ({ page }) => instrument(page));
 
-  test("PRISM stops when Agent HQ announces narration", async ({ page }) => {
-    // PRISM's one autoplay attempt is allowed in this test browser.
-    await page.goto("/");
-    await expect.poll(() => playing(page), { timeout: 8000 }).toEqual(["/audio/prism/welcome.mp3"]);
-    await page.evaluate(() => window.dispatchEvent(new CustomEvent("site-audio-start", { detail: { owner: "agent-hq" } })));
-    await expect.poll(() => playing(page)).toEqual([]);
-  });
-
   test("the AI team section links to Agent HQ", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/explorer");
     await page.locator("#ai-team").getByRole("link", { name: /Agent HQ/ }).click();
     await expect(page).toHaveURL(/\/agent-hq$/);
     await expect(root(page)).toHaveAttribute("data-ready", "true");

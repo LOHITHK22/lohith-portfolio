@@ -19,6 +19,10 @@ const nextConfig = {
   poweredByHeader: false,
   // Explicit: never publish browser source maps (this is also the Next.js default).
   productionBrowserSourceMaps: false,
+  // Printed career-fair QR codes point at /?careerfair=true; the query string is carried over.
+  async redirects() {
+    return [{ source: "/", has: [{ type: "query", key: "careerfair", value: "true" }], destination: "/recruiter", permanent: false }];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

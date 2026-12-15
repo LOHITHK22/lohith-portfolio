@@ -54,3 +54,6 @@ next-env.d.ts
 
 # maintenance agents: local scratch checkout of the agent-data branch
 /.agent-data/
+
+# CI review artifacts (screenshots, Lighthouse)
+/artifacts/
