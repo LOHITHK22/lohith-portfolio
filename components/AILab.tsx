@@ -709,7 +709,7 @@ export function AILab() {
 
   return (
     <section id="ai-lab" className="section-shell py-16 sm:py-24">
-      <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-80px" }} variants={fadeUpVariants(reducedMotion)}>
+      <motion.div variants={fadeUpVariants(reducedMotion)}>
         <p className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.3em] text-teal">
           <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
           03 · AI Lab

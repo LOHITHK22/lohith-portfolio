@@ -263,3 +263,14 @@ html[data-intro="skip"] .intro { display: none; }
   body { background: #fff !important; color: #000 !important; }
 }
 
+
+/* Older AI Lab sections reused on /explorer: same components, remapped into the v2 palette and type.
+   Only this scope changes; /event and /agent-hq keep their teal look. */
+.v2-lab {
+  --teal: 255 120 73; --teal-soft: 255 154 118; --teal-glow: 255 196 170;
+  --accent-cyan: 255 120 73; --accent-violet: 255 77 36;
+  --base-950: 5 5 5; --base-900: 12 12 12; --base-850: 16 15 14; --base-800: 21 20 18;
+  --base-700: 31 29 27; --base-600: 46 43 40; --base-500: 70 66 61;
+  --font-hero: var(--f-display); --font-display: var(--f-display);
+}
+.v2-lab .font-hero, .v2-lab .font-display { font-weight: 400; letter-spacing: 0; text-transform: uppercase; }

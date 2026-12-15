@@ -20,7 +20,7 @@ export function TeamSection() {
         className="absolute inset-0"
         style={{
           background:
-            "radial-gradient(40% 60% at 28% 50%, rgba(25,211,197,0.12), transparent 70%), radial-gradient(35% 50% at 85% 30%, rgba(139,92,246,0.10), transparent 70%)",
+            "radial-gradient(40% 60% at 28% 50%, rgb(var(--teal, 25 211 197) / 0.12), transparent 70%), radial-gradient(35% 50% at 85% 30%, rgb(var(--accent-violet, 139 92 246) / 0.10), transparent 70%)",
         }}
       />
       <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-5 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
@@ -63,7 +63,7 @@ export function TeamSection() {
             <Link
               href="/agent-hq?intro=1"
               onClick={() => track("hero_cta_click", { cta: "ai_team_section" })}
-              className="inline-flex items-center gap-2 rounded-xl bg-teal px-5 py-3.5 text-sm font-bold text-[#021b19] shadow-[0_14px_40px_-12px_rgba(25,211,197,0.8)] transition-transform hover:-translate-y-0.5"
+              className="inline-flex items-center gap-2 rounded-xl bg-teal px-5 py-3.5 text-sm font-bold text-[#021b19] shadow-[0_14px_40px_-12px_rgb(var(--teal,25_211_197)/0.8)] transition-transform hover:-translate-y-0.5"
             >
               <Headphones className="h-4 w-4" /> Meet the team · {INTRO_FULL_LABEL}
             </Link>

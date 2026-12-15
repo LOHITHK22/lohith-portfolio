@@ -22,22 +22,23 @@ const config: Config = {
         },
         // Midnight-blue / charcoal scale for the AI-lab look.
         // Teal-black scale shared with the Design A hero.
+        // As CSS variables (same defaults) so the AI Lab can remap them inside `.v2-lab` (design-system.css).
         base: {
-          950: "#03080b",
-          900: "#061015",
-          850: "#08151b",
-          800: "#0b1c23",
-          700: "#12262e",
-          600: "#1c3640",
-          500: "#2c4b57",
+          950: "rgb(var(--base-950, 3 8 11) / <alpha-value>)",
+          900: "rgb(var(--base-900, 6 16 21) / <alpha-value>)",
+          850: "rgb(var(--base-850, 8 21 27) / <alpha-value>)",
+          800: "rgb(var(--base-800, 11 28 35) / <alpha-value>)",
+          700: "rgb(var(--base-700, 18 38 46) / <alpha-value>)",
+          600: "rgb(var(--base-600, 28 54 64) / <alpha-value>)",
+          500: "rgb(var(--base-500, 44 75 87) / <alpha-value>)",
         },
         // Design A: teal-black cinematic palette.
         ink: { 950: "#020608", 900: "#041014", 800: "#071a1f", 700: "#0c252b" },
-        teal: { DEFAULT: "#19d3c5", soft: "#5eead4", glow: "#a0fff0" },
+        teal: { DEFAULT: "rgb(var(--teal, 25 211 197) / <alpha-value>)", soft: "rgb(var(--teal-soft, 94 234 212) / <alpha-value>)", glow: "rgb(var(--teal-glow, 160 255 240) / <alpha-value>)" },
         accent: {
           DEFAULT: "#6366f1",
-          cyan: "#19d3c5",
-          violet: "#8b5cf6",
+          cyan: "rgb(var(--accent-cyan, 25 211 197) / <alpha-value>)",
+          violet: "rgb(var(--accent-violet, 139 92 246) / <alpha-value>)",
           emerald: "#34d399",
           amber: "#fbbf24",
         },

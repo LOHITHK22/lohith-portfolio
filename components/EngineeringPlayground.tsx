@@ -37,7 +37,7 @@ export function EngineeringPlayground() {
   const reducedMotion = useReducedMotion();
   return (
     <section id="playground" aria-labelledby="playground-heading" className="section-shell pb-16 sm:pb-24">
-      <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-80px" }} variants={fadeUpVariants(reducedMotion)}>
+      <motion.div variants={fadeUpVariants(reducedMotion)}>
         <p className="font-mono text-[11px] font-bold uppercase tracking-[0.3em] text-teal">Engineering Playground</p>
         <h2 id="playground-heading" className="mt-3 font-hero text-3xl font-black leading-[1] tracking-[-0.03em] text-white sm:text-4xl">
           Don&apos;t just read about it. <span className="text-teal">Try it.</span>

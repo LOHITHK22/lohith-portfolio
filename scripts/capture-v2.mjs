@@ -48,7 +48,8 @@ for (const [w, [width, height]] of Object.entries(SIZES)) {
       await shot(page, `${w}-intro-${String(t).padStart(4, "0")}ms`);
     }
     await page.clock.runFor(6000); // intro hands over to the selector
-    await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
+    // Finite intro animations jump to their end; the endless smoke/dust loops just keep playing.
+    await page.evaluate(() => document.getAnimations().forEach((a) => (a.effect?.getComputedTiming().endTime === Infinity ? a.play() : a.finish())));
     await page.waitForTimeout(300);
     await shot(page, `${w}-selector`);
   });

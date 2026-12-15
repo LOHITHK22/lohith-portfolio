@@ -55,7 +55,7 @@ export function AskLohith({ mode }: { mode: ExperienceId }) {
     const used = Number(sessionStorage.getItem(LIVE_LIMIT_KEY) ?? 0);
     if (used < LIVE_LIMIT) {
       try {
-        const res = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question }) });
+        const res = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question, mode }) });
         const data = (await res.json()) as { answer?: string; live?: boolean };
         if (data.live && data.answer) {
           sessionStorage.setItem(LIVE_LIMIT_KEY, String(used + 1));

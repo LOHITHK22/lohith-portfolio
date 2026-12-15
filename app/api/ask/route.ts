@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import OpenAI from "openai";
 import { buildSystemPrompt, VALID_SECTION_IDS, VALID_PROJECT_IDS } from "@/lib/portfolioContext";
 import { checkGlobalBudget, checkRateLimit } from "@/lib/askRateLimit";
-import { checkAskRequest, clientKey, parseQuestion } from "@/lib/askGuard";
+import { checkAskRequest, clientKey, parseMode, parseQuestion } from "@/lib/askGuard";
 
 const MAX_QUESTION_LENGTH = 300;
 const MAX_ANSWER_TOKENS = 300;
@@ -71,7 +71,7 @@ export async function POST(req: NextRequest) {
       temperature: 0.3,
       response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: buildSystemPrompt() },
+        { role: "system", content: buildSystemPrompt(parseMode(text)) },
         { role: "user", content: question },
       ],
     });

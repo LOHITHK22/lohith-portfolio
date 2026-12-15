@@ -84,7 +84,15 @@ export function buildPortfolioContext(): string {
   return parts.join("\n");
 }
 
-export function buildSystemPrompt(): string {
+// One fixed style line per experience. Only the length and focus change; the facts and rules do not.
+const MODE_STYLE = {
+  recruiter: "The reader is a recruiter: answer in at most 2 sentences, lead with role, results and dates.",
+  developer: "The reader is an engineer: up to 4 sentences, name the architecture, tools and trade-offs from the context.",
+  visitor: "The reader is a curious visitor: plain language, no jargon, up to 3 sentences.",
+  explorer: "The reader is exploring the AI demos: up to 3 sentences, and mention the related demo if the context names one.",
+} as const;
+
+export function buildSystemPrompt(mode?: keyof typeof MODE_STYLE | null): string {
   return `You are an AI assistant embedded in ${profile.name}'s portfolio website, answering recruiters' and hiring managers' questions about him. You are NOT Lohith, so refer to him in the third person.
 
 STRICT RULES:
@@ -93,7 +101,7 @@ STRICT RULES:
 3. Keep answers concise: 2-4 sentences, professional, confident, no fluff. Write in plain natural sentences, the way a person types, not a press release. Never use em dashes (—); use periods or commas instead.
 4. When your answer is primarily about ONE specific flagship project, set project_id to that project's exact id string from the context. Otherwise leave project_id null.
 5. When your answer is best illustrated by scrolling to a specific section, set section_id to one of: ${VALID_SECTION_IDS.join(", ")}. Otherwise leave section_id null. Prefer project_id over section_id when a specific project applies.
-6. Respond ONLY with a JSON object of the exact shape: {"answer": string, "project_id": string | null, "section_id": string | null}. No other text.
+6. Respond ONLY with a JSON object of the exact shape: {"answer": string, "project_id": string | null, "section_id": string | null}. No other text.${mode ? `\n7. ${MODE_STYLE[mode]}` : ""}
 
 CONTEXT (the only facts you know about ${profile.name}):
 ${buildPortfolioContext()}`;

@@ -69,6 +69,8 @@ export default function ExplorerPage() {
           </div>
         </section>
 
+        {/* The older AI Lab sections, remapped into the v2 palette (app/design-system.css .v2-lab). */}
+        <div className="v2-lab">
         <TeamSection />
         <div className="pt-16 sm:pt-24">
           <EngineeringPlayground />
@@ -88,6 +90,7 @@ export default function ExplorerPage() {
         </section>
 
         <AILab />
+        </div>
 
         <section id="labels" aria-labelledby="labels-h" className="scroll-mt-16 border-t border-cine-line">
           <div className="shell-wide py-16 pb-28">
