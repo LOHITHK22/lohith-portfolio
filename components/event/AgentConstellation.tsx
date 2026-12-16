@@ -32,6 +32,7 @@ export function AgentConstellation({
   reducedMotion,
   allActive = false,
   onSelect,
+  selectLabel = (a) => `Go to ${a.name}, ${a.role}`,
   size = "max-w-[min(100%,26rem)]",
 }: {
   index: number;
@@ -41,6 +42,8 @@ export function AgentConstellation({
   reducedMotion: boolean;
   allActive?: boolean;
   onSelect?: (index: number) => void;
+  /** Accessible name for each agent button (default: "Go to <name>, <role>"). The avatar initials are decorative. */
+  selectLabel?: (agent: { name: string; role: string }) => string;
   /** Tailwind max-width for the square. */
   size?: string;
 }) {
@@ -48,7 +51,7 @@ export function AgentConstellation({
   const to = points[(index + 1) % points.length];
 
   return (
-    <div className={`relative mx-auto aspect-square w-full ${size}`}>
+    <div className={`relative mx-auto aspect-square w-full ${size}`} {...(onSelect ? { role: "group", "aria-label": "AI team" } : {})}>
       <svg viewBox={`0 0 ${VIEW} ${VIEW}`} className="absolute inset-0 h-full w-full" aria-hidden="true">
         <defs>
           <radialGradient id="ec-glow" cx="50%" cy="50%" r="50%">
@@ -140,7 +143,7 @@ export function AgentConstellation({
               <button
                 type="button"
                 onClick={() => onSelect(i)}
-                aria-label={`Go to ${agent.name}, ${agent.role}`}
+                aria-label={selectLabel(agent)}
                 aria-current={isActive ? "step" : undefined}
                 className="rounded-full transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >

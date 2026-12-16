@@ -33,6 +33,7 @@ export function TeamSection() {
             reducedMotion={reducedMotion}
             allActive
             onSelect={() => openAgentTeam()}
+            selectLabel={(a) => `${a.name}, ${a.role}. Opens the AI team introduction`}
             size="max-w-[22rem] sm:max-w-[30rem]"
           />
         </div>

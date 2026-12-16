@@ -391,3 +391,20 @@ html[data-intro="skip"] .intro { display: none; }
 .v2-lab .font-hero, .v2-lab .font-display { font-weight: 400; letter-spacing: 0; text-transform: uppercase; }
 /* Small grey labels in those sections: slate-500/600 fail 4.5:1 on the warm black; use the v2 muted text. */
 .v2-lab .text-slate-500, .v2-lab .text-slate-600 { color: var(--c-fg-2); } /* fg-2: still 4.5:1 inside the dimmed (opacity 0.8) upcoming card */
+
+/* Developer: incident rail. A line from the first stage to the last, filled up to the current one (--p, 0..1). */
+.incident-rail { --pad: 0.75rem; padding-inline: var(--pad); }
+@media (min-width: 640px) { .incident-rail { --pad: 1.25rem; } }
+.incident-rail::before, .incident-rail::after {
+  content: ""; position: absolute; top: calc(1.25rem + 14px); height: 1px; pointer-events: none;
+  left: calc(var(--pad) + (100% - 2 * var(--pad)) / 14);
+}
+.incident-rail::before { right: calc(var(--pad) + (100% - 2 * var(--pad)) / 14); background: var(--d-line); }
+.incident-rail::after {
+  width: calc((100% - 2 * var(--pad)) * 6 / 7 * var(--p)); background: var(--d-green);
+  transition: width var(--m-slow) var(--e-out);
+}
+@media (prefers-reduced-motion: reduce) { .incident-rail::after { transition: none; } }
+
+/* Explorer: the older AI Lab sections use the same content width and gutters as the v2 sections around them. */
+.v2-lab .section-shell, .v2-lab #ai-team > .max-w-7xl { max-width: var(--w-wide); padding-inline: var(--gutter); }

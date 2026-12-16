@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Pause, Play, RotateCcw, SkipForward } from "lucide-react";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
@@ -69,12 +69,14 @@ const RUNS: { id: string; label: string; task: string; steps: Step[] }[] = [
 
 const COLOR = { ok: "text-[#7ee2a8]", wait: "text-[#f5b14c]", fail: "text-[#ff7849]" };
 const MARK = { ok: "✓", wait: "…", fail: "✗" };
+const WORD = { ok: "passed", wait: "waiting", fail: "stopped" };
 
 export function AgentRun() {
   const reduced = useReducedMotion();
   const [runId, setRunId] = useState(RUNS[0].id);
   const [shown, setShown] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const radios = useRef<(HTMLButtonElement | null)[]>([]);
   const run = RUNS.find((r) => r.id === runId)!;
 
   useEffect(() => {
@@ -87,54 +89,89 @@ export function AgentRun() {
     return () => window.clearTimeout(t);
   }, [playing, shown, run.steps.length, reduced]);
 
-  const choose = (id: string) => {
+  const choose = (id: string, autoplay = true) => {
     setRunId(id);
     setShown(0);
-    setPlaying(true);
+    setPlaying(autoplay);
   };
+
+  // Radio-group keyboard pattern: arrows move and select (showing that scenario's plan, without playing it).
+  const onRadioKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const i = RUNS.findIndex((r) => r.id === runId);
+    const d = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    const next = (i + d + RUNS.length) % RUNS.length;
+    choose(RUNS[next].id, false);
+    radios.current[next]?.focus();
+  };
+
+  const latest = shown > 0 ? run.steps[shown - 1] : null;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
       <div>
-        <div role="radiogroup" aria-label="Scenario" className="flex flex-wrap gap-2 lg:flex-col">
-          {RUNS.map((r) => (
-            <button key={r.id} type="button" role="radio" aria-checked={r.id === runId} onClick={() => choose(r.id)} className="cine-focus min-h-[44px] rounded border border-cine-line px-3 text-left text-sm text-cine-fg2 hover:text-cine-fg aria-checked:border-cine-hi aria-checked:text-cine-fg">
+        <div role="radiogroup" aria-label="Scenario" onKeyDown={onRadioKey} className="flex flex-wrap gap-2 lg:flex-col">
+          {RUNS.map((r, i) => (
+            <button
+              key={r.id}
+              ref={(el) => {
+                radios.current[i] = el;
+              }}
+              type="button"
+              role="radio"
+              aria-checked={r.id === runId}
+              tabIndex={r.id === runId ? 0 : -1}
+              onClick={() => choose(r.id)}
+              className="cine-focus min-h-[44px] rounded border border-cine-line px-3 text-left text-sm text-cine-fg2 hover:text-cine-fg aria-checked:border-cine-hi aria-checked:text-cine-fg"
+            >
               {r.label}
             </button>
           ))}
         </div>
         <div className="mt-4 flex gap-2">
-          <button type="button" onClick={() => (shown >= run.steps.length ? choose(runId) : setPlaying((p) => !p))} className="cine-focus inline-flex min-h-[44px] items-center gap-1 rounded border border-cine-line px-3 text-sm" aria-label={playing ? "Pause" : "Play"}>
+          <button type="button" onClick={() => (shown >= run.steps.length ? choose(runId) : setPlaying((p) => !p))} className="cine-focus inline-flex min-h-[44px] items-center gap-2 rounded border border-cine-line px-3 text-sm" aria-label={playing ? "Pause" : "Play"}>
             {playing ? <Pause aria-hidden="true" className="h-4 w-4" /> : <Play aria-hidden="true" className="h-4 w-4" />}
+            <span aria-hidden="true">{playing ? "Pause" : shown >= run.steps.length ? "Replay" : "Play"}</span>
           </button>
-          <button type="button" onClick={() => setShown((s) => Math.min(run.steps.length, s + 1))} className="cine-focus inline-flex min-h-[44px] items-center rounded border border-cine-line px-3 text-sm" aria-label="Next step">
+          <button type="button" onClick={() => setShown((s) => Math.min(run.steps.length, s + 1))} className="cine-focus inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-cine-line px-3 text-sm" aria-label="Next step">
             <SkipForward aria-hidden="true" className="h-4 w-4" />
           </button>
-          <button type="button" onClick={() => { setShown(0); setPlaying(false); }} className="cine-focus inline-flex min-h-[44px] items-center rounded border border-cine-line px-3 text-sm" aria-label="Reset">
+          <button type="button" onClick={() => { setShown(0); setPlaying(false); }} className="cine-focus inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-cine-line px-3 text-sm" aria-label="Reset">
             <RotateCcw aria-hidden="true" className="h-4 w-4" />
           </button>
         </div>
       </div>
       <div className="min-w-0 rounded border border-cine-line bg-black/60">
-        <p className="border-b border-cine-line px-4 py-3 font-mono text-xs text-cine-fg2">
-          <span className="text-cine-fg">task</span> {run.task}
+        <p className="flex flex-wrap items-baseline justify-between gap-2 border-b border-cine-line px-4 py-3 font-mono text-xs text-cine-fg2">
+          <span>
+            <span className="text-cine-fg">task</span> {run.task}
+          </span>
+          <span className="text-cine-fg3">{shown === 0 ? "execution plan" : `step ${shown} of ${run.steps.length}`}</span>
         </p>
-        <ol className="min-h-[18rem] space-y-3 p-4 font-mono text-[13px]" aria-live="polite">
-          {run.steps.slice(0, shown).map((s, k) => (
-            <li key={k} className="grid gap-1 sm:grid-cols-[8.5rem_minmax(0,1fr)]">
-              <span className={COLOR[s.status]}>
-                {MARK[s.status]} {s.stage}
-              </span>
-              <span>
-                <span className="text-cine-fg">{s.line}</span>
-                {s.why && <span className="mt-0.5 block font-sans text-xs text-cine-fg2">{s.why}</span>}
-              </span>
-            </li>
-          ))}
-          {shown === 0 && <li className="text-cine-fg3">Press play or step through.</li>}
+        {/* The whole plan is visible from the start; steps light up as the run reaches them. */}
+        <ol className="min-h-[18rem] space-y-3 p-4 font-mono text-[13px]">
+          {run.steps.map((s, k) => {
+            const done = k < shown;
+            return (
+              <li key={k} data-state={done ? "done" : "planned"} className={`grid gap-1 transition-opacity duration-300 sm:grid-cols-[8.5rem_minmax(0,1fr)] ${done ? "" : "opacity-50"}`}>
+                <span className={done ? COLOR[s.status] : "text-cine-fg2"}>
+                  <span aria-hidden="true">{done ? MARK[s.status] : "○"}</span> {s.stage}
+                  <span className="sr-only">, {done ? WORD[s.status] : "planned"}</span>
+                </span>
+                <span>
+                  <span className="text-cine-fg">{s.line}</span>
+                  {done && s.why && <span className="mt-0.5 block font-sans text-xs text-cine-fg2">{s.why}</span>}
+                </span>
+              </li>
+            );
+          })}
         </ol>
+        <p className="sr-only" aria-live="polite">
+          {latest ? `Step ${shown} of ${run.steps.length}: ${latest.stage} ${WORD[latest.status]}. ${latest.line}` : ""}
+        </p>
         <p className="border-t border-cine-line px-4 py-2 text-xs text-cine-fg3">
-          Illustrative trace written to show the control flow. Not a recording of JARVIS or any live system; nothing here executes.
+          Simulation: an illustrative trace written to show the control flow. Not a recording of JARVIS or any live system; nothing here executes.
         </p>
       </div>
     </div>

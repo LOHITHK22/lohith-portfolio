@@ -188,7 +188,26 @@ test.describe("experiences", () => {
     await page.getByRole("radio", { name: /Model proposes a shell command/ }).click();
     await expect(page.getByText("Blocked in code.")).toBeVisible();
     await page.getByRole("button", { name: /^JARVIS/ }).click();
-    await expect(page.getByText(/Private repository, no published results/)).toBeVisible();
+    const status = page.getByRole("list", { name: "Status" });
+    await expect(status).toContainText("Personal project");
+    await expect(status).toContainText("Private repository");
+    await expect(status).toContainText("In development");
+    // Owner-described scope stays internal until there is evidence for it.
+    await expect(page.getByText(unpublishedProjects[0].scope[0])).toHaveCount(0);
+  });
+
+  test("PipelineMedic incident flow is labelled a simulation and can be inspected stage by stage", async ({ page }) => {
+    await page.goto("/developer");
+    await expect(page.getByText("Simulation", { exact: true })).toBeVisible();
+    // The first stage is shown before anything is pressed.
+    await expect(page.getByText("01 / 07 · Detection")).toBeVisible();
+    await page.getByRole("button", { name: "Stage 3 of 7: Policy" }).click();
+    await expect(page.getByText("03 / 07 · Policy")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Selected project" })).toContainText("APPROVAL_REQUIRED");
+    await page.getByRole("button", { name: "Play incident" }).click();
+    await expect(page.getByText("04 / 07 · Approval")).toBeVisible({ timeout: 5_000 });
+    await page.getByRole("button", { name: "Restart from detection" }).click();
+    await expect(page.getByText("01 / 07 · Detection")).toBeVisible();
   });
 
   test("visitor time dial moves with the keyboard", async ({ page }) => {
@@ -203,8 +222,15 @@ test.describe("experiences", () => {
 
   test("explorer orchestration trace steps through a failure", async ({ page }) => {
     await page.goto("/explorer");
+    // Before anything is played the first scenario's plan is already listed, every step "planned".
+    const steps = page.locator("#agent-run ol > li");
+    await expect(steps.first()).toHaveAttribute("data-state", "planned");
     await page.getByRole("radio", { name: "Approval denied" }).click();
-    await expect(page.getByText(/no action taken/)).toBeVisible({ timeout: 15_000 });
+    await expect(steps.filter({ hasText: /no action taken/ })).toHaveAttribute("data-state", "done", { timeout: 15_000 });
+    // Arrow keys move through the scenarios like a native radio group.
+    await page.getByRole("radio", { name: "Approval denied" }).press("ArrowDown");
+    await expect(page.getByRole("radio", { name: "Budget exhausted" })).toBeFocused();
+    await expect(page.getByRole("radio", { name: "Budget exhausted" })).toHaveAttribute("aria-checked", "true");
   });
 
   test("Ask Lohith answers from local search when the live model is unavailable", async ({ page }) => {
