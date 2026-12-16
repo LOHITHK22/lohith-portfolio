@@ -11,8 +11,9 @@ with draft PR #20. Nothing is merged or deployed to production.
 
 ### Blocking before "production-ready"
 
-1. ~~A fully green CI run~~ (run 49683356351: 233 passed, 0 failed, 2 skipped; Lighthouse a11y 100).
-2. Mobile LCP above 2.5 s in lab tests on every page (worst: `/` 3.8 s, `/explorer` 3.8 s).
+1. ~~A fully green CI run~~ (latest: run 49698844164, 273 passed, 0 failed, 2 skipped; Lighthouse a11y 100).
+2. Mobile LCP above 2.5 s in lab tests on every page (2.6–4.0 s; `/` and `/explorer` worst). Observed
+   paint is 0.1–0.4 s; see QA_REPORT.md.
 3. A manual screen-reader and real-phone pass.
 4. Owner review of the preview and of the PRISM candidate reference.
 
@@ -27,7 +28,7 @@ with draft PR #20. Nothing is merged or deployed to production.
    After approval, copy it over `agents/prism/reference/design-a-1440x900.png` in the same PR; until then
    PRISM would report drift on `/` weekly.
 5. SENTINEL's homepage checks were updated on this branch for the new homepage (they take effect on merge).
-6. Decide whether to keep `CONTENT_BRIEF.md` (stale) or update it.
+6. ~~Decide whether to keep `CONTENT_BRIEF.md`~~ (rewritten from the data files in phase 3).
 
 ## Environment
 

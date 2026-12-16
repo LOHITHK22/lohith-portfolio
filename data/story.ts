@@ -1,7 +1,7 @@
 // Visitor-experience copy (/visitor). The opening paragraph is Lohith's own wording from the v2
 // brief; everything else restates facts already in data/experience.ts, data/education.ts and
-// data/projects.ts. No hobbies, struggles or achievements are invented: chapter 05 is omitted
-// until real personal material exists (see docs/ASSET_REQUIREMENTS.md).
+// data/projects.ts. No hobbies, struggles or achievements are invented; personal photos and
+// stories for the five chapters are listed as needed in docs/ASSET_REQUIREMENTS.md.
 
 export const storyOpening = [
   "I started by working with data. Somewhere along the way, I became more interested in what happens after a system finds a problem. Can it understand what went wrong, choose a safe response and prove that it worked?",

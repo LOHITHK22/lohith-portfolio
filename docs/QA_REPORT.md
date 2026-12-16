@@ -20,7 +20,54 @@ only URLs that the redesign moved were updated.
 Other checks in every run: lint ✅, `tsc` ✅, agent + security unit tests ✅, build ✅, Security checks
 workflow ✅, Agent unit tests workflow ✅.
 
-## Lighthouse (run 49683356351, median of 3 runs per page)
+## Phase 3 runs (visual refinement and performance)
+
+| Run | Commit | Playwright | What failed and why | Fix |
+|---|---|---|---|---|
+| [49691581295](https://github.com/LOHITHK22/lohith-portfolio/actions/runs/49691581295) | 3d73075 | 270 passed · 1 failed · 2 skipped | horizontal overflow at 320 px on `/recruiter` (new header Ask button) | Resume label visually hidden below 380 px |
+| [49694175218](https://github.com/LOHITHK22/lohith-portfolio/actions/runs/49694175218) | e1fe3c4 | 271 passed · 1 failed · 2 skipped | Agent HQ leak test: the 6th sample jumped (1116→1776 nodes, 350→377 listeners) after five flat samples; recording step lacked Playwright's ffmpeg | not reproduced in the next three runs (same code path, untouched by this phase); ffmpeg installed. Watch this test. |
+| [49696463751](https://github.com/LOHITHK22/lohith-portfolio/actions/runs/49696463751) | 0f3c7d1 | **272 passed · 0 failed · 2 skipped** | visual job: contact sheets needed system ffmpeg | `apt-get install ffmpeg` |
+| [49698844164](https://github.com/LOHITHK22/lohith-portfolio/actions/runs/49698844164) | baa4b65 | **273 passed · 0 failed · 2 skipped**; both jobs green | — | — |
+
+New tests this phase: collision tests (every visible control on six pages at 320/390/768/1440, nothing
+covers it), header Ask Lohith opens and returns focus, selector layout at 1280/1440/1920 (full width,
+titles and CTAs in the first viewport, no clipping after hover), 2×2 on phones, "2+ years" computed from
+the experience dates, PipelineMedic incident flow, explorer plan-before-Play and arrow-key focus, JARVIS
+status labels without unsupported scope, assistant/command menu opening before their code has loaded,
+and navigation by plain links with JavaScript disabled. No existing assertion was loosened.
+
+### Lighthouse mobile, before → after (median of 3, simulated slow 4G, CI runner)
+
+| Page | Perf before (49683356351) | Perf after (49698844164) | LCP before | LCP after | Observed LCP after | CLS |
+|---|---|---|---|---|---|---|
+| `/` | 89 | 87 | 3.84 s | 3.99 s | 0.39 s | 0 |
+| `/recruiter` | 94 | 96 | 2.96 s | 2.77 s | 0.12 s | 0 |
+| `/developer` | 95 | 94 | 2.93 s | 3.01 s | 0.11 s | 0 |
+| `/visitor` | 95 | 96 | 2.97 s | 2.62 s | 0.10 s | 0 |
+| `/explorer` | 89 | 89 | 3.76 s | 3.76 s | 0.13 s | 0 |
+
+Desktop: 99–100 performance, LCP 0.59–0.84 s on every page. Accessibility 100 on all five (explorer and
+visitor were 97/98 mid-phase: dimmed plan steps, a skipped heading level; both fixed). Best practices 96
+(the Vercel analytics script 404s outside Vercel). SEO 100.
+
+**The ≤ 2.5 s mobile LCP target is not met on any page.** The observed paint is 0.1–0.4 s; the simulated
+value is high because Lighthouse charges every request made before LCP (fonts, CSS, ~170–270 KB of JS) to
+slow 4G. Done: monospace font no longer preloaded, assistant and command-menu code fetched after load,
+the intro wordmark shown at 0.15 s instead of 1.5 s, no portrait as LCP on `/visitor`. Not done (would need
+a new dependency or would hide content to game the metric): font subsetting (no woff2 encoder available),
+removing framer-motion from the explorer bundle. Lab numbers on a shared runner, not field data.
+
+### Recordings (artifact `recordings`, run 49698844164)
+
+Seven WebM recordings with contact sheets (2 fps): intro→selector, selector hover/focus, experience
+transitions, visitor dial, developer incident + architecture, explorer agent run, phone intro + selector.
+Reviewed frame by frame: no layout jumps, no flashes of unstyled content, the plan is visible before Play.
+Long animation frames (`frames.json`): one-off ≤ 100 ms in every scenario except the intro at 1440 px
+(12 frames over 100 ms, worst 301 ms) and the phone intro (1 frame, 136 ms). The runner renders on the CPU
+while recording video, so this overstates real devices, but the intro (large blurred drop shadows on the
+portrait) is the place to look if jank is reported.
+
+## Earlier Lighthouse baseline (run 49683356351, median of 3 runs per page)
 
 | Page | Perf mobile (runs) | Perf desktop | A11y | Best practices | SEO | LCP mobile | LCP desktop | CLS |
 |---|---|---|---|---|---|---|---|---|
@@ -56,6 +103,10 @@ chapter, unsourced contact line, AI Lab teal styling (now `.v2-lab`), scroll-gat
 Lohith launcher covering content on phones (icon-only below 640 px), dial hand captured mid-transition,
 long portal titles clipped when a neighbour expands (titles now sized to the portal width).
 
-Open: teal fringe on the portrait cut-out edges (asset: needs a cleaner matte); AI Lab inner sections use a
-narrower container than the v2 sections around them; the agent-run panel is empty until played; selector
-portals at 1440–1920 are tall with the copy at the bottom (by design, but heavy).
+Phase 3, fixed from review: teal fringe (portrait re-cut), AI Lab container widths, empty agent-run panel,
+tall selector portals (now a single row in the first viewport), overlapping years in the visitor portal,
+portal art over text, band wordmark and head cropped, recruiter CTAs wrapping at 390 px, incident record
+lines cut off. Screenshots now include 320 and 430 px and the PRISM candidate.
+
+Open: personal photos for the visitor chapters and real footage for the hero video layer
+(`ASSET_REQUIREMENTS.md`); mobile LCP as above.

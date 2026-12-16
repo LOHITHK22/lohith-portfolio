@@ -66,8 +66,15 @@ test.describe("intro", () => {
     await expect(intro(page)).toBeHidden();
     for (const m of experienceModes) await expect(page.locator(`a[href="${m.href}"]`).first()).toBeVisible();
     await expect(page.getByText(/Currently Data Analyst at Uline/)).toBeVisible();
-    await page.goto("/recruiter");
+    // Navigation works by plain links: selector portal, then the header home link, then another portal.
+    await page.locator('a.portal[href="/recruiter"]').click();
+    await expect(page).toHaveURL(/\/recruiter$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lohith Kovuri");
+    await page.getByRole("link", { name: /Lohith Kovuri, home/ }).click();
+    await expect(page).toHaveURL(/\/\?intro=skip$/);
+    await page.locator('a.portal[href="/visitor"]').click();
+    await expect(page).toHaveURL(/\/visitor$/);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await ctx.close();
   });
 });
