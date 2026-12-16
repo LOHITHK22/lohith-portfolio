@@ -105,6 +105,23 @@ jobs:
           node scripts/ci/lighthouse-summary.mjs artifacts/lighthouse | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Screenshots (320, 390, 430, 768, 1440, 1920)
         run: node scripts/capture-v2.mjs http://localhost:3100 artifacts/screenshots
+      - name: Recordings and contact sheets
+        if: always()
+        run: |
+          node scripts/record-v2.mjs http://localhost:3100 artifacts/recordings
+          # One contact sheet per recording (2 frames a second) so the motion can be reviewed as images.
+          for f in artifacts/recordings/*.webm; do
+            ffmpeg -loglevel error -y -i "$f" -vf "fps=2,scale=360:-1,tile=6x8:padding=4" -frames:v 1 "${f%.webm}-sheet.png"
+          done
+          echo '### Long animation frames per recording' >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"; cat artifacts/recordings/frames.json >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recordings
+          path: artifacts/recordings/
+          retention-days: 14
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         if: always()
         with:
