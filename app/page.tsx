@@ -37,7 +37,7 @@ export default function Home() {
 
         <main id="main-content">
           <section aria-labelledby="hero-name" className="relative">
-            <div className="h-[clamp(20rem,46svh,34rem)]">
+            <div className="h-[clamp(18rem,40svh,30rem)] lg:h-[clamp(15rem,32svh,24rem)]">
               <Stage variant="band" priority />
             </div>
             {/* Overlaid on wide screens; below the image on phones so it never covers the portrait. */}
@@ -51,13 +51,17 @@ export default function Home() {
             </div>
           </section>
 
-          <section aria-labelledby="choose-heading" className="shell-wide pb-16 pt-10 sm:pt-14">
-            <p className="eyebrow text-cine-hi">Choose your way in</p>
-            <h2 id="choose-heading" tabIndex={-1} className="f-display mt-3 text-[length:var(--t-2xl)] focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0">
-              Who&rsquo;s visiting today?
-            </h2>
-            <p className="mt-3 max-w-xl text-[length:var(--t-md)] text-cine-fg2">Choose how you&rsquo;d like to explore my work.</p>
-            <div className="mt-8">
+          <section aria-labelledby="choose-heading" className="shell-wide pb-16 pt-8 lg:pt-6">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+              <div>
+                <p className="eyebrow text-cine-hi">Choose your way in</p>
+                <h2 id="choose-heading" tabIndex={-1} className="f-display mt-2 text-[length:var(--t-2xl)] focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0">
+                  Who&rsquo;s visiting today?
+                </h2>
+              </div>
+              <p className="max-w-md text-[length:var(--t-md)] text-cine-fg2 lg:pb-2 lg:text-right">Choose how you&rsquo;d like to explore my work.</p>
+            </div>
+            <div className="mt-6">
               <ExperienceSelector />
             </div>
           </section>

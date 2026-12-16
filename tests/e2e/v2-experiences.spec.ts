@@ -4,6 +4,8 @@ import { experienceModes } from "@/data/experiences";
 import { flagshipProjects } from "@/data/projects";
 import { unpublishedProjects } from "@/data/unpublishedProjects";
 import { milestones } from "@/data/timeline";
+import { experience } from "@/data/experience";
+import { experienceSummary } from "@/data/achievements";
 import { parseMode } from "@/lib/askGuard";
 import { buildSystemPrompt } from "@/lib/portfolioContext";
 
@@ -97,6 +99,37 @@ test.describe("experience selection", () => {
     await page.keyboard.press("ArrowLeft");
     await page.keyboard.press("ArrowLeft");
     await expect(page.locator(".portal--explorer")).toBeFocused();
+  });
+
+  for (const [w, h] of [[1440, 900], [1920, 1080], [1280, 800]]) {
+    test(`at ${w}x${h} the portals span the page and every label is in the first screen`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto("/?intro=skip");
+      const row = await page.locator(".portals").boundingBox();
+      const shell = await page.locator("#choose-heading").evaluate((el) => el.closest(".shell-wide")!.getBoundingClientRect().width);
+      expect(row!.width).toBeGreaterThan(shell * 0.9);
+      for (const sel of [".portal__title", ".portal__cta"]) {
+        for (const box of await page.locator(sel).evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()))) {
+          expect(box.bottom, `${sel} inside the viewport`).toBeLessThanOrEqual(h);
+        }
+      }
+      // Hovering one portal must not clip a neighbour's title.
+      await page.locator(".portal--developer").hover();
+      await page.waitForTimeout(800);
+      const clipped = await page.locator(".portal__title").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).length);
+      expect(clipped).toBe(0);
+    });
+  }
+
+  test("on phones the portals are a 2x2 grid of full-size touch targets @mobile", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/?intro=skip");
+    const boxes = await page.locator(".portal").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
+    expect(new Set(boxes.map((b) => Math.round(b.top))).size).toBe(2);
+    expect(new Set(boxes.map((b) => Math.round(b.left))).size).toBe(2);
+    for (const b of boxes) expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44);
+    const clipped = await page.locator(".portal__title").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).length);
+    expect(clipped).toBe(0);
   });
 
   test("career-fair QR codes redirect to the recruiter view", async ({ page }) => {
@@ -197,6 +230,16 @@ test.describe("knowledge base (unit)", () => {
     expect(answerFor("What is his favourite food?", "visitor", docs).text).toBe(NO_ANSWER);
     expect(answerFor("Does he need visa sponsorship?", "recruiter", docs).text).toContain("not listed");
   });
+});
+
+test("the experience-length claim is never more than the dated roles support (unit)", () => {
+  const month = (t: string) => (/present/i.test(t) ? new Date() : new Date(`1 ${t.trim()}`));
+  const months = experience.reduce((sum, e) => {
+    const [from, to] = e.period.split("–").map(month);
+    return sum + (to.getFullYear() - from.getFullYear()) * 12 + to.getMonth() - from.getMonth();
+  }, 0);
+  const claimed = Number(experienceSummary.match(/(\d+)\+ years/)![1]);
+  expect(months / 12).toBeGreaterThanOrEqual(claimed);
 });
 
 test.describe("experience-aware live answers (unit)", () => {

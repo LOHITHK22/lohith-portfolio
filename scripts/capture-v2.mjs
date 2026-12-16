@@ -6,7 +6,7 @@ import { mkdirSync } from "fs";
 const BASE = process.argv[2] ?? "http://localhost:3100";
 const OUT = process.argv[3] ?? "artifacts/screenshots";
 mkdirSync(OUT, { recursive: true });
-const SIZES = { "390": [390, 844], "768": [768, 1024], "1440": [1440, 900], "1920": [1920, 1080] };
+const SIZES = { "320": [320, 640], "390": [390, 844], "430": [430, 932], "768": [768, 1024], "1440": [1440, 900], "1920": [1920, 1080] };
 const ROUTES = ["recruiter", "developer", "visitor", "explorer", "projects/pipelinemedic-ai", "projects/jarvis"];
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || "chrome" });
 const failures = [];
@@ -57,13 +57,20 @@ for (const [w, [width, height]] of Object.entries(SIZES)) {
 
   await step(`${w} home`, async () => {
     await page.goto(`${BASE}/?intro=skip`, { waitUntil: "networkidle" });
+    await shot(page, `${w}-home-first-screen`); // what a returning visitor sees before scrolling
+    if (width >= 1024) {
+      for (const id of ["recruiter", "developer", "visitor", "explorer"]) {
+        await page.locator(`.portal--${id}`).hover({ position: { x: 60, y: 60 } });
+        await page.waitForTimeout(800);
+        await page.locator(".portals").screenshot({ path: `${OUT}/${w}-selector-hover-${id}.png` });
+      }
+      await page.mouse.move(5, 5);
+      await page.locator(".portal--visitor").focus(); // keyboard focus gets the same treatment as hover
+      await page.waitForTimeout(800);
+      await page.locator(".portals").screenshot({ path: `${OUT}/${w}-selector-focus-visitor.png` });
+    }
     await scrollThrough(page);
     await shot(page, `${w}-home-full`, { fullPage: true });
-    if (width >= 1024) {
-      await page.locator(".portal--developer").hover();
-      await page.waitForTimeout(700);
-      await page.locator(".portals").screenshot({ path: `${OUT}/${w}-selector-hover-developer.png` });
-    }
   });
 
   for (const route of ROUTES) {

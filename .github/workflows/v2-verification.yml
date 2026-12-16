@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      visual_only:
+        description: "Skip the e2e job (Lighthouse, screenshots and recordings only)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -17,7 +22,7 @@ concurrency:
 jobs:
   e2e:
     name: Lint, types, unit tests, build, full e2e
-    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'feat/cinematic-portfolio-v2'
+    if: (github.event_name == 'workflow_dispatch' && !inputs.visual_only) || github.head_ref == 'feat/cinematic-portfolio-v2'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -98,7 +103,7 @@ jobs:
             done
           done
           node scripts/ci/lighthouse-summary.mjs artifacts/lighthouse | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Screenshots (390, 768, 1440, 1920)
+      - name: Screenshots (320, 390, 430, 768, 1440, 1920)
         run: node scripts/capture-v2.mjs http://localhost:3100 artifacts/screenshots
       - uses: actions/upload-artifact@v4
         if: always()

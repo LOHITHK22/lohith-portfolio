@@ -53,7 +53,7 @@ export function CommandPalette() {
     };
     return [
       { id: "home", label: "Home", hint: "Choose an experience", icon: Home, keywords: "start switch experience", action: go("/?intro=skip") },
-      ...experienceModes.map((m) => ({ id: m.id, label: `${m.label} experience`, hint: m.description, icon: m.id === "recruiter" ? Zap : m.id === "developer" ? Wrench : m.id === "visitor" ? Sparkles : FlaskConical, keywords: m.title, action: go(m.href) })),
+      ...experienceModes.map((m) => ({ id: m.id, label: `${m.label} experience`, hint: m.description, icon: m.id === "recruiter" ? Zap : m.id === "developer" ? Wrench : m.id === "visitor" ? Sparkles : FlaskConical, keywords: `${m.title} ${m.tagline}`, action: go(m.href) })),
       ...flagshipProjects.map((p) => ({ id: `project-${p.id}`, label: p.name, hint: "Case study", icon: Briefcase, keywords: `project ${p.tech.join(" ")}`, action: go(`/projects/${p.id}`) })),
       ...unpublishedProjects.map((p) => ({ id: `project-${p.id}`, label: p.name, hint: "Project (details unpublished)", icon: Briefcase, keywords: "project", action: go(`/projects/${p.id}`) })),
       ...skillGroups.map((g) => ({ id: `skills-${g.id}`, label: `Skills: ${g.label}`, hint: g.skills.slice(0, 3).join(", "), icon: GraduationCap, keywords: `skill ${g.skills.join(" ")}`, action: go("/recruiter#skills") })),

@@ -47,7 +47,7 @@ export function CinematicIntro() {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && finish();
     window.addEventListener("keydown", onKey);
 
-    // Interactive key light (fine pointers only), rAF-throttled, no React re-renders.
+    // Interactive key light and camera drift (fine pointers only), rAF-throttled, no React re-renders.
     const stage = root.querySelector<HTMLElement>("[data-stage]");
     let raf = 0;
     const onMove = (e: PointerEvent) => {
@@ -56,6 +56,8 @@ export function CinematicIntro() {
         raf = 0;
         stage.style.setProperty("--lx", `${(e.clientX / window.innerWidth) * 100}%`);
         stage.style.setProperty("--ly", `${(e.clientY / window.innerHeight) * 100}%`);
+        stage.style.setProperty("--cx", ((e.clientX / window.innerWidth) * 2 - 1).toFixed(3));
+        stage.style.setProperty("--cy", ((e.clientY / window.innerHeight) * 2 - 1).toFixed(3));
       });
     };
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;

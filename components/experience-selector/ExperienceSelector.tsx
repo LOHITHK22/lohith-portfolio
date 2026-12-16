@@ -2,54 +2,119 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { ArrowRight } from "lucide-react";
 import { experienceModes, type ExperienceId } from "@/data/experiences";
 import { profile } from "@/data/profile";
+import { milestones } from "@/data/timeline";
 import { getPreference, rememberEnabled, savePreference, setRemember } from "@/lib/experiencePreference";
 
-/** Per-portal art. Each is CSS/SVG only; the recruiter and visitor panels use the real portraits. */
-function PortalArt({ id }: { id: ExperienceId }) {
-  if (id === "recruiter")
-    return (
-      <div className="portal__art">
-        <Image src={profile.portrait.src} alt="" fill sizes="(min-width:1024px) 40vw, 100vw" className="object-cover object-[50%_22%] opacity-25 mix-blend-multiply grayscale" />
-      </div>
-    );
-  if (id === "visitor")
-    return (
-      <div className="portal__art">
-        <Image src={profile.heroPortrait.src} alt="" fill sizes="(min-width:1024px) 40vw, 100vw" className="object-contain object-bottom opacity-60 [filter:sepia(.5)_saturate(1.2)_brightness(.7)]" />
-      </div>
-    );
-  if (id === "developer")
-    return (
-      <div className="portal__art">
-        <svg aria-hidden="true" className="absolute inset-x-6 top-8 hidden h-28 w-[calc(100%-3rem)] text-d-green/50 lg:block" viewBox="0 0 320 110" fill="none" stroke="currentColor" strokeWidth="1">
-          {[["Detect", 4], ["Diagnose", 84], ["Policy", 164], ["Validate", 244]].map(([t, x]) => (
-            <g key={t as string}>
-              <rect x={x as number} y="38" width="70" height="30" rx="2" />
-              <text x={(x as number) + 35} y="57" textAnchor="middle" fill="currentColor" stroke="none" fontSize="9" fontFamily="monospace">{t}</text>
-            </g>
-          ))}
-          <path d="M74 53h10M154 53h10M234 53h10" />
-          <path d="M199 68v24H39V68" strokeDasharray="3 3" />
-        </svg>
-      </div>
-    );
+/*
+ * Four art-directed portals. Every layer is CSS/SVG (plus the real recruiter photograph): no generated
+ * imagery. Layers carry data-depth; the pointer moves them by different amounts (--mx/--my set per
+ * portal, mouse only), which reads as parallax. All motion is CSS and stops under reduced motion.
+ */
+
+function RecruiterArt() {
   return (
-    <div className="portal__art">
-      <svg aria-hidden="true" className="absolute inset-0 h-full w-full" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
-        {[[60, 80], [150, 50], [250, 90], [330, 60], [110, 170], [210, 150], [300, 190], [180, 240]].map(([x, y], i, a) =>
-          a.slice(i + 1, i + 3).map(([x2, y2], j) => <line key={`${i}-${j}`} x1={x} y1={y} x2={x2} y2={y2} stroke="rgba(255,120,73,.25)" />)
-        )}
-        {[[60, 80], [150, 50], [250, 90], [330, 60], [110, 170], [210, 150], [300, 190], [180, 240]].map(([x, y], i) => (
-          <circle key={i} cx={x} cy={y} r="3.5" fill="#ff7849" className="portal__pulse" style={{ animationDelay: `${i * 0.45}s` }} />
+    <div className="portal__art portal__art--recruiter" aria-hidden="true">
+      <span className="portal__rule" data-depth="1" />
+      <div className="portal__print" data-depth="3">
+        <Image src={profile.portrait.src} alt="" fill sizes="(min-width:1024px) 14vw, 30vw" className="object-cover object-[50%_18%]" />
+      </div>
+      <span className="portal__tag" data-depth="2">Resume · PDF</span>
+    </div>
+  );
+}
+
+// Data moving through a PipelineMedic-style system. 12-unit labels in a 200-wide viewBox stay legible at card size.
+const DEV_NODES = [
+  { x: 14, y: 14, t: "Kafka" },
+  { x: 110, y: 14, t: "Python" },
+  { x: 14, y: 74, t: "Pipelines" },
+  { x: 110, y: 74, t: "AI agents" },
+  { x: 62, y: 134, t: "MCP tools" },
+] as const;
+const DEV_FLOWS = ["M90 28h20", "M148 42v32", "M52 74V42", "M148 102 L120 134", "M80 134 L52 102"];
+function DeveloperArt() {
+  return (
+    <div className="portal__art portal__art--developer" aria-hidden="true">
+      <svg className="portal__diagram" data-depth="2" viewBox="0 0 200 172" preserveAspectRatio="xMidYMin meet">
+        {DEV_FLOWS.map((d, i) => (
+          <g key={d}>
+            <path d={d} className="flow-line" />
+            <path d={d} className="flow-dots" style={{ animationDelay: `${i * 0.3}s` }} />
+          </g>
+        ))}
+        {DEV_NODES.map((n) => (
+          <g key={n.t}>
+            <rect x={n.x} y={n.y} width="76" height="28" rx="3" className="flow-node" />
+            <text x={n.x + 38} y={n.y + 18} textAnchor="middle" className="flow-label">{n.t}</text>
+          </g>
         ))}
       </svg>
     </div>
   );
 }
+
+// A preview of the visitor time machine: a dial rising like a sun, real milestone years on its rim.
+function VisitorArt() {
+  const years = Array.from(new Set(milestones.map((m) => m.year)));
+  const first = years[0], last = years[years.length - 1];
+  const angle = (y: number) => -64 + ((y - first) / Math.max(1, last - first)) * 128;
+  return (
+    <div className="portal__art portal__art--visitor" aria-hidden="true">
+      <span className="portal__sun" data-depth="1" />
+      <svg className="portal__clock" data-depth="2" viewBox="-110 -108 220 118" preserveAspectRatio="xMidYMin meet">
+        <circle r="96" className="clock-rim" />
+        <circle r="80" className="clock-inner" />
+        {Array.from({ length: 29 }, (_, i) => -70 + i * 5).map((a) => (
+          <line key={a} x1="0" y1="-96" x2="0" y2={a % 35 === 0 ? -86 : -91} transform={`rotate(${a})`} className="clock-tick" />
+        ))}
+        {years.map((y) => (
+          <text key={y} transform={`rotate(${angle(y)}) translate(0 -66) rotate(${-angle(y)})`} textAnchor="middle" dominantBaseline="middle" className="clock-year">
+            {y}
+          </text>
+        ))}
+        <g className="clock-hand">
+          <line x1="0" y1="4" x2="0" y2="-88" />
+          <circle r="4" />
+        </g>
+      </svg>
+    </div>
+  );
+}
+
+// An orchestration graph: a planner handing work to the roles around it.
+const LAB_NODES = [
+  { x: 100, y: 64, t: "Planner", main: true },
+  { x: 36, y: 22, t: "Tools", main: false },
+  { x: 164, y: 22, t: "Executor", main: false },
+  { x: 36, y: 112, t: "Approval", main: false },
+  { x: 164, y: 112, t: "Evaluator", main: false },
+];
+function ExplorerArt() {
+  return (
+    <div className="portal__art portal__art--explorer" aria-hidden="true">
+      <svg className="portal__network" data-depth="2" viewBox="0 0 200 140" preserveAspectRatio="xMidYMin meet">
+        {LAB_NODES.slice(1).map((n, i) => (
+          <g key={n.t}>
+            <line x1="100" y1="64" x2={n.x} y2={n.y} className="net-line" />
+            <line x1="100" y1="64" x2={n.x} y2={n.y} className="net-pulse" style={{ animationDelay: `${i * 0.7}s` }} />
+          </g>
+        ))}
+        {LAB_NODES.map((n, i) => (
+          <g key={n.t} className={n.main ? "net-node net-node--main" : "net-node"} style={{ animationDelay: `${i * 0.5}s` }}>
+            <circle cx={n.x} cy={n.y} r={n.main ? 9 : 6} />
+            <text x={n.x} y={n.y + (n.main ? 23 : 18)} textAnchor="middle" className="net-label">{n.t}</text>
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+const ART: Record<ExperienceId, () => JSX.Element> = { recruiter: RecruiterArt, developer: DeveloperArt, visitor: VisitorArt, explorer: ExplorerArt };
 
 export function ExperienceSelector() {
   const [active, setActive] = useState<ExperienceId | null>(null);
@@ -62,7 +127,7 @@ export function ExperienceSelector() {
     setRememberState(rememberEnabled());
   }, []);
 
-  // Arrow keys move between portals (the panels still sit in normal Tab order).
+  // Arrow keys move between portals (they also stay in normal Tab order).
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const i = refs.current.findIndex((el) => el === document.activeElement);
     if (i < 0) return;
@@ -70,6 +135,14 @@ export function ExperienceSelector() {
     if (next === null) return;
     e.preventDefault();
     refs.current[(next + 4) % 4]?.focus();
+  };
+
+  // Parallax for mouse pointers only; two custom properties on the hovered portal, no React state.
+  const onPointerMove = (e: PointerEvent<HTMLAnchorElement>) => {
+    if (e.pointerType !== "mouse") return;
+    const r = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty("--mx", (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3));
+    e.currentTarget.style.setProperty("--my", (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3));
   };
 
   const savedMode = experienceModes.find((m) => m.id === saved);
@@ -84,37 +157,36 @@ export function ExperienceSelector() {
           </Link>
         </p>
       )}
-      <div
-        className="portals"
-        data-active={active ?? undefined}
-        onKeyDown={onKeyDown}
-        onMouseLeave={() => setActive(null)}
-      >
-        {experienceModes.map((m, i) => (
-          <Link
-            key={m.id}
-            ref={(el) => {
-              refs.current[i] = el;
-            }}
-            href={m.href}
-            className={`portal portal--${m.id}`}
-            data-on={active === m.id ? "" : undefined}
-            onMouseEnter={() => setActive(m.id)}
-            onFocus={() => setActive(m.id)}
-            onBlur={() => setActive(null)}
-            onClick={() => savePreference(m.id)}
-          >
-            <PortalArt id={m.id} />
-            <span className="portal__num">{m.num} · {m.label}</span>
-            <span className="portal__title">{m.title}</span>
-            <span id={`portal-desc-${m.id}`} className={`portal__desc ${m.id === "recruiter" ? "text-r-fg2" : "text-cine-fg2"}`}>
-              {m.description}
-            </span>
-            <span className={`portal__cta ${m.id === "recruiter" ? "text-r-accent" : "text-cine-hi"}`}>
-              {m.cta} <ArrowRight aria-hidden="true" className="h-4 w-4" />
-            </span>
-          </Link>
-        ))}
+      <div className="portals" data-active={active ?? undefined} onKeyDown={onKeyDown} onMouseLeave={() => setActive(null)}>
+        {experienceModes.map((m, i) => {
+          const Art = ART[m.id];
+          return (
+            <Link
+              key={m.id}
+              ref={(el) => {
+                refs.current[i] = el;
+              }}
+              href={m.href}
+              className={`portal portal--${m.id}`}
+              data-on={active === m.id ? "" : undefined}
+              onMouseEnter={() => setActive(m.id)}
+              onFocus={() => setActive(m.id)}
+              onBlur={() => setActive(null)}
+              onPointerMove={onPointerMove}
+              onClick={() => savePreference(m.id)}
+            >
+              <Art />
+              <span className="portal__text">
+                <span className="portal__num">{m.num}</span>
+                <span className="portal__title">{m.title}</span>
+                <span className="portal__desc">{m.description}</span>
+                <span className="portal__cta">
+                  {m.cta} <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
+                </span>
+              </span>
+            </Link>
+          );
+        })}
       </div>
       <label className="mt-5 inline-flex min-h-[44px] cursor-pointer items-center gap-3 text-sm text-cine-fg2">
         <input
