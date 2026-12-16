@@ -9,7 +9,7 @@ import { skillGroups } from "@/data/skills";
 import { achievements, experienceSummary } from "@/data/achievements";
 
 const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
-const btn = "cine-focus inline-flex min-h-[48px] items-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors";
+const btn = "cine-focus inline-flex min-h-[48px] items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors sm:px-5";
 
 // Capability framing for the six skill areas the brief asks for, built from data/skills.ts groups.
 const CAPABILITIES = [
@@ -33,8 +33,16 @@ export function RecruiterProfile() {
       {/* Hero: who, what, where, and the resume in one interaction. */}
       <section className="shell-wide grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[1.35fr_1fr]">
         <div>
-          <p className="eyebrow text-r-accent">Professional profile</p>
-          <h1 className="f-display mt-4 text-[length:var(--t-3xl)]">{profile.name}</h1>
+          <div className="flex items-center gap-4">
+            {/* Phones: a small portrait beside the name instead of a full-height photo below the buttons. */}
+            <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-sm bg-r-bg2 lg:hidden">
+              <Image src={profile.portrait.src} alt={profile.portrait.alt} fill sizes="64px" className="object-cover object-[50%_20%]" />
+            </div>
+            <div>
+              <p className="eyebrow text-r-accent">Professional profile</p>
+              <h1 className="f-display mt-2 text-[length:var(--t-3xl)] lg:mt-4">{profile.name}</h1>
+            </div>
+          </div>
           <p className="mt-3 text-[length:var(--t-lg)] font-semibold">Applied AI &amp; Data Engineering</p>
           <p className="mt-5 max-w-[60ch] text-[length:var(--t-md)] leading-relaxed text-r-fg2">
             I build AI and data systems that automate reporting, detect pipeline failures and help teams make reliable decisions.
@@ -52,26 +60,27 @@ export function RecruiterProfile() {
               </div>
             ))}
           </dl>
-          <div className="no-print mt-8 flex flex-wrap gap-2">
-            <a href={profile.resumeUrl} download={profile.resumeFileName} className={`${btn} bg-r-fg text-r-bg hover:bg-r-accent`}>
+          {/* Phones: a two-column grid of equal buttons, resume first and full width. */}
+          <div className="no-print mt-8 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+            <a href={profile.resumeUrl} download={profile.resumeFileName} className={`${btn} col-span-2 justify-center bg-r-fg text-r-bg hover:bg-r-accent sm:justify-start`}>
               <Download aria-hidden="true" className="h-4 w-4" /> Download resume
             </a>
-            <a href={`mailto:${profile.email}`} className={`${btn} border border-r-fg/25 hover:border-r-fg`}>
+            <a href={`mailto:${profile.email}`} className={`${btn} justify-center border border-r-fg/25 hover:border-r-fg`}>
               <Mail aria-hidden="true" className="h-4 w-4" /> Contact me
             </a>
-            <a href={profile.linkedinUrl} {...ext} className={`${btn} border border-r-fg/25 hover:border-r-fg`}>
+            <a href={profile.linkedinUrl} {...ext} className={`${btn} justify-center border border-r-fg/25 hover:border-r-fg`}>
               <Linkedin aria-hidden="true" className="h-4 w-4" /> LinkedIn
             </a>
-            <a href="#projects" className={`${btn} hover:text-r-accent`}>
+            <a href="#projects" className={`${btn} justify-center border border-r-fg/25 hover:border-r-fg sm:border-transparent sm:hover:text-r-accent`}>
               Selected projects <ArrowRight aria-hidden="true" className="h-4 w-4" />
             </a>
-            <a href="/event/lohith-kovuri.vcf" download="Lohith_Kovuri.vcf" className={`${btn} hover:text-r-accent`}>
+            <a href="/event/lohith-kovuri.vcf" download="Lohith_Kovuri.vcf" className={`${btn} justify-center border border-r-fg/25 hover:border-r-fg sm:border-transparent sm:hover:text-r-accent`}>
               <Contact aria-hidden="true" className="h-4 w-4" /> Save contact
             </a>
           </div>
         </div>
-        <div className="relative mx-auto aspect-[4/5] w-full max-w-sm overflow-hidden rounded-sm bg-r-bg2 lg:max-w-none">
-          <Image src={profile.portrait.src} alt={profile.portrait.alt} fill priority sizes="(min-width: 1024px) 34vw, 90vw" className="object-cover" />
+        <div className="relative mx-auto hidden aspect-[4/5] w-full overflow-hidden rounded-sm bg-r-bg2 lg:block">
+          <Image src={profile.portrait.src} alt={profile.portrait.alt} fill priority sizes="34vw" className="object-cover" />
         </div>
       </section>
 

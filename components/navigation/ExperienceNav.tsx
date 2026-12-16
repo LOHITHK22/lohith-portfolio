@@ -122,7 +122,7 @@ export function ExperienceNav({ mode, theme, links }: { mode?: ExperienceId; the
         </div>
       </div>
       {links.length > 0 && (
-        <nav aria-label="Sections (compact)" className="no-scrollbar flex gap-4 overflow-x-auto px-5 pb-2 text-sm lg:hidden">
+        <nav aria-label="Sections (compact)" className="no-scrollbar flex gap-4 overflow-x-auto px-5 pb-2 text-sm [mask-image:linear-gradient(90deg,#000_85%,transparent)] lg:hidden">
           {links.map((l) => (
             <a key={l.href} href={l.href} className={`cine-focus inline-flex min-h-[36px] shrink-0 items-center ${t.link}`}>
               {l.label}
