@@ -133,7 +133,7 @@ export default function VisitorPage() {
             })}
           </div>
           <p className="mt-8 text-sm text-cine-fg2">
-            Also in progress, with details not yet published:{" "}
+            Also in development, in private repositories:{" "}
             {unpublishedProjects.map((p, k) => (
               <span key={p.id}>
                 {k > 0 && " and "}

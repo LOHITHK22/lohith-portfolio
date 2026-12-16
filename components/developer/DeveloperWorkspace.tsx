@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Github, ShieldAlert } from "lucide-react";
+import { ArrowUpRight, Github } from "lucide-react";
 import { flagshipProjects, type FlagshipProject } from "@/data/projects";
 import { caseStudies, type CaseStudy } from "@/data/caseStudies";
 import { unpublishedProjects } from "@/data/unpublishedProjects";
 import { pipelineMedicExcerpts } from "@/data/codeExcerpts";
 import { ArchitectureExplorer } from "@/components/ArchitectureExplorer";
 import { RecoveryPaths } from "./RecoveryPaths";
+import { IncidentFlow } from "./IncidentFlow";
 
 const NOT_DOCUMENTED = "Not documented in a public source yet.";
 
@@ -51,7 +52,7 @@ export function DeveloperWorkspace() {
             className="cine-focus flex min-h-[44px] shrink-0 items-center justify-between gap-2 rounded px-3 text-left font-mono text-[13px] text-d-fg2 hover:bg-d-bg3 hover:text-d-fg aria-pressed:bg-d-bg3 aria-pressed:text-d-fg"
           >
             <span>{it.name}</span>
-            {!it.verified && <span className="rounded border border-d-amber/50 px-1 text-[10px] text-d-amber">unverified</span>}
+            {!it.verified && <span className="rounded border border-d-line px-1 text-[11px] text-d-fg2">private</span>}
           </button>
         ))}
       </div>
@@ -62,6 +63,15 @@ export function DeveloperWorkspace() {
             <p className="font-mono text-xs text-d-green">{project.id}</p>
             <h3 className="mt-1 text-2xl font-semibold text-d-fg">{project.name}</h3>
             <p className="mt-2 max-w-[70ch] text-sm leading-relaxed text-d-fg2">{project.tagline}.</p>
+            {project.id === "pipelinemedic-ai" && (
+              <>
+                <h4 className="mt-8 font-mono text-xs uppercase tracking-[0.2em] text-d-fg2">One incident, stage by stage</h4>
+                <div className="mt-3">
+                  <IncidentFlow />
+                </div>
+                <h4 className="mt-10 font-mono text-xs uppercase tracking-[0.2em] text-d-fg2">Architecture</h4>
+              </>
+            )}
             <div className="mt-6">
               <ArchitectureExplorer key={project.id} architecture={project.architecture} details={study.stepDetails} />
             </div>
@@ -80,7 +90,7 @@ export function DeveloperWorkspace() {
                         {x.path} <ArrowUpRight aria-hidden="true" className="h-3 w-3" />
                       </a>
                     </figcaption>
-                    <pre tabIndex={0} aria-label={`${x.path} excerpt`} className="overflow-x-auto bg-d-bg p-4 font-mono text-[12px] leading-relaxed text-d-fg">
+                    <pre tabIndex={0} aria-label={`${x.path} excerpt`} className="overflow-x-auto bg-d-bg p-4 font-mono text-[13px] leading-[1.7] text-[#d9e4dd]">
                       <code>{x.code}</code>
                     </pre>
                     <p className="border-t border-d-line px-3 py-2 text-xs text-d-fg2">{x.why}</p>
@@ -100,27 +110,14 @@ export function DeveloperWorkspace() {
           </>
         ) : unpublished ? (
           <>
-            <p className="font-mono text-xs text-d-amber">{unpublished.id}</p>
-            <h3 className="mt-1 text-2xl font-semibold text-d-fg">{unpublished.name}</h3>
-            <p role="note" className="mt-4 flex gap-2 rounded border border-d-amber/40 bg-d-amber/5 p-3 text-sm text-d-fg">
-              <ShieldAlert aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-d-amber" />
-              Private repository, no published results. Everything below is Lohith&apos;s description of scope, not verified functionality, and nothing here connects to a running system.
-            </p>
-            <p className="mt-4 max-w-[70ch] text-sm leading-relaxed text-d-fg2">{unpublished.summary}</p>
-            {unpublished.flow && (
-              <ol className="mt-5 flex flex-wrap gap-1.5 font-mono text-[11px]">
-                {unpublished.flow.map((f, i) => (
-                  <li key={f} className="rounded border border-d-line px-2 py-1 text-d-fg2">
-                    {String(i + 1).padStart(2, "0")} {f}
-                  </li>
-                ))}
-              </ol>
-            )}
-            <ul className="mt-5 list-disc space-y-1 pl-5 text-sm text-d-fg2">
-              {unpublished.scope.map((s) => (
-                <li key={s}>{s}</li>
+            <ul aria-label="Status" className="flex flex-wrap gap-2 font-mono text-[11px]">
+              {unpublished.labels.map((l) => (
+                <li key={l} className="rounded border border-d-line px-2 py-1 text-d-fg2">{l}</li>
               ))}
             </ul>
+            <h3 className="mt-3 text-2xl font-semibold text-d-fg">{unpublished.name}</h3>
+            <p className="mt-3 max-w-[70ch] text-sm leading-relaxed text-d-fg2">{unpublished.summary}</p>
+            <p className="mt-3 max-w-[70ch] text-sm leading-relaxed text-d-fg2">The code is private while it is being built, so there is nothing public to inspect yet.</p>
             <Link href={`/projects/${unpublished.id}`} className="mt-5 inline-flex min-h-[44px] items-center gap-1 text-sm text-d-green hover:underline">
               Project page <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
             </Link>
@@ -166,7 +163,7 @@ export function DeveloperWorkspace() {
             </div>
           </>
         ) : (
-          <p className="text-d-fg2">No verified metrics, tests or outputs are published for this project, so none are shown.</p>
+          <p className="text-d-fg2">In development. Results will be published with the code.</p>
         )}
       </aside>
     </div>

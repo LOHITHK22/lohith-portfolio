@@ -38,9 +38,9 @@ export function ArchitectureExplorer({ architecture, details }: { architecture: 
   return (
     <div>
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs text-slate-400">Select a component, or play the flow.</p>
-        <button type="button" onClick={togglePlay} className="btn-ghost !px-3 text-xs" aria-pressed={playing}>
-          {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+        <p className="text-sm text-d-fg2">Select a component, or play the flow.</p>
+        <button type="button" onClick={togglePlay} className="cine-focus inline-flex min-h-[44px] items-center gap-2 rounded border border-d-line px-3 font-mono text-[13px] text-d-fg hover:border-d-green" aria-pressed={playing}>
+          {playing ? <Pause aria-hidden="true" className="h-4 w-4" /> : <Play aria-hidden="true" className="h-4 w-4" />}
           {playing ? "Pause flow" : "Play flow"}
         </button>
       </div>
@@ -58,22 +58,22 @@ export function ArchitectureExplorer({ architecture, details }: { architecture: 
                   setActive(i);
                 }}
                 aria-current={isActive ? "step" : undefined}
-                className={`relative rounded-xl border px-3 py-2.5 text-left text-xs transition-all md:max-w-[15rem] ${
+                className={`cine-focus relative min-h-[44px] rounded border px-3 py-2.5 text-left text-[13px] leading-snug transition-colors md:max-w-[15rem] ${
                   isActive
-                    ? "border-accent-cyan/60 bg-accent-cyan/10 text-white shadow-[0_0_24px_-6px_rgba(34,211,238,0.6)]"
+                    ? "border-d-green bg-d-green/10 text-d-fg shadow-[0_0_0_1px_rgba(126,226,168,0.35)]"
                     : done
-                      ? "border-white/15 bg-white/[0.04] text-slate-300"
-                      : "border-white/10 text-slate-400 hover:border-white/25 hover:text-slate-200"
+                      ? "border-d-green/40 text-d-fg"
+                      : "border-d-line text-d-fg2 hover:border-d-fg2 hover:text-d-fg"
                 }`}
               >
-                <span className="mb-0.5 block font-mono text-[10px] text-slate-400">{String(i + 1).padStart(2, "0")}</span>
+                <span className="mb-0.5 block font-mono text-[11px] text-d-fg2">{String(i + 1).padStart(2, "0")}</span>
                 {step}
               </button>
               {i < steps.length - 1 && (
                 <span
                   aria-hidden="true"
                   className={`mx-auto my-1 h-4 w-px transition-colors duration-500 md:mx-1.5 md:my-0 md:h-px md:w-5 ${
-                    i < active ? "bg-accent-cyan" : "bg-white/15"
+                    i < active ? "bg-d-green" : "bg-d-line"
                   }`}
                 />
               )}
@@ -82,8 +82,8 @@ export function ArchitectureExplorer({ architecture, details }: { architecture: 
         })}
       </ol>
 
-      <div className="mt-4 min-h-[6rem] rounded-xl border border-white/10 bg-base-950/60 p-4" aria-live="polite">
-        <AnimatePresence mode="wait">
+      <div className="mt-4 min-h-[6rem] rounded border border-d-line bg-d-bg p-4" aria-live="polite">
+        <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={active}
             initial={{ opacity: 0, y: reducedMotion ? 0 : 6 }}
@@ -91,11 +91,11 @@ export function ArchitectureExplorer({ architecture, details }: { architecture: 
             exit={{ opacity: 0 }}
             transition={{ duration: reducedMotion ? 0.01 : 0.2 }}
           >
-            <p className="font-mono text-[11px] uppercase tracking-wider text-accent-cyan">
+            <p className="font-mono text-[11px] uppercase tracking-wider text-d-green">
               Step {active + 1} of {steps.length}
             </p>
-            <p className="mt-1 text-sm font-semibold text-white">{steps[active]}</p>
-            <p className="mt-1.5 text-sm leading-relaxed text-slate-300">{details[active]}</p>
+            <p className="mt-1 text-[15px] font-semibold text-d-fg">{steps[active]}</p>
+            <p className="mt-1.5 text-[15px] leading-relaxed text-d-fg2">{details[active]}</p>
           </motion.div>
         </AnimatePresence>
       </div>

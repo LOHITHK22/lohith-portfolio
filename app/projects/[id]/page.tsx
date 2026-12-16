@@ -27,39 +27,25 @@ export function generateMetadata({ params }: { params: { id: string } }): Metada
   return { title: `${project.name} case study`, description, alternates: { canonical: `/projects/${project.id}` } };
 }
 
-/** Pages for projects with no public material yet: scope as described, clearly unverified. */
+/** Pages for personal projects in private repositories: status labels and a summary, no claims. */
 function UnpublishedPage({ id }: { id: string }) {
   const p = unpublishedProjects.find((x) => x.id === id)!;
   return (
     <div className="min-h-screen bg-d-bg text-d-fg">
       <ExperienceNav theme="graphite" links={[]} />
       <main id="main-content" className="shell py-14 sm:py-20">
-        <p className="font-mono text-xs text-d-amber">Project · details not yet published</p>
-        <h1 className="mt-3 text-[length:var(--t-2xl)] font-semibold tracking-tight">{p.name}</h1>
-        <p className="mt-4 max-w-[64ch] text-[length:var(--t-md)] leading-relaxed text-d-fg2">{p.summary}</p>
-        <p role="note" className="mt-8 flex max-w-[70ch] gap-2 rounded border border-d-amber/40 bg-d-amber/5 p-4 text-sm">
-          <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-d-amber" />
-          The repository is private and no results, metrics or outputs are published, so this page lists only the scope as Lohith describes it. None of it is presented as verified, and nothing here connects to a running system.
-        </p>
-        {p.flow && (
-          <>
-            <h2 className="mt-12 font-mono text-xs uppercase tracking-[0.2em] text-d-fg2">Pipeline, as described</h2>
-            <ol className="mt-4 flex flex-wrap gap-2 font-mono text-xs">
-              {p.flow.map((f, i) => (
-                <li key={f} className="rounded border border-d-line px-2.5 py-1.5 text-d-fg2">{String(i + 1).padStart(2, "0")} {f}</li>
-              ))}
-            </ol>
-          </>
-        )}
-        <h2 className="mt-12 font-mono text-xs uppercase tracking-[0.2em] text-d-fg2">Scope, as described</h2>
-        <ul className="mt-4 list-disc space-y-1.5 pl-5 text-d-fg2">
-          {p.scope.map((x) => (
-            <li key={x}>{x}</li>
+        <ul aria-label="Status" className="flex flex-wrap gap-2 font-mono text-xs">
+          {p.labels.map((l) => (
+            <li key={l} className="rounded border border-d-line px-2 py-1 text-d-fg2">{l}</li>
           ))}
         </ul>
-        {p.stack && <p className="mt-6 text-sm text-d-fg2">Stack, as described: {p.stack.join(", ")}</p>}
+        <h1 className="mt-4 text-[length:var(--t-2xl)] font-semibold tracking-tight">{p.name}</h1>
+        <p className="mt-4 max-w-[64ch] text-[length:var(--t-md)] leading-relaxed text-d-fg2">{p.summary}</p>
+        <p className="mt-8 max-w-[64ch] text-sm leading-relaxed text-d-fg2">
+          The code is private while it is being built, so there is nothing public to inspect yet. Details will be added here once there is something to show.
+        </p>
         <p className="mt-12 text-sm text-d-fg2">
-          Verified work you can inspect today: <Link href="/projects/pipelinemedic-ai" className="text-d-green underline">PipelineMedic AI</Link> ·{" "}
+          Work you can inspect today: <Link href="/projects/pipelinemedic-ai" className="text-d-green underline">PipelineMedic AI</Link> ·{" "}
           <Link href="/explorer#agent-run" className="text-d-green underline">agent orchestration traces</Link>
         </p>
       </main>
