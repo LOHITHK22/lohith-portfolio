@@ -275,4 +275,4 @@ html[data-intro="skip"] .intro { display: none; }
 }
 .v2-lab .font-hero, .v2-lab .font-display { font-weight: 400; letter-spacing: 0; text-transform: uppercase; }
 /* Small grey labels in those sections: slate-500/600 fail 4.5:1 on the warm black; use the v2 muted text. */
-.v2-lab .text-slate-500, .v2-lab .text-slate-600 { color: var(--c-fg-3); }
+.v2-lab .text-slate-500, .v2-lab .text-slate-600 { color: var(--c-fg-2); } /* fg-2: still 4.5:1 inside the dimmed (opacity 0.8) upcoming card */

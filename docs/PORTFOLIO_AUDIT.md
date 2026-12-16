@@ -67,10 +67,8 @@ which the v2 brief forbids (sound off by default, opt-in only). The PRISM *agent
 
 ## Technical debt noted, not fixed
 
-- Reused legacy sections in `/explorer` (TeamSection, AILab, EngineeringPlayground) keep their teal
-  styling and Montserrat/Space Grotesk fonts; a restyle to v2 tokens is the next visual task.
-- Those sections use framer-motion `whileInView`, so they are invisible until scrolled to (and in
-  full-page screenshots).
+- Reused legacy sections in `/explorer` (TeamSection, AILab, EngineeringPlayground) now render in the
+  v2 palette and type through the `.v2-lab` scope; their component code still uses the old Tailwind names.
 - PRISM compares `/` with the old "Design A" reference image; the reference must be re-captured after
   merge or PRISM will report drift weekly (see DEPLOYMENT_READINESS.md).
 - `CONTENT_BRIEF.md` is out of date (above).

@@ -1,17 +1,33 @@
 # Deployment readiness (v2)
 
-**Status: ready for a private preview; not deployed, not pushed.** Everything is on the local branch
-`feat/cinematic-portfolio-v2`. Nothing has been pushed, merged or deployed.
+**Status: not production-ready yet; verified preview stage.** Branch `feat/cinematic-portfolio-v2` is pushed
+with draft PR #20. Nothing is merged or deployed to production.
+
+- Vercel builds a **preview** for the branch. Preview URLs answer `302` to the Vercel login page (Vercel
+  Authentication), checked for `/`, `/recruiter`, `/api/ask` and `/sitemap.xml`. Production deployments in
+  the repo's history come only from `main`.
+- No workflow deploys anything. `v2-verification.yml` runs only for this branch (or by hand), with
+  `contents: read`, no secrets and the paid assistant mocked in tests and screenshots.
+
+### Blocking before "production-ready"
+
+1. A fully green CI run (see QA_REPORT.md; each red run so far found a real problem).
+2. Mobile LCP above 2.5 s on `/` and `/explorer` in lab tests.
+3. A manual screen-reader and real-phone pass.
+4. Owner review of the preview and of the PRISM candidate reference.
 
 ## Before merge
 
-1. Push the branch and open a PR → GitHub Actions runs security checks; Vercel builds a **preview** URL.
+1. ~~Push the branch and open a PR~~ (done: PR #20, draft).
 2. Review the preview on a real phone and desktop: `/`, `/recruiter`, `/developer`, `/visitor`, `/explorer`,
    `/?careerfair=true`, `/?intro=replay`.
-3. Run Lighthouse on the preview (`/recruiter` target 95+). Not measured locally (see QA_REPORT.md).
-4. Re-capture the PRISM "Design A" reference after merge, or PRISM reports drift on `/` every week:
-   `agents/prism/reference/design-a-1440x900.png` must be regenerated from the new homepage.
-5. Decide whether to keep `CONTENT_BRIEF.md` (stale) or update it.
+3. Lighthouse runs in CI against a production build (QA_REPORT.md): `/recruiter` 95 mobile / 100 desktop.
+4. PRISM reference: a candidate captured exactly as PRISM captures (`reducedMotion`, 1440×900, after
+   network idle) is in the CI `screenshots` artifact as `prism-reference-candidate-design-a-1440x900.png`.
+   After approval, copy it over `agents/prism/reference/design-a-1440x900.png` in the same PR; until then
+   PRISM would report drift on `/` weekly.
+5. SENTINEL's homepage checks were updated on this branch for the new homepage (they take effect on merge).
+6. Decide whether to keep `CONTENT_BRIEF.md` (stale) or update it.
 
 ## Environment
 

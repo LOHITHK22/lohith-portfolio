@@ -10,7 +10,7 @@
 | 5 Developer | ✅ | workspace, architecture, verbatim code, recovery paths, 11 questions, GitHub with cache/fallback |
 | 6 Visitor | ✅ (partial) | chapters, time dial, creative universe; **human-side chapter omitted** (no source material) |
 | 7 Explorer | ✅ | AI team, playground, illustrative orchestration traces, AI Lab, live/scripted table |
-| 8 Ask Lohith + Ctrl+K | ✅ | live model when configured, else labelled local search; mode-adapted locally only |
+| 8 Ask Lohith + Ctrl+K | ✅ | live model when configured, else labelled local search; both adapt to the experience (live: one fixed style line per allow-listed mode) |
 | 9 SEO | ✅ | per-route metadata + canonicals, Person/Project JSON-LD, sitemap, robots |
 | 10 Testing | ✅ | see `QA_REPORT.md` |
 | 11 Docs | ✅ | this folder |
@@ -19,6 +19,5 @@
 
 - Intro video of the subject walking out: needs footage (`ASSET_REQUIREMENTS.md` §1).
 - Opt-in ambient sound.
-- Restyling the reused legacy sections in `/explorer` to v2 tokens.
-- Lighthouse / field Core Web Vitals: need a deployed preview.
+- Field Core Web Vitals (lab Lighthouse runs in CI; see QA_REPORT.md).
 - JARVIS connection: interfaces only (`JARVIS_INTEGRATION.md`).

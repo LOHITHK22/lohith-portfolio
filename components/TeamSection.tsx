@@ -14,7 +14,7 @@ export function TeamSection() {
   const reducedMotion = useReducedMotion();
 
   return (
-    <section id="ai-team" className="relative overflow-hidden border-y border-white/[0.06] bg-[#03080b] py-20 sm:py-28">
+    <section id="ai-team" className="relative overflow-hidden border-y border-white/[0.06] bg-base-950 py-20 sm:py-28">
       <div
         aria-hidden="true"
         className="absolute inset-0"
