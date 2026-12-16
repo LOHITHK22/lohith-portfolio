@@ -11,8 +11,8 @@ with draft PR #20. Nothing is merged or deployed to production.
 
 ### Blocking before "production-ready"
 
-1. A fully green CI run (see QA_REPORT.md; each red run so far found a real problem).
-2. Mobile LCP above 2.5 s on `/` and `/explorer` in lab tests.
+1. ~~A fully green CI run~~ (run 49683356351: 233 passed, 0 failed, 2 skipped; Lighthouse a11y 100).
+2. Mobile LCP above 2.5 s in lab tests on every page (worst: `/` 3.8 s, `/explorer` 3.8 s).
 3. A manual screen-reader and real-phone pass.
 4. Owner review of the preview and of the PRISM candidate reference.
 
