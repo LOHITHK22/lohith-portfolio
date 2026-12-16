@@ -30,7 +30,7 @@ export function Stage({ variant = "full", priority = false }: { variant?: "full"
   if (priority) ReactDOM.preload("/images/hero/lohith-hero-960.webp", { as: "image", imageSrcSet: HERO, imageSizes: sizes, fetchPriority: "high" } as Parameters<typeof ReactDOM.preload>[1]);
   return (
     <div
-      className="stage grain h-full w-full"
+      className={`stage grain h-full w-full ${band ? "stage--band" : ""}`}
       style={band ? ({ ["--t-hero" as string]: "clamp(5.5rem, 1rem + 18vw, min(15rem, 22svh))" } as React.CSSProperties) : undefined}
       data-stage
     >
@@ -41,7 +41,7 @@ export function Stage({ variant = "full", priority = false }: { variant?: "full"
         <div aria-hidden="true" className="stage__word">LOHITH</div>
         <div aria-hidden="true" className="stage__reflect">LOHITH</div>
         <div className="stage__floor" />
-        <div className="stage__subject" style={band ? { width: "min(40svh, 70vw)" } : undefined}>
+        <div className="stage__subject">
           {/* eslint-disable-next-line @next/next/no-img-element -- static responsive set, see HERO */}
           <img
             src="/images/hero/lohith-hero-960.webp"

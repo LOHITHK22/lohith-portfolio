@@ -168,6 +168,9 @@
   -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 45%);
           mask-image: linear-gradient(to top, #000 0%, transparent 45%);
 }
+/* Home band: the figure is sized so the whole head stays inside the shorter desktop band. */
+.stage--band .stage__subject { width: min(40svh, 70vw); }
+@media (min-width: 1024px) { .stage--band .stage__subject { width: min(30svh, 70vw); } }
 /* Contact shadow: the figure darkens the letters and the floor right behind it, so it stands in the set. */
 .stage__floor {
   position: absolute; z-index: 2; left: 50%; bottom: 0; width: min(70vh, 80vw); height: 85%; translate: -50% 0; pointer-events: none;
