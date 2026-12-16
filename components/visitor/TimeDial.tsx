@@ -150,7 +150,7 @@ export function TimeDial() {
       </div>
       <div aria-live="polite">
         <p className="f-display text-[length:var(--t-3xl)] text-cine-hi">{m.year}</p>
-        <h3 className="mt-2 text-[length:var(--t-xl)] font-semibold">{m.title}</h3>
+        <h2 className="mt-2 text-[length:var(--t-xl)] font-semibold">{m.title}</h2>
         <p className="mt-3 max-w-[48ch] text-[length:var(--t-md)] leading-relaxed text-cine-fg2">{m.detail}</p>
         <ol className="mt-8 flex flex-wrap gap-2" aria-label="Milestones">
           {milestones.map((x, k) => (

@@ -154,13 +154,14 @@ export function AgentRun() {
           {run.steps.map((s, k) => {
             const done = k < shown;
             return (
-              <li key={k} data-state={done ? "done" : "planned"} className={`grid gap-1 transition-opacity duration-300 sm:grid-cols-[8.5rem_minmax(0,1fr)] ${done ? "" : "opacity-50"}`}>
+              <li key={k} data-state={done ? "done" : "planned"} className="grid gap-1 sm:grid-cols-[8.5rem_minmax(0,1fr)]">
                 <span className={done ? COLOR[s.status] : "text-cine-fg2"}>
                   <span aria-hidden="true">{done ? MARK[s.status] : "○"}</span> {s.stage}
                   <span className="sr-only">, {done ? WORD[s.status] : "planned"}</span>
                 </span>
                 <span>
-                  <span className="text-cine-fg">{s.line}</span>
+                  {/* Planned steps are dimmed by colour, not opacity, so they keep readable contrast. */}
+                  <span className={done ? "text-cine-fg" : "text-cine-fg2"}>{s.line}</span>
                   {done && s.why && <span className="mt-0.5 block font-sans text-xs text-cine-fg2">{s.why}</span>}
                 </span>
               </li>
