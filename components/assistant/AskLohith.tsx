@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { MessageCircle, Send, X, Loader2 } from "lucide-react";
+import { Send, X, Loader2 } from "lucide-react";
 import type { ExperienceId } from "@/data/experiences";
 import { track } from "@/lib/analytics";
+import { OPEN_ASK_EVENT, takePendingAsk } from "@/lib/askEvents";
 
 type Turn = { q: string; a: string; via: "live" | "local"; source?: { label: string; href: string } };
 
@@ -27,7 +28,30 @@ export function AskLohith({ mode }: { mode: ExperienceId }) {
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
+  // Focus goes back to whatever opened the panel (the header button).
+  const returnTo = useRef<HTMLElement | null>(null);
+
+  // Opened from the header (no floating launcher, so nothing ever covers page content).
+  useEffect(() => {
+    const toggle = () => {
+      takePendingAsk();
+      setOpen((o) => {
+        if (!o) returnTo.current = document.activeElement as HTMLElement | null;
+        return !o;
+      });
+    };
+    if (takePendingAsk()) {
+      returnTo.current = document.activeElement as HTMLElement | null;
+      setOpen(true);
+    }
+    window.addEventListener(OPEN_ASK_EVENT, toggle);
+    return () => window.removeEventListener(OPEN_ASK_EVENT, toggle);
+  }, []);
+
+  const close = () => {
+    setOpen(false);
+    returnTo.current?.focus();
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -35,7 +59,7 @@ export function AskLohith({ mode }: { mode: ExperienceId }) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setOpen(false);
-        buttonRef.current?.focus();
+        returnTo.current?.focus();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -74,21 +98,21 @@ export function AskLohith({ mode }: { mode: ExperienceId }) {
     ask(input);
   };
 
+  if (!open) return null;
   return (
     <div className="no-print fixed bottom-4 left-4 z-50 sm:bottom-6 sm:left-6" style={{ marginBottom: "env(safe-area-inset-bottom)" }}>
-      {open && (
         <div
           role="dialog"
           aria-modal="false"
           aria-labelledby="ask-title"
-          className="mb-3 flex max-h-[70svh] w-[min(92vw,24rem)] flex-col overflow-hidden rounded-lg border border-white/10 bg-[#0e0e0e] text-[#f4f1ea] shadow-2xl"
+          className="flex max-h-[70svh] w-[min(92vw,24rem)] flex-col overflow-hidden rounded-lg border border-white/10 bg-[#0e0e0e] text-[#f4f1ea] shadow-2xl"
         >
           <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
             <div>
               <p id="ask-title" className="font-anton text-lg uppercase tracking-wide">Ask Lohith</p>
               <p className="text-xs text-[#a5a5a5]">Answers come only from this site&apos;s content.</p>
             </div>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Close Ask Lohith" className="cine-focus flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/10">
+            <button type="button" onClick={close} aria-label="Close Ask Lohith" className="cine-focus flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/10">
               <X aria-hidden="true" className="h-4 w-4" />
             </button>
           </div>
@@ -135,17 +159,6 @@ export function AskLohith({ mode }: { mode: ExperienceId }) {
             </button>
           </form>
         </div>
-      )}
-      <button
-        ref={buttonRef}
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        className="cine-focus flex min-h-[48px] w-12 items-center justify-center gap-2 rounded-full border border-white/15 bg-[#0e0e0e]/95 text-sm font-medium text-[#f4f1ea] shadow-2xl backdrop-blur hover:border-[#ff7849] sm:w-auto sm:px-4"
-      >
-        {/* Icon-only on phones so it covers less of the page; the name stays for screen readers. */}
-        <MessageCircle aria-hidden="true" className="h-4 w-4 text-[#ff7849]" /> <span className="sr-only sm:not-sr-only">Ask Lohith</span>
-      </button>
     </div>
   );
 }

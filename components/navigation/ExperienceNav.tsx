@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import { ChevronDown, Command, FileText } from "lucide-react";
+import { ChevronDown, Command, FileText, MessageCircle } from "lucide-react";
 import { experienceModes, type ExperienceId } from "@/data/experiences";
 import { profile } from "@/data/profile";
 import { savePreference } from "@/lib/experiencePreference";
 import { track } from "@/lib/analytics";
+import { openAsk } from "@/lib/askEvents";
 
 export type NavLink = { href: string; label: string };
 type Theme = "ivory" | "graphite" | "cinema";
@@ -79,6 +80,16 @@ export function ExperienceNav({ mode, theme, links }: { mode?: ExperienceId; the
           </a>
           <button
             type="button"
+            onClick={openAsk}
+            aria-haspopup="dialog"
+            className={`cine-focus inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-full px-2 text-sm font-medium sm:px-3 ${t.link}`}
+          >
+            {/* Icon-only on phones; the accessible name is always the full "Ask Lohith". */}
+            <MessageCircle aria-hidden="true" className={`h-4 w-4 ${t.mark}`} />
+            <span className="sr-only md:not-sr-only">Ask Lohith</span>
+          </button>
+          <button
+            type="button"
             onClick={() => window.dispatchEvent(new Event("open-command-palette"))}
             className={`cine-focus inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-full px-2 text-xs ${t.link}`}
             aria-label="Open command menu (Control or Command + K)"
@@ -100,7 +111,7 @@ export function ExperienceNav({ mode, theme, links }: { mode?: ExperienceId; the
                   className="cine-focus flex min-h-[44px] flex-col justify-center rounded px-3 py-2 hover:bg-black/5 aria-[current=page]:opacity-60"
                 >
                   <span className="text-sm font-semibold">{m.label}{m.id === mode ? " (current)" : ""}</span>
-                  <span className="text-xs opacity-75">{m.title}</span>
+                  <span className="text-xs opacity-75">{m.tagline}</span>
                 </Link>
               ))}
               <Link href="/?intro=skip" className="cine-focus mt-1 flex min-h-[44px] items-center rounded border-t border-current/10 px-3 text-xs opacity-80 hover:opacity-100">

@@ -92,7 +92,6 @@ export async function smokeTest({ site, channel = process.env.PW_CHANNEL || "chr
     });
     await check("AI team overlay opens", async () => {
       await page.goto(site + "/explorer", { waitUntil: "load", timeout: 60_000 });
-      await page.evaluate(() => window.scrollTo(0, 1600)); // the launcher appears once the hero is passed
       await page.getByRole("button", { name: /Meet my AI team/i }).first().click();
       await page.getByRole("dialog").first().waitFor({ timeout: 10_000 });
       await page.keyboard.press("Escape");

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Captions, Headphones } from "lucide-react";
+import { ArrowRight, Captions, Headphones, Users } from "lucide-react";
 import { agents } from "@/data/agentTeam";
 import { INTRO_FULL_LABEL, INTRO_QUICK_LABEL } from "@/data/agentHq";
 import { track } from "@/lib/analytics";
@@ -60,6 +60,9 @@ export function TeamSection() {
           </ul>
 
           <div className="mt-8 flex flex-wrap gap-3">
+            <button type="button" onClick={() => openAgentTeam()} className="btn-secondary !py-3.5">
+              <Users className="h-4 w-4" aria-hidden="true" /> Meet my AI team
+            </button>
             <Link
               href="/agent-hq?intro=1"
               onClick={() => track("hero_cta_click", { cta: "ai_team_section" })}
