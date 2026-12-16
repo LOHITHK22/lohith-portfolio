@@ -171,7 +171,7 @@ export function IncidentFlow() {
         </div>
         <div className="bg-[#0a0c0d] p-5">
           <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-d-fg2">Record (illustrative)</p>
-          <pre tabIndex={0} aria-label={`${stage.name} record`} className="mt-2 overflow-x-auto font-mono text-[13px] leading-[1.7] text-[#cfe9da]">
+          <pre tabIndex={0} aria-label={`${stage.name} record`} className="mt-2 whitespace-pre-wrap break-words font-mono text-[13px] leading-[1.7] text-[#cfe9da]">
             <code>{stage.record}</code>
           </pre>
         </div>

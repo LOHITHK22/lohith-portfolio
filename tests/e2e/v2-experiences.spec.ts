@@ -183,6 +183,15 @@ test.describe("experiences", () => {
     await page.waitForURL(/\/playground\/sql-detective$/);
   });
 
+  test("the command menu and the assistant open even when asked for before their code has loaded", async ({ page }) => {
+    await page.goto("/recruiter", { waitUntil: "load" }); // hydrated, but before the idle-time prefetch
+    await page.keyboard.press("Control+k");
+    await expect(page.getByRole("listbox")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Ask Lohith" }).click();
+    await expect(page.getByRole("dialog", { name: "Ask Lohith" })).toBeVisible();
+  });
+
   test("developer workspace switches projects and shows the recovery paths", async ({ page }) => {
     await page.goto("/developer");
     await page.getByRole("radio", { name: /Model proposes a shell command/ }).click();
