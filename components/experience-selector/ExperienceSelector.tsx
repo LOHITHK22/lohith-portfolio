@@ -60,8 +60,8 @@ function DeveloperArt() {
 // A preview of the visitor time machine: a dial rising like a sun, real milestone years on its rim.
 function VisitorArt() {
   const years = Array.from(new Set(milestones.map((m) => m.year)));
-  const first = years[0], last = years[years.length - 1];
-  const angle = (y: number) => -64 + ((y - first) / Math.max(1, last - first)) * 128;
+  // Evenly spaced by order, not by value, so neighbouring years never overlap.
+  const angle = (y: number) => -60 + (years.indexOf(y) / Math.max(1, years.length - 1)) * 120;
   return (
     <div className="portal__art portal__art--visitor" aria-hidden="true">
       <span className="portal__sun" data-depth="1" />

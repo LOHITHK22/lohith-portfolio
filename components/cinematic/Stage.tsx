@@ -31,7 +31,7 @@ export function Stage({ variant = "full", priority = false }: { variant?: "full"
   return (
     <div
       className="stage grain h-full w-full"
-      style={band ? ({ ["--t-hero" as string]: "clamp(5.5rem, 1rem + 18vw, 15rem)" } as React.CSSProperties) : undefined}
+      style={band ? ({ ["--t-hero" as string]: "clamp(5.5rem, 1rem + 18vw, min(15rem, 22svh))" } as React.CSSProperties) : undefined}
       data-stage
     >
       <div className="stage__light" />

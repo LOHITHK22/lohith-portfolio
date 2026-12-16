@@ -76,7 +76,7 @@ export function ExperienceNav({ mode, theme, links }: { mode?: ExperienceId; the
             onClick={() => track("resume_view_click", { source: `nav_${mode ?? "page"}` })}
             className={`cine-focus inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-sm font-medium ${t.link}`}
           >
-            <FileText aria-hidden="true" className="h-4 w-4" /> Resume
+            <FileText aria-hidden="true" className="h-4 w-4" /> <span className="max-[379px]:sr-only">Resume</span>
           </a>
           <button
             type="button"
