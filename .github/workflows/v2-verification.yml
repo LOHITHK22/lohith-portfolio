@@ -109,6 +109,7 @@ jobs:
         if: always()
         run: |
           npx playwright install ffmpeg   # Playwright's own build, needed to record video
+          sudo apt-get install -y -qq ffmpeg > /dev/null   # system ffmpeg, for the contact sheets
           node scripts/record-v2.mjs http://localhost:3100 artifacts/recordings
           # One contact sheet per recording (2 frames a second) so the motion can be reviewed as images.
           for f in artifacts/recordings/*.webm; do
