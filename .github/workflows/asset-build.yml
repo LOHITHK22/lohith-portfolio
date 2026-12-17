@@ -1,0 +1,72 @@
+# Builds generated media from sources in assets/source: the intro film (subject matte + baked wordmark +
+# desktop/mobile encodes + posters) and the subset fonts. Outputs are uploaded as an artifact for review and
+# committed by hand; nothing is deployed. Read-only, no secrets, no paid services (models are open weights).
+name: asset build
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "assets/source/**"
+      - "scripts/assets/build-intro.py"
+      - "scripts/assets/subset-fonts.py"
+      - ".github/workflows/asset-build.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: asset-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.head_ref == 'feat/cinematic-portfolio-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          pip install -q "rembg[cpu]>=2.0.60,<3" "fonttools[woff]>=4.50" pillow numpy opencv-python-headless
+      - name: Subset fonts
+        run: python scripts/assets/subset-fonts.py
+      - name: Restore model weights and mattes
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.u2net
+            build/matte-cache
+          key: intro-matte-v1-${{ hashFiles('assets/source/lohith-intro.mp4') }}
+      - name: Build intro film
+        run: python scripts/assets/build-intro.py
+      - name: Save mattes (even if compositing failed, so the slow part is not repeated)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.u2net
+            build/matte-cache
+          key: intro-matte-v1-${{ hashFiles('assets/source/lohith-intro.mp4') }}
+      - name: Summary
+        run: |
+          echo '### Fonts' >> "$GITHUB_STEP_SUMMARY"; echo '```json' >> "$GITHUB_STEP_SUMMARY"; cat build/font-report.json >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"
+          echo '### Intro' >> "$GITHUB_STEP_SUMMARY"; echo '```json' >> "$GITHUB_STEP_SUMMARY"; cat build/intro/report.json >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: intro-assets
+          retention-days: 14
+          path: |
+            public/video/
+            public/images/intro/
+            app/fonts/*.woff2
+            build/font-report.json
+            build/intro/report.json
+            build/intro/sheet-*.png
+            build/intro/matte-check.png
