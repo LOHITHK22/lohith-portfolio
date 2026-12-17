@@ -28,7 +28,7 @@ test("repair: rewrites the localhost fallback, only in allowed files, and is ide
 test("policy: proposes only when the defect was seen, is gone, every check passed and the diff is small", () => {
   const edits = [{ path: "app/layout.tsx", before: "a\n", after: "b\n" }];
   const ok = { build: true, lint: true };
-  const finding = [{ where: "og:url" }];
+  const finding = [{ detector: "absolute-url-host", page: "/", where: "og:url" }];
   assert.equal(evaluate({ repair, before: finding, after: [], checks: ok, edits }).propose, true);
   assert.equal(evaluate({ repair, before: [], after: [], checks: ok, edits }).propose, false);
   assert.equal(evaluate({ repair, before: finding, after: finding, checks: ok, edits }).propose, false);

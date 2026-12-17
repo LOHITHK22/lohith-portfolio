@@ -223,6 +223,29 @@ export function buildRecommendations(ev, t) {
       acceptance: ["The narrated-demo test in tests/e2e/tap-targets.spec.ts passes with its test.fail() line removed (enforced).", "PRISM's demo-playing and demo-paused audits report 0 small tap targets at 390 and 820 px (informational)."],
     });
 
+  // NOVA: visual checks in motion (video clarity and crop, edge shimmer, key-text readability, phone crops,
+  // heading consistency, overflow, animation). One recommendation per kind, evidence from every screen.
+  const NOVA_KIND = {
+    "nova-video-clarity": { title: "Serve the intro video at a resolution that is not visibly upscaled", priority: 62, files: ["scripts/assets/build-intro.py", "components/cinematic/introMedia.ts"], change: "Encode and serve a variant whose native pixels cover the displayed size, or limit how far it is scaled; do not sharpen or alter the footage." },
+    "nova-video-shimmer": { title: "Reduce edge shimmer around the subject in the intro video", priority: 45, files: ["scripts/assets/build-intro.py"], change: "Stabilise the matte temporally (see the intro lab's stability metric) and rebuild the film." },
+    "nova-mobile-crop": { title: "Keep key content inside the phone screen", priority: 68, files: [], change: "Adjust the crop or layout so the listed content is fully visible at 390 px." },
+    "nova-typography": { title: "Make key text meet the size and contrast thresholds", priority: 60, files: [], change: "Raise the size or contrast of the listed text without changing the type family." },
+    "nova-consistency": { title: "Unify heading typography across pages", priority: 35, files: ["app/design-system.css"], change: "Use the design system's heading family on every page." },
+    "nova-layout": { title: "Remove horizontal overflow", priority: 70, files: [], change: "Find the element wider than the viewport and constrain it." },
+    "nova-animation": { title: "Shorten long animation frames during load", priority: 50, files: [], change: "Profile the first seconds and split or defer the work behind frames over 100 ms." },
+  };
+  const novaBy = {};
+  for (const f of ev.nova ?? []) (novaBy[f.detector] ??= []).push(f);
+  for (const [kind, fs] of Object.entries(novaBy)) {
+    const k = NOVA_KIND[kind];
+    if (!k) continue;
+    add({
+      id: `nova-${kind.replace(/^nova-/, "")}`, impact: "Visitors see a softer, cropped or harder-to-read page than the design intends.", category: "visual", priority: k.priority, title: k.title,
+      problem: "NOVA measured this in a real browser with motion allowed.", evidence: fs.slice(0, 8).map((f) => `${f.page} @ ${f.where}: ${f.value}`),
+      files: k.files, changes: [k.change], acceptance: ["The next NOVA run reports no finding of this kind.", "Faces and footage are not retouched, warped or replaced."],
+    });
+  }
+
   const p = ev.pulse;
   for (const m of p?.measurements ?? []) {
     if ((m.lcp ?? 0) > t.lcpMs || (m.transferKB ?? 0) > t.transferKB || (m.cls ?? 0) > t.cls)
@@ -457,6 +480,7 @@ export async function runPrism({ config, now, history, outDir, capture, captureS
     code: scanCode(ROOT, t),
     sentinel: { failures: (sentinel?.findings ?? []).filter((f) => /^\[sentinel\]/.test(f.title)) },
     pulse: pulse ? { measurements: (pulse.measurements ?? []).map(({ a11y, ...m }) => m), regressions: pulse.regressions ?? [] } : null,
+    nova: agentsThisRun.find((a) => a.agent === "NOVA")?.detectorFindings ?? [],
     sync: { repos: (sync?.repos ?? []).map((r) => ({ repo: r.repo, notable: (r.commits ?? []).filter((c) => /^(feat|fix|perf)|\b(add|implement)/i.test(c.message)) })) },
   };
 

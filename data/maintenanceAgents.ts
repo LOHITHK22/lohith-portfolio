@@ -7,6 +7,10 @@ export type MaintenanceAgent = {
   does: string;
   never: string;
   file: string;
+  /** Which workflow runs it: ASTRA's maintenance run or the MEND improvement pipeline. */
+  runner: "astra" | "mend";
+  /** Whether a language model can be involved. */
+  llm: string;
 };
 
 export const maintenanceAgents: MaintenanceAgent[] = [
@@ -17,6 +21,8 @@ export const maintenanceAgents: MaintenanceAgent[] = [
     does: "Starts each run, executes the agents in order with failure isolation, enforces the request budget, and skips duplicate scheduled runs.",
     never: "Push to main. Its git helper only accepts the agent-data branch and agent/* proposal branches.",
     file: "scripts/agents/astra.mjs",
+    runner: "astra",
+    llm: "No",
   },
   {
     id: "scout",
@@ -25,6 +31,8 @@ export const maintenanceAgents: MaintenanceAgent[] = [
     does: "Reads allowlisted feeds (MCP releases, arXiv, Hugging Face, OpenAI, selected repos), keeps fresh, relevant, non-duplicate items, and verifies each link resolves.",
     never: "Rewrite or embellish claims. Descriptions are the source's own summary, trimmed to plain text.",
     file: "scripts/agents/scout.mjs",
+    runner: "astra",
+    llm: "No",
   },
   {
     id: "sync",
@@ -33,6 +41,8 @@ export const maintenanceAgents: MaintenanceAgent[] = [
     does: "Checks approved repositories for new commits, releases and the latest CI conclusion since the previous run.",
     never: "Declare a feature finished because a commit exists. It reports evidence for review.",
     file: "scripts/agents/sync.mjs",
+    runner: "astra",
+    llm: "No",
   },
   {
     id: "sentinel",
@@ -41,6 +51,8 @@ export const maintenanceAgents: MaintenanceAgent[] = [
     does: "Checks live pages, links and key interactions in a real browser, reads lint/typecheck/build/e2e results, and files one issue per confirmed failure.",
     never: "Change code to make a test pass. A failure must reproduce on a second attempt before an issue is filed.",
     file: "scripts/agents/sentinel.mjs",
+    runner: "astra",
+    llm: "No",
   },
   {
     id: "pulse",
@@ -49,6 +61,8 @@ export const maintenanceAgents: MaintenanceAgent[] = [
     does: "Measures TTFB, FCP, LCP, CLS and transfer size (median of 3 loads) plus an automated DOM accessibility check, and compares with the previous run.",
     never: "Report scores it did not measure. These are runner timings, not Lighthouse scores.",
     file: "scripts/agents/pulse.mjs",
+    runner: "astra",
+    llm: "No",
   },
   {
     id: "forge",
@@ -57,6 +71,8 @@ export const maintenanceAgents: MaintenanceAgent[] = [
     does: "Packages verified resource proposals and dead-link removals into one pull request, and escalates checks that fail three runs in a row.",
     never: "Edit the production branch or application code. Every change waits for the owner to merge it.",
     file: "scripts/agents/forge.mjs",
+    runner: "astra",
+    llm: "No",
   },
   {
     id: "prism",
@@ -65,6 +81,8 @@ export const maintenanceAgents: MaintenanceAgent[] = [
     does: "Weekly, compares live screenshots with the approved design, audits mobile layout, code and the other agents' results, and writes ranked implementation prompts for Claude Code as GitHub issues.",
     never: "Change code itself. Claude Code implements a prompt only after I approve it, on a separate branch, and the pull request still needs my review.",
     file: "scripts/agents/prism.mjs",
+    runner: "astra",
+    llm: "Optional: one capped Claude request a week when ANTHROPIC_API_KEY is set (not set today)",
   },
   {
     id: "scribe",
@@ -73,5 +91,47 @@ export const maintenanceAgents: MaintenanceAgent[] = [
     does: "Writes the sanitized run record shown on this page and the summary on the GitHub Actions run, with links to logs, issues and pull requests.",
     never: "Add claims of its own. It records exactly what the other agents returned.",
     file: "scripts/agents/scribe.mjs",
+    runner: "astra",
+    llm: "No",
+  },
+  {
+    id: "nova",
+    name: "NOVA",
+    role: "Visual quality",
+    does: "Loads pages in a real browser with motion on and measures video upscaling, crop, frame sharpness and edge shimmer, key-text size and contrast, phone crops, overflow, long animation frames and heading consistency.",
+    never: "Change footage or code. Its findings go to ATLAS and PRISM; a human decides.",
+    file: "scripts/agents/nova.mjs",
+    runner: "astra",
+    llm: "No",
+  },
+  {
+    id: "atlas",
+    name: "ATLAS",
+    role: "Task planner",
+    does: "Turns every agent's findings into prioritised tasks (P0–P3), assigns each to the agent that can act on it, and decides: propose, verify only, defer, escalate, report or skip.",
+    never: "Start work that duplicates or competes with an open pull request, or retry a rejected repair more than twice.",
+    file: "scripts/agents/atlas.mjs",
+    runner: "mend",
+    llm: "No",
+  },
+  {
+    id: "mend",
+    name: "MEND",
+    role: "Repair pipeline",
+    does: "Applies a typed repair to a clean checkout of main, verifies it in a separate read-only job (lint, types, tests, production build, detectors), compares before and after, and opens a draft PR only if every rule holds.",
+    never: "Generate code with a model, push to main, merge or deploy.",
+    file: "scripts/agents/mend/run.mjs",
+    runner: "mend",
+    llm: "No",
+  },
+  {
+    id: "echo",
+    name: "ECHO",
+    role: "Execution history",
+    does: "Records every pipeline run (tasks found, decision, files changed, checks, before/after, PR, reasons, cost) on the agent-data branch; this page reads it.",
+    never: "Record anything a stage did not write. A run that stopped early is recorded as stopped.",
+    file: "scripts/agents/echo.mjs",
+    runner: "mend",
+    llm: "No",
   },
 ];

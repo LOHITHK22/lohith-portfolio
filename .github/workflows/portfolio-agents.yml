@@ -1,4 +1,4 @@
-# Portfolio maintenance agents (ASTRA, SCOUT, SYNC, SENTINEL, PULSE, FORGE, PRISM, SCRIBE).
+# Portfolio maintenance agents (ASTRA, SCOUT, SYNC, SENTINEL, PULSE, NOVA, FORGE, PRISM, ATLAS, SCRIBE).
 # Runs on GitHub-hosted runners, so it keeps working while the owner's PC is off.
 #
 # Safety model:
@@ -21,7 +21,7 @@ on:
         type: boolean
         default: false
       only:
-        description: "Comma-separated agents to run (scout,sync,sentinel,pulse,forge,prism). Empty = all; prism runs on Mondays"
+        description: "Comma-separated agents to run (scout,sync,sentinel,pulse,nova,forge,prism). Empty = all; prism runs on Mondays"
         type: string
         default: ""
       skip_ci:
@@ -91,3 +91,11 @@ jobs:
           git config --global user.name "portfolio-agents[bot]"
           git config --global user.email "portfolio-agents@users.noreply.github.com"
           node scripts/agents/astra.mjs $ARGS
+      # The run record and PRISM evidence, also for dry runs (which publish nothing).
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: agent-run-record
+          path: .agent-data/
+          include-hidden-files: true
+          retention-days: 14

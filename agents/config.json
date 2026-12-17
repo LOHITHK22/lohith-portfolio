@@ -95,10 +95,19 @@
   },
 
   "pulse": {
-    "pages": ["/", "/event"],
+    "pages": ["/", "/recruiter", "/event"],
     "samples": 3,
     "regressionPercent": 25,
-    "regressionMinMs": 300
+    "regressionMinMs": 300,
+    "videoStartupMs": 2500,
+    "maxStalls": 2
+  },
+
+  "nova": {
+    "$comment": "Visual checks with motion allowed. Thresholds are defaults in scripts/agents/nova.mjs unless set here.",
+    "pages": ["/", "/recruiter"],
+    "viewports": [{ "width": 1440, "height": 900 }, { "width": 1920, "height": 1080 }, { "width": 390, "height": 844, "dpr": 3 }],
+    "thresholds": {}
   },
 
   "forge": {

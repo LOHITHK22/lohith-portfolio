@@ -4,6 +4,7 @@
 import path from "node:path";
 import { createRequire } from "node:module";
 import { ROOT } from "./lib.mjs";
+import { NOVA_INIT, NOVA_PROBE } from "./nova.mjs";
 
 function loadChromium() {
   const require = createRequire(path.join(ROOT, "package.json"));
@@ -45,14 +46,31 @@ export async function measurePages({ site, pages, samples, channel = process.env
           new PerformanceObserver((l) => l.getEntries().forEach((e) => (window.__lcp = e.startTime))).observe({ type: "largest-contentful-paint", buffered: true });
           new PerformanceObserver((l) => l.getEntries().forEach((e) => { if (!e.hadRecentInput) window.__cls += e.value; })).observe({ type: "layout-shift", buffered: true });
         });
+        await page.addInitScript(NOVA_INIT); // long animation frames + first presented video frame
+        // Video bytes from the network layer: media requests are not reliably in Resource Timing.
+        let mediaBytes = 0;
+        page.on("requestfinished", async (req) => {
+          if (req.resourceType() !== "media" && !/\.(mp4|webm)(\?|$)/.test(req.url())) return;
+          try {
+            mediaBytes += (await req.sizes()).responseBodySize;
+          } catch {}
+        });
         await page.goto(`${site}${p}?pulse=${Date.now()}`, { waitUntil: "load", timeout: 60_000 });
         await page.waitForTimeout(2500);
         const m = await page.evaluate(() => {
           const nav = performance.getEntriesByType("navigation")[0];
           const fcp = performance.getEntriesByName("first-contentful-paint")[0];
-          const bytes = performance.getEntriesByType("resource").reduce((n, r) => n + (r.transferSize || 0), nav?.transferSize || 0);
-          return { ttfb: nav ? nav.responseStart : null, fcp: fcp ? fcp.startTime : null, lcp: window.__lcp || null, cls: window.__cls, load: nav ? nav.loadEventEnd : null, transferKB: Math.round(bytes / 1024) };
+          const res = performance.getEntriesByType("resource");
+          const bytes = res.reduce((n, r) => n + (r.transferSize || 0), nav?.transferSize || 0);
+          const js = res.filter((r) => r.initiatorType === "script").reduce((n, r) => n + (r.transferSize || 0), 0);
+          const loaf = window.__nova?.loaf ?? [];
+          return {
+            ttfb: nav ? nav.responseStart : null, fcp: fcp ? fcp.startTime : null, lcp: window.__lcp || null, cls: window.__cls, load: nav ? nav.loadEventEnd : null, transferKB: Math.round(bytes / 1024),
+            jsKB: Math.round(js / 1024), requests: res.length + 1, heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null,
+            stalls: loaf.filter((d) => d > 100).length, videoFirstFrame: window.__nova?.firstVideoFrame ?? null,
+          };
         });
+        m.mediaKB = Math.round(mediaBytes / 1024);
         if (i === 0) audit = await page.evaluate(A11Y_AUDIT);
         runs.push(m);
         await ctx.close();
@@ -61,7 +79,10 @@ export async function measurePages({ site, pages, samples, channel = process.env
         const v = runs.map((r) => r[k]).filter((x) => typeof x === "number").sort((a, b) => a - b);
         return v.length ? Math.round(v[Math.floor(v.length / 2)] * (k === "cls" ? 1000 : 1)) / (k === "cls" ? 1000 : 1) : null;
       };
-      out.push({ page: p, samples: runs.length, ttfb: med("ttfb"), fcp: med("fcp"), lcp: med("lcp"), cls: med("cls"), load: med("load"), transferKB: med("transferKB"), a11y: audit });
+      out.push({
+        page: p, samples: runs.length, ttfb: med("ttfb"), fcp: med("fcp"), lcp: med("lcp"), cls: med("cls"), load: med("load"), transferKB: med("transferKB"),
+        jsKB: med("jsKB"), mediaKB: med("mediaKB"), requests: med("requests"), heapMB: med("heapMB"), stalls: med("stalls"), videoFirstFrame: med("videoFirstFrame"), a11y: audit,
+      });
     }
   } finally {
     await browser.close();
@@ -163,6 +184,29 @@ export async function captureScreens({ site, screens, thresholds, channel = proc
       out.push({ ...s, png, audit });
       await ctx.close();
     }
+  } finally {
+    await browser.close();
+  }
+  return out;
+}
+
+// ---------- NOVA: visual checks with motion allowed ----------
+
+export async function captureNova({ site, pages, viewports, settleMs = 3500, channel = process.env.PW_CHANNEL || "chrome" }) {
+  const chromium = loadChromium();
+  const browser = await chromium.launch({ channel, args: ["--autoplay-policy=no-user-gesture-required"] });
+  const out = [];
+  try {
+    for (const p of pages)
+      for (const vp of viewports) {
+        const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: vp.dpr ?? 1, isMobile: vp.width < 600, hasTouch: vp.width < 600 });
+        const page = await ctx.newPage();
+        await page.addInitScript(NOVA_INIT);
+        await page.goto(`${site}${p}`, { waitUntil: "load", timeout: 60_000 });
+        await page.waitForTimeout(settleMs); // the intro film (if any) is playing by now
+        out.push({ page: p, viewport: `${vp.width}x${vp.height}@${vp.dpr ?? 1}x`, m: await page.evaluate(NOVA_PROBE) });
+        await ctx.close();
+      }
   } finally {
     await browser.close();
   }

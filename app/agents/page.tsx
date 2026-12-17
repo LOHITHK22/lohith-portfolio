@@ -4,13 +4,13 @@ import { ExternalLink, GitPullRequest, CircleDot, Github } from "lucide-react";
 import { SubpageNav } from "@/components/SubpageNav";
 import { Footer } from "@/components/Footer";
 import { maintenanceAgents } from "@/data/maintenanceAgents";
-import { getActivity, getPrism, REVALIDATE_SECONDS, type AgentRun, type AgentStatus, type PrismState, type RunRecord } from "@/lib/agentData";
+import { getActivity, getPrism, getImprovements, getScheduleStatus, REVALIDATE_SECONDS, type AgentRun, type AgentStatus, type LedgerEntry, type PrismState, type RunRecord } from "@/lib/agentData";
 
 export const revalidate = REVALIDATE_SECONDS;
 
 export const metadata: Metadata = {
   title: "Agent Activity Center",
-  description: "Real scheduled maintenance runs for this portfolio: research, repository sync, live-site testing, performance checks and improvement prompts on GitHub Actions.",
+  description: "What this portfolio's maintenance agents actually ran: status, last successful execution, tasks found, verified repairs, pull requests, before/after results and failures, read from their run records.",
 };
 
 const REPO = "https://github.com/LOHITHK22/lohith-portfolio";
@@ -55,8 +55,63 @@ function lastRunOf(runs: RunRecord[], agent: string): { run: RunRecord; a: Agent
   return null;
 }
 
+const OUTCOME: Record<LedgerEntry["outcome"], { label: string; cls: string }> = {
+  proposed: { label: "Proposed (draft PR)", cls: "border-emerald-400/40 bg-emerald-400/10 text-emerald-300" },
+  "approved-not-pushed": { label: "Passed, not pushed", cls: "border-amber-400/40 bg-amber-400/10 text-amber-300" },
+  "verified-not-proposed": { label: "Verified, not proposed", cls: "border-teal/40 bg-teal/10 text-teal" },
+  rejected: { label: "Rejected", cls: "border-rose-400/40 bg-rose-400/10 text-rose-300" },
+  "nothing-to-repair": { label: "Nothing to repair", cls: "border-slate-400/30 bg-slate-400/10 text-slate-300" },
+  "stopped-before-repair": { label: "Stopped before repair", cls: "border-amber-400/40 bg-amber-400/10 text-amber-300" },
+  "stopped-before-evaluation": { label: "Stopped before evaluation", cls: "border-amber-400/40 bg-amber-400/10 text-amber-300" },
+};
+
+function lastSuccessOf(runs: RunRecord[], agent: string): { run: RunRecord; a: AgentRun } | null {
+  for (const run of runs) {
+    const a = run.agents.find((x) => x.agent === agent && (x.status === "success" || x.status === "no-change"));
+    if (a) return { run, a };
+  }
+  return null;
+}
+
+type Evidence = { status: React.ReactNode; lastOk: { at: string; url: string | null } | null; tasks: string; changes: React.ReactNode; verification: string; failure: string | null; cost: string };
+
+/** Everything shown on an agent card comes from a run record or the ECHO ledger; missing data says so. */
+function evidenceFor(id: string, name: string, runs: RunRecord[], ledger: LedgerEntry[], prismCost: number | null): Evidence {
+  if (["mend", "atlas", "echo"].includes(id)) {
+    const latest = ledger[0];
+    const ok = ledger.find((e) => !e.errors.length && !e.outcome.startsWith("stopped"));
+    const proposed = ledger.filter((e) => e.outcome === "proposed");
+    const v = latest?.verification;
+    return {
+      status: latest ? <span className={`inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.12em] ${OUTCOME[latest.outcome].cls}`}>{OUTCOME[latest.outcome].label}</span> : <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate-500">No pipeline run recorded</span>,
+      lastOk: ok ? { at: ok.at, url: ok.runUrl } : null,
+      tasks: latest ? (id === "echo" ? `${ledger.length} run(s) recorded` : `${latest.discovered.length} task(s) in the latest run`) : "n/a",
+      changes: id === "mend" ? (proposed.length ? <>{proposed.length} draft PR/branch proposal(s){proposed[0].pr ? <> · <a href={proposed[0].pr} className="text-teal hover:underline">latest</a></> : null}</> : "None proposed by the pipeline yet") : "Reports only",
+      verification: v ? `${Object.values(v.checks).filter(Boolean).length}/${Object.keys(v.checks).length} checks passed in the latest run` : "No verification in the latest run",
+      failure: latest && (latest.outcome === "rejected" || latest.outcome.startsWith("stopped")) ? latest.reasons[0] ?? latest.errors[0] ?? null : null,
+      cost: "$0 (no model calls)",
+    };
+  }
+  const last = lastRunOf(runs, name);
+  const ok = lastSuccessOf(runs, name);
+  const prs = runs.filter((r) => r.pr && name === "FORGE");
+  return {
+    status: last ? <Badge status={last.a.status} /> : <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate-500">Not run yet</span>,
+    lastOk: ok ? { at: ok.a.finishedAt ?? ok.run.startedAt, url: ok.run.runUrl } : null,
+    tasks: last ? `${last.a.findings.length} finding(s) in its last run` : "n/a",
+    changes: name === "FORGE" ? (prs.length ? <>{prs.length} resource proposal(s) · <a href={prs[0].pr!.url} className="text-teal hover:underline">latest</a></> : "None yet") : "Reports only",
+    verification: last?.a.smoke ? `${last.a.smoke.filter((c) => c.ok).length}/${last.a.smoke.length} browser checks passed` : last?.a.checks ? `${last.a.checks.filter((c) => c.ok).length}/${last.a.checks.length} checks passed` : "n/a",
+    failure: last && last.a.status === "failure" ? last.a.errors[0] ?? last.a.summary : null,
+    cost: name === "PRISM" ? (prismCost != null ? `$${prismCost.toFixed(2)} last run` : "$0 (no API key set)") : "$0 (no model calls)",
+  };
+}
+
 export default async function AgentsPage() {
-  const [{ runs, error, source }, prism] = await Promise.all([getActivity(), getPrism()]);
+  const [{ runs, error, source }, prism, improvements, schedule] = await Promise.all([getActivity(), getPrism(), getImprovements(), getScheduleStatus()]);
+  const ledger = improvements.entries;
+  const prismCost = prism.index?.lastRun?.llm?.costUsd ?? null;
+  const astraSchedule = schedule.items.find((x) => x.workflow === "portfolio-agents.yml");
+  const scheduleOff = astraSchedule ? astraSchedule.scheduledRuns > 0 && astraSchedule.skipped === astraSchedule.scheduledRuns : null;
   const prismItems = prism.index?.items ?? [];
   const latest = runs[0];
   const sentinel = lastRunOf(runs, "SENTINEL");
@@ -79,10 +134,10 @@ export default async function AgentsPage() {
             Agent Activity <span className="text-teal">Center</span>
           </h1>
           <p className="mt-5 max-w-3xl text-base leading-relaxed text-slate-300">
-            Eight maintenance agents run on GitHub Actions, so they keep working when my laptop is off. They research, check my
-            repositories, test this site, measure its performance and write improvement prompts, then report here. Everything below is read from their
-            actual run records. Changes they propose wait for my review as pull requests; they cannot push to the production
-            branch.
+            {maintenanceAgents.length} maintenance agents run on GitHub Actions: they research, check my repositories, test this site in a real
+            browser, measure performance and visual quality, plan and verify repairs, and record what happened. Everything below is read from their
+            actual run records; nothing is shown that a run did not produce. Changes wait for my review as pull requests; no agent can push to the
+            production branch, merge or deploy.
           </p>
           <p className="mt-3 max-w-3xl text-sm text-slate-400">
             Seven are deterministic Node.js scripts. PRISM can also ask Claude to refine its prompts, under a hard monthly
@@ -90,6 +145,19 @@ export default async function AgentsPage() {
             <Link href="/#ai-team" className="text-teal hover:underline">narrated presentation characters</Link> on the homepage.
             Source: <a href={`${REPO}/tree/main/scripts/agents`} className="text-teal hover:underline" target="_blank" rel="noopener noreferrer">scripts/agents</a>.
           </p>
+
+          {scheduleOff !== null && (
+            <p role="status" className={`mt-6 rounded-xl border px-4 py-3 text-sm ${scheduleOff ? "border-amber-400/30 bg-amber-400/10 text-amber-200" : "border-emerald-400/30 bg-emerald-400/10 text-emerald-200"}`}>
+              {scheduleOff
+                ? `Scheduled maintenance is currently off: the last ${astraSchedule!.scheduledRuns} scheduled runs were skipped because the schedule switch is not enabled. Runs below were started by hand.`
+                : `Scheduled maintenance is on: the latest scheduled run ${astraSchedule?.lastScheduled ? `(${utc(astraSchedule.lastScheduled.at)}) ended ${astraSchedule.lastScheduled.conclusion ?? "in progress"}` : "has not happened yet"}.`}
+            </p>
+          )}
+          {schedule.error && (
+            <p role="status" className="mt-6 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-slate-300">
+              Schedule status could not be read from GitHub right now ({schedule.error}); it is not assumed.
+            </p>
+          )}
 
           {/* Status strip */}
           <div className="mt-8 grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 sm:grid-cols-4">
@@ -121,6 +189,7 @@ export default async function AgentsPage() {
           <ul className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {maintenanceAgents.map((ag) => {
               const last = lastRunOf(runs, ag.name);
+              const ev = evidenceFor(ag.id, ag.name, runs, ledger, prismCost);
               return (
                 <li key={ag.id} className="flex flex-col rounded-2xl border border-white/10 bg-ink-900/60 p-5">
                   <div className="flex items-start justify-between gap-3">
@@ -128,7 +197,7 @@ export default async function AgentsPage() {
                       <p className="font-hero text-xl font-black tracking-tight text-white">{ag.name}</p>
                       <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-teal">{ag.role}</p>
                     </div>
-                    {last ? <Badge status={last.a.status} /> : <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate-500">Not run yet</span>}
+                    {ev.status}
                   </div>
                   <p className="mt-3 text-sm leading-relaxed text-slate-300">{ag.does}</p>
                   <p className="mt-2 text-xs leading-relaxed text-slate-500">
@@ -141,14 +210,65 @@ export default async function AgentsPage() {
                         <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">Last executed {utc(last.a.finishedAt ?? last.run.startedAt)}</p>
                         <p className="mt-1.5 leading-relaxed text-slate-300">{last.a.summary}</p>
                       </>
-                    ) : (
-                      <p>No recorded execution.</p>
-                    )}
+                    ) : null}
+                    <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                      <dt className="text-slate-500">Last success</dt>
+                      <dd>{ev.lastOk ? (ev.lastOk.url ? <a href={ev.lastOk.url} className="text-teal hover:underline">{utc(ev.lastOk.at)}</a> : utc(ev.lastOk.at)) : "None recorded"}</dd>
+                      <dt className="text-slate-500">Tasks</dt>
+                      <dd>{ev.tasks}</dd>
+                      <dt className="text-slate-500">Changes</dt>
+                      <dd>{ev.changes}</dd>
+                      <dt className="text-slate-500">Verification</dt>
+                      <dd>{ev.verification}</dd>
+                      {ev.failure && (
+                        <>
+                          <dt className="text-rose-300">Failure</dt>
+                          <dd className="text-rose-200">{ev.failure}</dd>
+                        </>
+                      )}
+                      <dt className="text-slate-500">Model / cost</dt>
+                      <dd>{ag.llm === "No" ? ev.cost : `${ag.llm}; ${ev.cost}`}</dd>
+                    </dl>
                   </div>
                 </li>
               );
             })}
           </ul>
+
+          <Panel title="Improvement pipeline · detect → ATLAS → MEND → verify → ECHO" className="mt-10">
+            {ledger.length ? (
+              <ol className="space-y-4">
+                {ledger.slice(0, 8).map((e) => (
+                  <li key={e.id} className="rounded-xl border border-white/[0.07] p-4 text-sm text-slate-300">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className={`inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.12em] ${OUTCOME[e.outcome].cls}`}>{OUTCOME[e.outcome].label}</span>
+                      <span className="font-mono text-[11px] text-slate-500">{utc(e.at)} · {e.trigger}</span>
+                      {e.runUrl && <a href={e.runUrl} className="inline-flex items-center gap-1 text-xs text-teal hover:underline">run <ExternalLink className="h-3 w-3" /></a>}
+                      {e.pr && <a href={e.pr} className="inline-flex items-center gap-1 text-xs text-teal hover:underline"><GitPullRequest className="h-3 w-3" /> draft PR</a>}
+                    </div>
+                    <ul className="mt-2 space-y-1 text-xs">
+                      {e.discovered.map((t) => (
+                        <li key={t.id}>
+                          <span className="font-mono text-slate-400">{t.tier}</span> {t.title} <span className="text-slate-500">({t.findings}) → {t.owner}</span>: <span className="text-slate-200">{t.action}</span>
+                          <span className="text-slate-500"> · {t.reason}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    {e.implementation && (
+                      <p className="mt-2 text-xs">
+                        Repair <code className="text-slate-200">{e.implementation.repair}</code> on {e.implementation.files.join(", ") || "no files"}
+                        {e.verification && <> · verification {Object.values(e.verification.checks).filter(Boolean).length}/{Object.keys(e.verification.checks).length} passed</>}
+                        {e.comparison && <> · before → after: {e.comparison.resolved.length} resolved, {e.comparison.remaining.length} remaining, {e.comparison.regressions.length} new</>}
+                      </p>
+                    )}
+                    {e.reasons.length > 0 && <p className="mt-1 text-xs text-slate-500">Why not proposed: {e.reasons.join("; ")}</p>}
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="text-sm text-slate-400">{improvements.error ? `The pipeline history could not be loaded (${improvements.error}).` : "No pipeline runs recorded yet."}</p>
+            )}
+          </Panel>
 
           {latest && (
             <div className="mt-10 grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">

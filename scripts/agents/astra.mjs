@@ -3,7 +3,7 @@
 //   node scripts/agents/astra.mjs [--dry-run] [--force] [--only=scout,sync] [--no-browser] [--no-git]
 //   node scripts/agents/astra.mjs --prism-status-only   (refresh PRISM issue/PR states only)
 //
-// Order: SCOUT → SYNC → SENTINEL → PULSE → FORGE → PRISM (weekly) → SCRIBE. Each agent is
+// Order: SCOUT → SYNC → SENTINEL → PULSE → NOVA → FORGE → PRISM (weekly) → ATLAS → SCRIBE. Each agent is
 // isolated: one failing never stops the others, and nothing here can touch the
 // running website. State lives on the data-only `agent-data` branch; code and
 // resource changes only ever leave as `agent/*` branches + pull requests.
@@ -17,6 +17,8 @@ import { runScout } from "./scout.mjs";
 import { runSync } from "./sync.mjs";
 import { runSentinel } from "./sentinel.mjs";
 import { runPulse } from "./pulse.mjs";
+import { runNova } from "./nova.mjs";
+import { plan as atlasPlan } from "./atlas.mjs";
 import { runForge, checkCuratedLinks } from "./forge.mjs";
 import { runPrism, refreshPrismStatus } from "./prism.mjs";
 import { buildRunRecord, toMarkdown, overallStatus } from "./scribe.mjs";
@@ -219,6 +221,14 @@ async function main() {
       : skipped("PULSE")
   );
 
+  agents.push(
+    enabled("nova") && browser && config.nova
+      ? await timed("NOVA", () =>
+          runNova({ config, capture: () => browser.captureNova({ site: config.site, pages: config.nova.pages, viewports: config.nova.viewports }) })
+        )
+      : skipped("NOVA")
+  );
+
   let pr = null;
   agents.push(
     enabled("forge")
@@ -294,6 +304,21 @@ async function main() {
     agents.push(skipped("PRISM"));
   }
   if (prismIssues) mergePrismStatus(prismIndex, prismIssues);
+
+  // ATLAS: every agent's findings become prioritised tasks with an owner and a decision. Recorded on the run;
+  // repairs themselves happen in the MEND pipeline (mend.yml), which uses the same planner.
+  {
+    const findings = [
+      ...agents.flatMap((a) => a.detectorFindings ?? []),
+      ...(agents.find((a) => a.agent === "SENTINEL")?.findings ?? []).filter((f) => /^\[sentinel\]/.test(f.title)).map((f) => ({ detector: "sentinel-failure", page: f.url ?? "site", where: f.title, value: f.detail ?? "" })),
+    ];
+    const p = atlasPlan(findings);
+    agents.push({
+      ...result("ATLAS", "success", `${p.tasks.length} task(s) from ${findings.length} finding(s): ${p.tasks.map((t) => `${t.tier} ${t.id} -> ${t.owner} (${t.decision.action})`).join("; ") || "nothing to route"}.`),
+      tasks: p.tasks.map(({ findings: fs, ...t }) => ({ ...t, findings: fs.length })),
+      findings: p.tasks.map((t) => ({ title: `${t.tier} ${t.title} -> ${t.owner}`, detail: `${t.findings.length} instance(s); ${t.decision.action}: ${t.decision.reason}` })),
+    });
+  }
   prismIndex.items = prismIndex.items
     .filter((i) => !i.proposedAt || (Date.parse(now) - Date.parse(i.proposedAt)) / 86_400_000 <= prismCfg.keepWeeks * 7 || ["approved", "pr-open"].includes(i.state))
     .sort((a, b) => String(b.proposedAt ?? "").localeCompare(String(a.proposedAt ?? "")) || (b.priority ?? 0) - (a.priority ?? 0))
