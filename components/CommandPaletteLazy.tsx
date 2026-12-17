@@ -17,6 +17,12 @@ export function whenIdle(fn: () => void) {
   else window.addEventListener("load", go, { once: true });
 }
 
+type EarlyWindow = Window & { __lkPalette?: boolean; __lkPaletteOff?: () => void };
+
+// Runs inline while the HTML is parsed, so Ctrl/Cmd+K pressed before React hydrates (when the effect below
+// has not registered its listener yet) is remembered instead of lost. The effect replays it and removes this.
+const EARLY_KEY_SCRIPT = `(function(){var w=window;if(w.__lkPaletteOff)return;function k(e){if((e.metaKey||e.ctrlKey)&&e.key&&e.key.toLowerCase()==="k"){e.preventDefault();w.__lkPalette=true}}w.addEventListener("keydown",k);w.__lkPaletteOff=function(){w.removeEventListener("keydown",k)}})();`;
+
 /**
  * The command menu is closed until someone asks for it, so its code is not part of page load: it is
  * fetched when the page is idle, and mounted (already open) on the first Ctrl/Cmd+K or menu button press.
@@ -26,6 +32,13 @@ export function CommandPaletteLazy() {
 
   useEffect(() => {
     if (mounted) return;
+    const w = window as EarlyWindow;
+    w.__lkPaletteOff?.();
+    if (w.__lkPalette) {
+      w.__lkPalette = false;
+      setMounted(true); // a press that arrived before hydration
+      return;
+    }
     whenIdle(() => void load());
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -42,5 +55,10 @@ export function CommandPaletteLazy() {
     };
   }, [mounted]);
 
-  return mounted ? <CommandPalette defaultOpen /> : null;
+  return (
+    <>
+      <script dangerouslySetInnerHTML={{ __html: EARLY_KEY_SCRIPT }} />
+      {mounted && <CommandPalette defaultOpen />}
+    </>
+  );
 }

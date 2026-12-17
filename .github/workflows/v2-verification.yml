@@ -45,6 +45,9 @@ jobs:
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-html
           PLAYWRIGHT_HTML_OPEN: never
         run: npx playwright test --reporter=list,json,html
+      - name: Command menu, 30 cold loads each (no retries)
+        if: always()
+        run: npx playwright test tests/e2e/v2-experiences.spec.ts -g "command menu" --project=desktop-chrome --repeat-each=30 --retries=0 --reporter=line
       - name: Test totals
         if: always()
         run: |

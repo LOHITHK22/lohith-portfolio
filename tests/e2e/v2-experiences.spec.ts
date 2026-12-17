@@ -85,9 +85,13 @@ test.describe("intro", () => {
   test("reduced-motion visitors get the static composition, not the intro", async ({ browser }) => {
     const ctx = await browser.newContext({ reducedMotion: "reduce" });
     const page = await ctx.newPage();
+    const videos: string[] = [];
+    page.on("request", (r) => r.url().includes("/video/") && videos.push(r.url()));
     await page.goto("/");
+    await page.waitForLoadState("networkidle");
     await expect(intro(page)).toBeHidden();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lohith Kovuri");
+    expect(videos, "reduced motion never downloads the film").toEqual([]);
     await ctx.close();
   });
 
@@ -268,6 +272,20 @@ test.describe("experiences", () => {
     await page.getByRole("button", { name: "Ask Lohith" }).click();
     await expect(page.getByRole("dialog", { name: "Ask Lohith" })).toBeVisible();
   });
+
+  for (const combo of ["Control+k", "Meta+k"]) {
+    test(`${combo} pressed before the page has hydrated still opens the command menu`, async ({ page }) => {
+      // Hold every script back so the key press certainly lands before React has hydrated.
+      await page.route("**/_next/static/chunks/**", async (route) => {
+        await new Promise((r) => setTimeout(r, 1500));
+        await route.continue();
+      });
+      await page.goto("/recruiter", { waitUntil: "domcontentloaded" });
+      expect(await page.evaluate(() => document.readyState)).not.toBe("complete");
+      await page.keyboard.press(combo);
+      await expect(page.getByRole("listbox")).toBeVisible({ timeout: 15000 }); // waits for the delayed code, not for luck
+    });
+  }
 
   test("developer workspace switches projects and shows the recovery paths", async ({ page }) => {
     await page.goto("/developer");
