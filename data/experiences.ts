@@ -1,4 +1,5 @@
-// The four visitor experiences offered after the intro (app/page.tsx). Copy from the v2 briefs.
+// The three primary experiences offered after the intro (app/page.tsx), plus the AI Lab (/explorer),
+// which is reached from Developer and Visitor rather than from the selector. Copy from the v2 briefs.
 export type ExperienceId = "recruiter" | "developer" | "visitor" | "explorer";
 
 export type ExperienceMode = {
@@ -15,13 +16,14 @@ export type ExperienceMode = {
   label: string;
 };
 
+/** Exactly three primary experiences. */
 export const experienceModes: ExperienceMode[] = [
   {
     id: "recruiter",
     num: "01",
     title: "Recruiter",
     tagline: "I'm hiring.",
-    description: "Experience, impact and resume.",
+    description: "Experience, achievements, resume and hiring information.",
     cta: "View professional profile",
     href: "/recruiter",
     label: "Recruiter",
@@ -31,7 +33,7 @@ export const experienceModes: ExperienceMode[] = [
     num: "02",
     title: "Developer",
     tagline: "I'm a developer.",
-    description: "Architecture, code and engineering decisions.",
+    description: "Architecture, source code, AI agents and engineering demos.",
     cta: "Explore my systems",
     href: "/developer",
     label: "Developer",
@@ -41,19 +43,23 @@ export const experienceModes: ExperienceMode[] = [
     num: "03",
     title: "Visitor",
     tagline: "I'm just looking around.",
-    description: "My story, background and journey.",
+    description: "Personal journey, creative work and interactive storytelling.",
     cta: "Discover my story",
     href: "/visitor",
     label: "Visitor",
   },
-  {
-    id: "explorer",
-    num: "04",
-    title: "Explorer",
-    tagline: "I want to try something.",
-    description: "Try AI systems and engineering challenges.",
-    cta: "Enter the AI Lab",
-    href: "/explorer",
-    label: "Explorer",
-  },
 ];
+
+/** The AI Lab: not a primary option, linked from Developer and Visitor (and the command menu). */
+export const aiLab: ExperienceMode = {
+  id: "explorer",
+  num: "04",
+  title: "AI Lab",
+  tagline: "I want to try something.",
+  description: "Try AI systems and engineering challenges.",
+  cta: "Enter the AI Lab",
+  href: "/explorer",
+  label: "AI Lab",
+};
+
+export const allExperienceModes: ExperienceMode[] = [...experienceModes, aiLab];

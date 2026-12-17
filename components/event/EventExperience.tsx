@@ -472,6 +472,7 @@ export function EventExperience({ kiosk = false, source }: { kiosk?: boolean; so
                     handoffMs={reduced ? HANDOFF_MS_REDUCED : HANDOFF_MS}
                     reducedMotion={reduced}
                     allActive={showClosing}
+                    eagerPortrait
                   />
                 </div>
 

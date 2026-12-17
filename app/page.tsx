@@ -3,7 +3,7 @@ import { ArrowUpRight, FileText, Github, Linkedin, Mail, RotateCcw } from "lucid
 import { profile } from "@/data/profile";
 import { flagshipProjects } from "@/data/projects";
 import { introGateScript } from "@/lib/experiencePreference";
-import { Stage, IDENTITY } from "@/components/cinematic/Stage";
+import { IDENTITY, INTRO } from "@/components/cinematic/introMedia";
 import { CinematicIntro } from "@/components/cinematic/CinematicIntro";
 import { ExperienceSelector } from "@/components/experience-selector/ExperienceSelector";
 import { CommandPaletteLazy } from "@/components/CommandPaletteLazy";
@@ -37,12 +37,23 @@ export default function Home() {
 
         <main id="main-content">
           <section aria-labelledby="hero-name" className="relative">
-            <div className="h-[clamp(18rem,40svh,30rem)] lg:h-[clamp(15rem,32svh,24rem)]">
-              <Stage variant="band" priority />
-            </div>
-            {/* Overlaid on wide screens; below the image on phones so it never covers the portrait. */}
-            <div className="z-10 sm:absolute sm:inset-x-0 sm:bottom-0">
-              <div className="shell-wide flex flex-col gap-2 pb-5 pt-4 sm:flex-row sm:items-end sm:justify-between sm:pt-0">
+            {/* The film's last frame: the intro fades straight into it. LOHITH is part of the frame (behind him). */}
+            <picture className="home-band">
+              <source media={INTRO.portraitQuery} srcSet={INTRO.mobile.end} width={608} height={1080} />
+              {/* eslint-disable-next-line @next/next/no-img-element -- static frames from the film, two widths */}
+              <img
+                src={INTRO.desktop.end}
+                srcSet={`${INTRO.desktop.end960} 960w, ${INTRO.desktop.end} 1600w`}
+                sizes="100vw"
+                width={1600}
+                height={900}
+                alt="Lohith Kovuri in a black suit on a dark stage, his first name in large letters behind him"
+                fetchPriority="high"
+                decoding="async"
+              />
+            </picture>
+            <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-cine-bg via-cine-bg/70 to-transparent pt-16">
+              <div className="shell-wide flex flex-col gap-1.5 pb-4 sm:flex-row sm:items-end sm:justify-between sm:pb-5">
                 <h1 id="hero-name" className="font-anton text-2xl uppercase tracking-[0.08em] sm:text-3xl">
                   {profile.name}
                 </h1>
@@ -51,7 +62,7 @@ export default function Home() {
             </div>
           </section>
 
-          <section aria-labelledby="choose-heading" className="shell-wide pb-16 pt-8 lg:pt-6">
+          <section aria-labelledby="choose-heading" className="shell-wide pb-16 pt-5 lg:pt-6">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
               <div>
                 <p className="eyebrow text-cine-hi">Choose your way in</p>
@@ -59,9 +70,9 @@ export default function Home() {
                   Who&rsquo;s visiting today?
                 </h2>
               </div>
-              <p className="max-w-md text-[length:var(--t-md)] text-cine-fg2 lg:pb-2 lg:text-right">Choose how you&rsquo;d like to explore my work.</p>
+              <p className="hidden max-w-md text-[length:var(--t-md)] text-cine-fg2 sm:block lg:pb-2 lg:text-right">Choose how you&rsquo;d like to explore my work.</p>
             </div>
-            <div className="mt-6">
+            <div className="mt-4 sm:mt-6">
               <ExperienceSelector />
             </div>
           </section>

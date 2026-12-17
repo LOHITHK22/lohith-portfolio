@@ -11,10 +11,28 @@ dependency from the build.
 
 ## Files
 
-Anton was added for the v2 display type. The others are byte-for-byte the same files the site already served through `next/font/google`. Each
-SHA-256 matches the copy that build self-hosted under `/_next/static/media/` on production.
+The files here are **subsets** built by `scripts/assets/subset-fonts.py` (fontTools, MIT) in CI
+(`.github/workflows/asset-build.yml`) from the originals in `assets/source/fonts/`. Each keeps only:
+- the characters the site uses (scanned from `app`, `components`, `data`, `lib`, `content` and the knowledge
+  files), plus ASCII, Latin-1 and common punctuation;
+- the weight range the site uses (Inter 400–900, JetBrains Mono 400–700, Montserrat 800–900,
+  Space Grotesk 400–700; Anton is static). All OpenType layout features and hinting are kept.
 
-| File | Family | Weights (variable axis) | Subset | Google Fonts source | SHA-256 |
+| File | Original | Subset |
+|---|---|---|
+| `anton-latin.woff2` | 18,612 B | 15,948 B |
+| `inter-latin-wght.woff2` | 48,432 B | 30,140 B |
+| `jetbrains-mono-latin-wght.woff2` | 40,480 B | 28,336 B |
+| `montserrat-latin-wght.woff2` | 35,508 B | 20,836 B |
+| `space-grotesk-latin-wght.woff2` | 22,320 B | 19,848 B |
+| `jetbrains-mono-greek-wght.woff2` | 9,084 B | not subset |
+
+After you add text with a new character, rerun the asset build so the subsets include it; until then the
+character is drawn by the fallback font.
+
+The originals are the files the site already served through `next/font/google` (Anton was added for v2):
+
+| Original | Family | Weights (variable axis) | Subset | Google Fonts source | SHA-256 |
 |---|---|---|---|---|---|
 | `inter-latin-wght.woff2` | Inter v20 | 100–900 | latin | `fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7W0Q5nw.woff2` | `c940764593d0fe5d596be327ca7558855e018039fb78509aa21921fd3644c3e4` |
 | `space-grotesk-latin-wght.woff2` | Space Grotesk v22 | 300–700 | latin | `fonts.gstatic.com/s/spacegrotesk/v22/V8mDoQDjQSkFtoMM3T6r8E7mPbF4C_k3HqU.woff2` | `a0d054c4af557de20afd6ca59f47ab353bcaec49c63ff04b6c9d39d0f8910557` |

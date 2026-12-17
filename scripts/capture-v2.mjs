@@ -41,16 +41,20 @@ for (const [w, [width, height]] of Object.entries(SIZES)) {
   await page.route("**/api/ask", (r) => r.fulfill({ json: { answer: "not configured", live: false } }));
 
   await step(`${w} intro`, async () => {
-    // Freeze the intro's timers, then seek its CSS animations to fixed moments: deterministic frames.
-    await page.clock.install();
+    // Pause the film and seek it to fixed moments; the page text (KOVURI, roles) follows the video clock.
     await page.goto(`${BASE}/`, { waitUntil: "load" });
-    for (const t of [300, 1200, 2200, 3300, 4400]) {
-      await page.evaluate((ms) => document.getAnimations().forEach((a) => { a.pause(); a.currentTime = ms; }), t);
-      await shot(page, `${w}-intro-${String(t).padStart(4, "0")}ms`);
+    await page.locator(".film[data-playing]").waitFor({ timeout: 15000 });
+    for (const t of [0.5, 1.5, 3.2, 4.5, 9.5]) {
+      await page.evaluate(async (sec) => {
+        const v = document.querySelector(".film__video");
+        v.pause();
+        await new Promise((r) => { v.addEventListener("seeked", r, { once: true }); v.currentTime = sec; });
+      }, t);
+      await page.waitForTimeout(800); // text fades are ~600 ms
+      await shot(page, `${w}-intro-${String(Math.round(t * 1000)).padStart(5, "0")}ms`);
     }
-    await page.clock.runFor(6000); // intro hands over to the selector
-    // Finite intro animations jump to their end; the endless smoke/dust loops just keep playing.
-    await page.evaluate(() => document.getAnimations().forEach((a) => (a.effect?.getComputedTiming().endTime === Infinity ? a.play() : a.finish())));
+    await page.getByRole("button", { name: /skip intro/i }).click();
+    await page.locator(".intro").waitFor({ state: "hidden", timeout: 5000 });
     await page.waitForTimeout(300);
     await shot(page, `${w}-selector`);
   });
@@ -59,7 +63,7 @@ for (const [w, [width, height]] of Object.entries(SIZES)) {
     await page.goto(`${BASE}/?intro=skip`, { waitUntil: "networkidle" });
     await shot(page, `${w}-home-first-screen`); // what a returning visitor sees before scrolling
     if (width >= 1024) {
-      for (const id of ["recruiter", "developer", "visitor", "explorer"]) {
+      for (const id of ["recruiter", "developer", "visitor"]) {
         await page.locator(`.portal--${id}`).hover({ position: { x: 60, y: 60 } });
         await page.waitForTimeout(800);
         await page.locator(".portals").screenshot({ path: `${OUT}/${w}-selector-hover-${id}.png` });

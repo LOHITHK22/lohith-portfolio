@@ -116,159 +116,67 @@
     radial-gradient(60% 40% at 50% 100%, rgba(163, 38, 16, 0.22), transparent 70%);
   transition: background-position var(--m-slow) var(--e-out);
 }
-/* Backdrop texture: an uneven plaster wall caught by the key light (gradients only, no image request). */
-.stage__texture {
-  position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0.9; mix-blend-mode: soft-light;
-  background:
-    radial-gradient(18% 14% at 22% 30%, rgba(255, 220, 200, 0.10), transparent 70%),
-    radial-gradient(22% 16% at 78% 24%, rgba(0, 0, 0, 0.35), transparent 70%),
-    radial-gradient(30% 20% at 64% 70%, rgba(255, 200, 170, 0.08), transparent 70%),
-    repeating-linear-gradient(97deg, rgba(255, 255, 255, 0.015) 0 2px, transparent 2px 7px);
-}
-/* Camera: the whole set drifts slightly against the pointer (--cx/--cy from the intro controller). */
-.stage__camera {
-  position: absolute; inset: 0; z-index: 2;
-  transform: translate3d(calc(var(--cx, 0) * -10px), calc(var(--cy, 0) * -6px), 0) scale(1.015);
-  transition: transform 1.2s var(--e-out);
-}
-.stage__smoke {
-  position: absolute; inset: -20% -10%; z-index: 1; pointer-events: none; opacity: 0.55;
-  background:
-    radial-gradient(30% 22% at 30% 62%, rgba(244, 241, 234, 0.07), transparent 70%),
-    radial-gradient(26% 20% at 72% 58%, rgba(255, 120, 73, 0.08), transparent 70%),
-    radial-gradient(40% 18% at 52% 80%, rgba(244, 241, 234, 0.05), transparent 70%);
-  filter: blur(24px);
-  animation: smoke 22s var(--e-in-out) infinite alternate;
-}
-@keyframes smoke { from { transform: translate3d(-3%, 1%, 0) scale(1); } to { transform: translate3d(3%, -2%, 0) scale(1.08); } }
-.stage__dust { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
-.stage__dust i {
-  position: absolute; width: 3px; height: 3px; border-radius: 50%;
-  background: rgba(255, 196, 160, 0.7); filter: blur(0.6px); opacity: 0;
-  animation: dust 9s linear infinite;
-}
-@keyframes dust {
-  0% { opacity: 0; transform: translate3d(0, 0, 0); }
-  20% { opacity: 0.7; }
-  100% { opacity: 0; transform: translate3d(18px, -120px, 0); }
-}
-.stage__word {
-  position: absolute; z-index: 2; left: 50%; top: 50%;
-  transform: translate(-50%, -58%);
-  font-family: var(--f-display); font-size: var(--t-hero); line-height: 0.8; letter-spacing: 0.005em;
-  color: var(--c-fg); white-space: nowrap; user-select: none;
-  text-shadow: 0 0 80px rgba(255, 77, 36, 0.25);
-}
-/* Floor reflection of the wordmark. */
-.stage__reflect {
-  position: absolute; z-index: 1; left: 50%; top: 50%;
-  transform: translate(-50%, 34%) scaleY(-1);
-  font-family: var(--f-display); font-size: var(--t-hero); line-height: 0.8;
-  color: var(--c-fg); opacity: 0.08; white-space: nowrap; pointer-events: none;
-  -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 45%);
-          mask-image: linear-gradient(to top, #000 0%, transparent 45%);
-}
-/* Home band: the figure is sized so the whole head stays inside the shorter desktop band. */
-.stage--band .stage__subject { width: min(40svh, 70vw); }
-@media (min-width: 1024px) { .stage--band .stage__subject { width: min(30svh, 70vw); } }
-/* Contact shadow: the figure darkens the letters and the floor right behind it, so it stands in the set. */
-.stage__floor {
-  position: absolute; z-index: 2; left: 50%; bottom: 0; width: min(70vh, 80vw); height: 85%; translate: -50% 0; pointer-events: none;
-  background:
-    radial-gradient(42% 30% at 50% 100%, rgba(0, 0, 0, 0.85), transparent 75%),
-    radial-gradient(30% 46% at 50% 52%, rgba(0, 0, 0, 0.5), transparent 70%);
-  filter: blur(8px);
-}
-/* Foreground haze in front of the figure's lower half: the warm floor light scattering. */
-.stage__haze {
-  position: absolute; inset: auto 0 0 0; height: 38%; z-index: 4; pointer-events: none;
-  background: linear-gradient(to top, rgba(20, 8, 4, 0.75), rgba(163, 38, 16, 0.08) 55%, transparent);
-}
-.stage__subject {
-  position: absolute; z-index: 3; left: 50%; bottom: 0;
-  width: min(78vh, 92vw); aspect-ratio: 1; transform: translateX(-50%);
-  -webkit-mask-image: linear-gradient(to top, transparent 0%, #000 22%);
-          mask-image: linear-gradient(to top, transparent 0%, #000 22%);
-}
-.stage__subject img {
-  width: 100%; height: 100%; object-fit: contain; object-position: bottom;
-  /* The asset is already colour-cleaned; CSS adds only light: a tight warm rim from the key side, a soft
-     ember spill, and the drop into the floor. */
-  filter: contrast(1.04) brightness(0.95)
-          drop-shadow(-1.5px -1.5px 1px rgba(255, 140, 90, 0.38))
-          drop-shadow(-12px -6px 22px rgba(255, 77, 36, 0.2))
-          drop-shadow(0 30px 40px rgba(0, 0, 0, 0.8));
-}
-.stage__vignette {
-  position: absolute; inset: 0; z-index: 5; pointer-events: none;
-  background: radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.85) 100%);
-}
-.stage__second {
-  position: absolute; z-index: 6; left: 50%; bottom: 0; transform: translateX(-50%);
-  display: flex; flex-direction: column; align-items: center; gap: 0.7rem; text-align: center; width: 100%;
-  padding: 5rem 1rem clamp(1.5rem, 6vh, 4rem);
-  /* A dark band so KOVURI never sits on the white shirt. */
-  background: linear-gradient(to top, rgba(5, 5, 5, 0.94) 45%, rgba(5, 5, 5, 0.6) 75%, transparent);
-}
-.stage__kovuri {
-  font-family: var(--f-display); font-size: var(--t-2xl); line-height: 1; letter-spacing: 0.42em; margin-right: -0.42em;
-  color: var(--c-fg); text-shadow: 0 2px 24px rgba(0, 0, 0, 0.9), 0 0 40px rgba(255, 77, 36, 0.25);
-}
-.stage__roles { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 1.4rem; font-family: var(--f-mono); font-size: var(--t-xs); letter-spacing: 0.28em; color: var(--c-fg-2); }
-.stage__roles span::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 0.6rem; border-radius: 50%; background: var(--c-accent); vertical-align: middle; }
 
-/* Timeline (0 to 4.6 s). Each layer starts hidden and plays once; tokens keep it in one place. */
-.intro-playing .stage__light { animation: in-light 1.4s var(--e-out) 0.05s both; }
-/* The wordmark resolves first, then the figure steps out of the dark in front of it. */
-.intro-playing .stage__word { animation: in-word 1.1s var(--e-cine) 0.15s both; }
-.intro-playing .stage__subject { animation: in-subject 1.3s var(--e-cine) 0.7s both; }
-.intro-playing .stage__reflect { animation: in-fade 1.2s var(--e-out) 1.1s both; }
-.intro-playing .stage__kovuri { animation: in-up 0.8s var(--e-out) 2.3s both; }
-.intro-playing .stage__roles span { animation: in-up 0.7s var(--e-out) both; }
-.intro-playing .stage__roles span:nth-child(1) { animation-delay: 2.6s; }
-.intro-playing .stage__roles span:nth-child(2) { animation-delay: 2.75s; }
-.intro-playing .stage__roles span:nth-child(3) { animation-delay: 2.9s; }
-@keyframes in-light { from { opacity: 0; } to { opacity: 1; } }
-@keyframes in-subject { from { opacity: 0; filter: brightness(0); transform: translate(-50%, 4%) scale(0.97); } to { opacity: 1; filter: brightness(1); transform: translate(-50%, 0) scale(1); } }
-@keyframes in-word { from { opacity: 0; letter-spacing: 0.12em; filter: blur(12px); } to { opacity: 1; letter-spacing: 0.005em; filter: blur(0); } }
-@keyframes in-fade { from { opacity: 0; } to { opacity: 0.08; } }
-@keyframes in-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
-
-/* Intro overlay. Hidden before paint when the inline script marks the visit as returning. */
+/* Intro film (components/cinematic/CinematicIntro.tsx). The video carries the picture, light and the LOHITH
+   wordmark (baked behind the subject by scripts/assets/build-intro.py), so the page adds no filters, blurs or
+   blend modes on top of it: nothing for the compositor to redo every frame. */
 .intro { position: fixed; inset: 0; z-index: 80; transition: opacity var(--m-scene) var(--e-in-out), visibility 0s linear var(--m-scene); }
 .intro.is-leaving { opacity: 0; visibility: hidden; }
 html[data-intro="skip"] .intro { display: none; }
+.film { background: #050505; color: var(--c-fg); overflow: hidden; }
+.film__frame img, .film__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.film__frame--end img { z-index: 1; animation: in-fade 0.6s var(--e-out) both; }
+.film__video { opacity: 0; }
+.film[data-playing] .film__video { opacity: 1; }
+.film__vignette { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(120% 95% at 50% 40%, transparent 60%, rgba(0, 0, 0, 0.7) 100%); }
+.film__second {
+  position: absolute; z-index: 3; inset: auto 0 0 0; display: flex; flex-direction: column; align-items: center; gap: 0.8rem;
+  padding: 4rem 1rem clamp(1.75rem, 7vh, 4.5rem); text-align: center;
+  background: linear-gradient(to top, rgba(5, 5, 5, 0.85) 30%, transparent);
+}
+.film__kovuri {
+  font-family: var(--f-display); font-size: var(--t-2xl); line-height: 1; letter-spacing: 0.42em; margin-right: -0.42em; color: var(--c-fg);
+  opacity: 0; transform: translateY(14px); transition: opacity 0.9s var(--e-out), transform 0.9s var(--e-out);
+}
+.film__roles { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 1.4rem; font-family: var(--f-mono); font-size: var(--t-xs); letter-spacing: 0.28em; color: var(--c-fg-2); }
+.film__roles span { opacity: 0; transform: translateY(10px); transition: opacity 0.7s var(--e-out), transform 0.7s var(--e-out); }
+.film__roles span::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 0.6rem; border-radius: 50%; background: var(--c-accent); vertical-align: middle; }
+.film__roles span:nth-child(2) { transition-delay: 0.15s; }
+.film__roles span:nth-child(3) { transition-delay: 0.3s; }
+/* KOVURI lands on the sunglasses touch (3.0 s), the roles follow (3.4 s): set from the video clock. */
+.film:is([data-beat="kovuri"], [data-beat="roles"]) .film__kovuri,
+.film[data-beat="roles"] .film__roles span { opacity: 1; transform: none; }
+@keyframes in-fade { from { opacity: 0; } to { opacity: 1; } }
 .intro__skip {
   position: absolute; z-index: 10; top: max(1rem, env(safe-area-inset-top)); right: max(1rem, env(safe-area-inset-right));
   min-height: 44px; padding: 0 1.1rem; border-radius: 999px; border: 1px solid var(--c-line);
-  background: rgba(5, 5, 5, 0.5); color: var(--c-fg); font-family: var(--f-mono); font-size: var(--t-xs);
-  letter-spacing: 0.18em; text-transform: uppercase; backdrop-filter: blur(6px);
+  background: rgba(5, 5, 5, 0.6); color: var(--c-fg); font-family: var(--f-mono); font-size: var(--t-xs);
+  letter-spacing: 0.18em; text-transform: uppercase;
 }
 .intro__skip:hover { border-color: var(--c-accent-hi); }
 
-/* Lite tier (phones, low-memory or data-saver): no smoke, no dust, shorter timeline. */
-.is-lite .stage__smoke, .is-lite .stage__dust, .is-lite .grain::after { display: none; }
-.is-lite .stage__camera { transition: none; transform: none; }
-@media (max-width: 640px) {
-  .stage__smoke, .stage__dust { display: none; }
-  .stage__word { top: 40%; }
-  .stage__reflect { display: none; }
-  .stage__subject { width: min(118vw, 70vh); }
+/* Home band: the film's last frame, cropped to keep LOHITH and his face in view. */
+.home-band { display: block; height: clamp(16rem, 34svh, 22rem); background: #050505; }
+.home-band img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0%; }
+@media (min-aspect-ratio: 1/1) {
+  .home-band { height: clamp(15rem, 34svh, 24rem); }
+  .home-band img { object-position: 50% 14%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .stage__smoke, .stage__dust i, .grain::after { animation: none !important; }
-  .stage__camera { transition: none; transform: none; }
+  .grain::after { animation: none !important; }
 }
 
 /* ---------- Scene two: experience selection ---------- */
-/* Phones/tablets: a 2x2 grid of equal cards (no hover needed). Desktop: four columns across the full
-   shell; the hovered or focused one widens, the others narrow but keep their title readable. */
-.portals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+/* Exactly three primary portals. Phones: three full-width rows (text left, art right), all visible
+   under the heading. Tablets: three columns. Desktop: three balanced panels across the full shell; the
+   hovered or focused one widens a little, the others keep their title and copy readable. */
+.portals { display: grid; gap: 0.6rem; }
+@media (min-width: 640px) { .portals { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 1024px) {
-  .portals { display: flex; width: 100%; height: clamp(17rem, 36svh, 24rem); gap: 0.75rem; }
+  .portals { display: flex; width: 100%; height: clamp(18rem, 40svh, 27rem); gap: 0.9rem; }
   .portal { flex: 1 1 0; min-width: 0; transition: flex-grow var(--m-slow) var(--e-cine), border-color var(--m-base); }
-  .portals[data-active] .portal { flex-grow: 0.86; }
-  .portals[data-active] .portal[data-on] { flex-grow: 1.55; }
+  .portals[data-active] .portal { flex-grow: 0.92; }
+  .portals[data-active] .portal[data-on] { flex-grow: 1.3; }
 }
 .portal {
   --mx: 0; --my: 0;
@@ -313,6 +221,30 @@ html[data-intro="skip"] .intro { display: none; }
   .portal__cta { font-size: 0.68rem; letter-spacing: 0.04em; }
 }
 
+@media (max-width: 639px) {
+  .portal { min-height: clamp(8.25rem, 17svh, 10rem); justify-content: center; }
+  .portal__text { max-width: 64%; padding: 0.9rem 1rem; background: linear-gradient(to right, rgba(5, 5, 5, 0.94) 60%, rgba(5, 5, 5, 0.5) 85%, transparent); }
+  .portal--recruiter .portal__text { background: linear-gradient(to right, rgba(251, 248, 241, 0.97) 60%, rgba(251, 248, 241, 0.6) 85%, transparent); }
+  .portal__title { font-size: 1.9rem; }
+  .portal__desc { font-size: 0.8rem; line-height: 1.35; }
+  .portal__cta { margin-top: 0.15rem; }
+  .portal__diagram, .portal__clock { left: auto; right: 2%; top: 8%; width: 40%; height: 84%; }
+  .portal__print { right: 7%; top: 14%; width: 23%; }
+  .portal__tag { display: none; }
+}
+
+/* Selecting a portal: a curtain in the destination's colour opens from the point of the click, then the
+   page changes. Plain navigation without JavaScript or with reduced motion. */
+.portal-curtain {
+  position: fixed; inset: 0; z-index: 90; pointer-events: none;
+  clip-path: circle(0% at var(--x, 50%) var(--y, 50%));
+  animation: curtain 560ms var(--e-cine) forwards;
+}
+.portal-curtain--recruiter { background: #fbf8f1; }
+.portal-curtain--developer { background: #0a0c0d; }
+.portal-curtain--visitor { background: radial-gradient(80% 60% at var(--x, 50%) var(--y, 50%), #3a1c10, #070605 70%); }
+@keyframes curtain { to { clip-path: circle(150% at var(--x, 50%) var(--y, 50%)); } }
+
 /* 01 Recruiter: ivory editorial page with the real photograph as a tilted print. */
 .portal--recruiter { color: var(--r-fg); border-color: rgba(0, 0, 0, 0.12); }
 .portal--recruiter .portal__num, .portal--recruiter .portal__desc { color: var(--r-fg-2); }
@@ -356,20 +288,16 @@ html[data-intro="skip"] .intro { display: none; }
 .clock-hand circle { fill: #ff7849; }
 @keyframes sweep { from { transform: rotate(-62deg); } to { transform: rotate(62deg); } }
 
-/* 04 Explorer: an agent network with messages travelling along the edges. */
-.portal__art--explorer { background: radial-gradient(60% 50% at 50% 35%, rgba(255, 77, 36, 0.18), transparent 70%), linear-gradient(180deg, #0b0a0c, #050506); }
-.portal__network { position: absolute; left: 6%; top: 6%; width: 88%; height: 48%; overflow: visible; }
-.net-line { stroke: rgba(255, 120, 73, 0.28); stroke-width: 1; }
-.net-pulse { stroke: #ff9a76; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 6 120; animation: net 2.8s var(--e-in-out) infinite; }
-@keyframes net { from { stroke-dashoffset: 6; } to { stroke-dashoffset: -110; } }
-.net-node circle { fill: #120c0a; stroke: #ff7849; stroke-width: 1.5; }
-.net-node--main circle { fill: #ff7849; }
-.net-node { animation: portal-pulse 3.5s var(--e-in-out) infinite; }
-.net-label { fill: #f1dcd0; font-family: var(--f-mono); font-size: 10.5px; }
-@keyframes portal-pulse { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
+
+/* Small entrance fades for re-rendered content (architecture steps, audit-trail lines). */
+.step-in { animation: step-in 0.2s var(--e-out) both; }
+.log-in { animation: log-in 0.25s var(--e-out) both; }
+@keyframes step-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes log-in { from { opacity: 0; transform: translateX(-6px); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .flow-dots, .clock-hand, .net-pulse, .net-node { animation: none; }
+  .step-in, .log-in { animation: none; }
+  .flow-dots, .clock-hand { animation: none; }
   .portal, .portal__art [data-depth] { transition: none; }
   .portal__art [data-depth] { transform: none; }
 }

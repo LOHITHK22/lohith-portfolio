@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { Pause, Play } from "lucide-react";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
@@ -15,6 +14,10 @@ export function ArchitectureExplorer({ architecture, details }: { architecture: 
   const [active, setActive] = useState(0);
   const [playing, setPlaying] = useState(false);
   const timerRef = useRef<number | null>(null);
+  const mounted = useRef(false); // no fade on the first render
+  useEffect(() => {
+    mounted.current = true;
+  }, []);
 
   useEffect(() => {
     if (!playing) return;
@@ -83,21 +86,14 @@ export function ArchitectureExplorer({ architecture, details }: { architecture: 
       </ol>
 
       <div className="mt-4 min-h-[6rem] rounded border border-d-line bg-d-bg p-4" aria-live="polite">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={active}
-            initial={{ opacity: 0, y: reducedMotion ? 0 : 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: reducedMotion ? 0.01 : 0.2 }}
-          >
+        {/* Re-keyed per step, so the CSS fade replays (off under reduced motion). */}
+        <div key={active} className={mounted.current ? "step-in" : ""}>
             <p className="font-mono text-[11px] uppercase tracking-wider text-d-green">
               Step {active + 1} of {steps.length}
             </p>
             <p className="mt-1 text-[15px] font-semibold text-d-fg">{steps[active]}</p>
             <p className="mt-1.5 text-[15px] leading-relaxed text-d-fg2">{details[active]}</p>
-          </motion.div>
-        </AnimatePresence>
+        </div>
       </div>
     </div>
   );

@@ -39,17 +39,17 @@ async function scenario(name, viewport, fn) {
 const desktop = { width: 1440, height: 900 };
 const phone = { width: 390, height: 844 };
 
-await scenario("01-intro-to-selector-1440", desktop, async (page) => {
+// The whole walking film, the name reveal (KOVURI on the sunglasses touch at 3.0 s) and the hand-off to the
+// three-option selector when the clip ends.
+await scenario("01-walking-intro-name-reveal-selector-1440", desktop, async (page) => {
   await page.goto(`${BASE}/`);
-  await page.mouse.move(400, 300);
-  await page.mouse.move(1000, 400, { steps: 30 }); // key light and camera follow the pointer
-  await page.locator(".intro").waitFor({ state: "hidden", timeout: 12_000 });
-  await page.waitForTimeout(800);
+  await page.locator(".intro").waitFor({ state: "hidden", timeout: 25_000 });
+  await page.waitForTimeout(1200);
 });
 
 await scenario("02-selector-hover-and-focus-1440", desktop, async (page) => {
   await page.goto(`${BASE}/?intro=skip`, { waitUntil: "networkidle" });
-  for (const id of ["recruiter", "developer", "visitor", "explorer"]) {
+  for (const id of ["recruiter", "developer", "visitor"]) {
     const box = await page.locator(`.portal--${id}`).boundingBox();
     await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.3, { steps: 12 });
     await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.6, { steps: 20 }); // parallax
@@ -57,7 +57,7 @@ await scenario("02-selector-hover-and-focus-1440", desktop, async (page) => {
   }
   await page.mouse.move(5, 5);
   await page.locator(".portal--recruiter").focus();
-  for (let k = 0; k < 4; k++) {
+  for (let k = 0; k < 3; k++) {
     await page.waitForTimeout(700);
     await page.keyboard.press("ArrowRight");
   }
@@ -65,7 +65,7 @@ await scenario("02-selector-hover-and-focus-1440", desktop, async (page) => {
 });
 
 await scenario("03-experience-transitions-1440", desktop, async (page) => {
-  for (const id of ["recruiter", "developer", "visitor", "explorer"]) {
+  for (const id of ["recruiter", "developer", "visitor"]) {
     await page.goto(`${BASE}/?intro=skip`, { waitUntil: "networkidle" });
     await page.locator(`.portal--${id}`).click();
     await page.waitForURL(`**/${id}`);
@@ -114,7 +114,7 @@ await scenario("06-explorer-agent-run-1440", desktop, async (page) => {
 
 await scenario("07-phone-intro-and-selector-390", phone, async (page) => {
   await page.goto(`${BASE}/`);
-  await page.locator(".intro").waitFor({ state: "hidden", timeout: 12_000 });
+  await page.locator(".intro").waitFor({ state: "hidden", timeout: 25_000 });
   await page.locator(".portals").scrollIntoViewIfNeeded();
   await page.waitForTimeout(600);
   await page.locator(".portal--visitor").tap();

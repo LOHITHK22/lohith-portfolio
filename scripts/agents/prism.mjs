@@ -112,7 +112,7 @@ export function buildRecommendations(ev, t) {
       title: `Bring ${d.screen} back in line with Design A (${d.drifted.length} region(s) drifted)`,
       problem: "The live screenshot differs from the approved Design A reference in specific regions.",
       evidence: [`Overall luminance difference ${d.overall}; drifted regions: ${d.drifted.map((r) => `${r.region} (${r.diff})`).join(", ")}.`, `Screenshot vs reference: see evidence files for ${d.screen}.`],
-      files: ["components/cinematic/Stage.tsx", "components/experience-selector/ExperienceSelector.tsx", "app/design-system.css"],
+      files: ["components/cinematic/CinematicIntro.tsx", "components/experience-selector/ExperienceSelector.tsx", "app/design-system.css"],
       changes: ["Compare the live screenshot with agents/prism/reference/design-a-1440x900.png region by region.", "Adjust layout, spacing or contrast in the drifted regions only; do not redesign."],
       acceptance: ["PRISM's before/after comparison shows the drifted regions closer to the reference.", "No new horizontal overflow at 390, 820, 1440 or 1920 px."],
     });
@@ -140,7 +140,7 @@ export function buildRecommendations(ev, t) {
         title: `Raise ${a.smallTextCount} text element(s) below ${t.minFontPx}px on ${s.path} (${s.width}px wide)`,
         problem: "Very small mono labels reduce readability, which the Design A brief calls out.",
         evidence: [`${a.smallTextCount} visible text nodes below ${t.minFontPx}px. Examples: ${examples}.`],
-        files: ["app/design-system.css", "components/cinematic/Stage.tsx", "components/TeamSection.tsx"],
+        files: ["app/design-system.css", "components/cinematic/CinematicIntro.tsx", "components/TeamSection.tsx"],
         changes: [`Raise informative labels to at least ${t.minFontPx}px; purely decorative text may stay smaller if aria-hidden.`],
         acceptance: [`PRISM's audit shows at most ${t.smallTextAllowance} text nodes below ${t.minFontPx}px on this screen.`],
       });

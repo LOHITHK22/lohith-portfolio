@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
+import { Motion } from "@/components/motion/Motion";
 import { agentById, type AgentId } from "@/data/agentTeam";
 import { eventScenes } from "@/data/eventTour";
 import { profile } from "@/data/profile";
@@ -33,6 +34,7 @@ export function AgentConstellation({
   allActive = false,
   onSelect,
   selectLabel = (a) => `Go to ${a.name}, ${a.role}`,
+  eagerPortrait = false,
   size = "max-w-[min(100%,26rem)]",
 }: {
   index: number;
@@ -44,6 +46,8 @@ export function AgentConstellation({
   onSelect?: (index: number) => void;
   /** Accessible name for each agent button (default: "Go to <name>, <role>"). The avatar initials are decorative. */
   selectLabel?: (agent: { name: string; role: string }) => string;
+  /** Event mode: load the original file at once (it is pre-cached for offline use under that exact URL). */
+  eagerPortrait?: boolean;
   /** Tailwind max-width for the square. */
   size?: string;
 }) {
@@ -51,6 +55,7 @@ export function AgentConstellation({
   const to = points[(index + 1) % points.length];
 
   return (
+    <Motion>
     <div className={`relative mx-auto aspect-square w-full ${size}`} {...(onSelect ? { role: "group", "aria-label": "AI team" } : {})}>
       <svg viewBox={`0 0 ${VIEW} ${VIEW}`} className="absolute inset-0 h-full w-full" aria-hidden="true">
         <defs>
@@ -94,7 +99,7 @@ export function AgentConstellation({
           );
         })}
         {phase === "handoff" && !allActive && (
-          <motion.circle
+          <m.circle
             key={`sig-${index}`}
             r={5}
             fill="#fff"
@@ -114,9 +119,9 @@ export function AgentConstellation({
             alt={profile.portrait.alt}
             fill
             sizes="(min-width: 1024px) 180px, 40vw"
-            unoptimized
+            unoptimized={eagerPortrait}
+            priority={eagerPortrait}
             className="object-cover object-top"
-            priority
           />
         </div>
       </div>
@@ -156,5 +161,6 @@ export function AgentConstellation({
         );
       })}
     </div>
+    </Motion>
   );
 }

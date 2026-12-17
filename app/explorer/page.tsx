@@ -50,7 +50,7 @@ export default function ExplorerPage() {
             ))}
           </svg>
           <div className="shell-wide relative z-10 py-20 sm:py-28">
-            <p className="eyebrow text-cine-hi">Explorer · AI engineering laboratory</p>
+            <p className="eyebrow text-cine-hi">AI Lab · Try the systems yourself</p>
             <h1 className="f-display mt-4 text-[length:var(--t-3xl)]">Don&rsquo;t read about it. Try it.</h1>
             <p className="mt-5 max-w-[56ch] text-[length:var(--t-md)] leading-relaxed text-cine-fg2">
               Command a broken pipeline, solve data mysteries in SQL, watch an agent get stopped by its own evaluator, and see why the dangerous tools never run.

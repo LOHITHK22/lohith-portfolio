@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { ChevronDown, Command, FileText, MessageCircle } from "lucide-react";
-import { experienceModes, type ExperienceId } from "@/data/experiences";
+import { allExperienceModes, type ExperienceId } from "@/data/experiences";
 import { profile } from "@/data/profile";
 import { savePreference } from "@/lib/experiencePreference";
 import { track } from "@/lib/analytics";
@@ -103,7 +103,7 @@ export function ExperienceNav({ mode, theme, links }: { mode?: ExperienceId; the
               <ChevronDown aria-hidden="true" className="h-4 w-4" />
             </summary>
             <div className={`absolute right-0 mt-2 w-72 rounded-md border p-2 shadow-2xl ${t.menu}`}>
-              {experienceModes.map((m) => (
+              {allExperienceModes.map((m) => (
                 <Link
                   key={m.id}
                   href={m.href}

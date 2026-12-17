@@ -23,7 +23,7 @@ export default async function DeveloperPage() {
     { href: profile.githubUrl, label: "GitHub", Icon: Github, ext: true },
     { href: "#workspace", label: "Architecture", Icon: Network },
     { href: "#workspace", label: "Projects", Icon: ArrowUpRight },
-    { href: "/explorer", label: "Engineering Lab", Icon: FlaskConical },
+    { href: "/explorer", label: "AI Lab", Icon: FlaskConical },
     { href: profile.resumeUrl, label: "Resume", Icon: FileText, ext: true },
     { href: `mailto:${profile.email}`, label: "Contact", Icon: Mail },
   ];

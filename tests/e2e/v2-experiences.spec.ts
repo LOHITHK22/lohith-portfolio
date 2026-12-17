@@ -9,7 +9,7 @@ import { experienceSummary } from "@/data/achievements";
 import { parseMode } from "@/lib/askGuard";
 import { buildSystemPrompt } from "@/lib/portfolioContext";
 
-// Cinematic portfolio v2: intro, experience selection, the four experiences, assistant fallback.
+// Cinematic portfolio v2: intro, experience selection (three primary experiences + the AI Lab), assistant fallback.
 
 function consoleErrors(page: Page) {
   const errors: string[] = [];
@@ -25,11 +25,49 @@ test.describe("intro", () => {
     await page.goto("/");
     await expect(intro(page)).toBeVisible();
     await expect(page.getByRole("button", { name: /Skip intro/ })).toBeVisible();
-    await expect(intro(page)).toBeHidden({ timeout: 10_000 }); // ends by itself
+    await expect(intro(page)).toBeHidden({ timeout: 25_000 }); // ends when the film ends
     await expect(page.getByRole("heading", { name: /Who.s visiting today/ })).toBeFocused();
     await page.reload();
     await expect(intro(page)).toBeHidden();
     expect(errors).toEqual([]);
+  });
+
+  test("the walking film plays, and KOVURI appears from the video clock (3.0 s), not a timer", async ({ page }) => {
+    await page.goto("/");
+    const video = page.locator(".film__video");
+    await expect(video).toHaveAttribute("src", /\/video\/intro-(desktop|mobile)\.(webm|mp4)$/);
+    await expect(intro(page)).toHaveAttribute("data-playing", "", { timeout: 15_000 });
+    const seek = (t: number) =>
+      video.evaluate((v: HTMLVideoElement, t) => new Promise<void>((r) => { v.pause(); v.addEventListener("seeked", () => r(), { once: true }); v.currentTime = t; }), t);
+    await seek(2.5);
+    await expect(intro(page)).toHaveAttribute("data-beat", "word");
+    await expect(page.locator(".film__kovuri")).toHaveCSS("opacity", "0");
+    await seek(3.2);
+    await expect(intro(page)).toHaveAttribute("data-beat", "kovuri");
+    await seek(5);
+    await expect(intro(page)).toHaveAttribute("data-beat", "roles");
+    await expect(page.locator(".film__kovuri")).toHaveCSS("opacity", "1", { timeout: 2000 });
+  });
+
+  test("if the film cannot load, the last frame and the same reveal are shown instead", async ({ page }) => {
+    await page.route(/\/video\/intro-/, (r) => r.abort());
+    await page.goto("/");
+    await expect(intro(page)).toHaveAttribute("data-mode", "still", { timeout: 5000 });
+    await expect(page.locator(".film__frame--end img")).toBeVisible();
+    await expect(page.locator(".film__kovuri")).toHaveCSS("opacity", "1", { timeout: 3000 });
+    await expect(intro(page)).toBeHidden({ timeout: 8000 });
+  });
+
+  test("returning visitors never download the film", async ({ page }) => {
+    await page.goto("/");
+    await page.keyboard.press("Escape"); // the first visit marks the intro as seen
+    await expect(intro(page)).toBeHidden({ timeout: 3000 });
+    const videos: string[] = [];
+    page.on("request", (r) => r.url().includes("/video/") && videos.push(r.url()));
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    await expect(intro(page)).toBeHidden();
+    expect(videos).toEqual([]);
   });
 
   test("Escape and the Skip button both skip it", async ({ page }) => {
@@ -80,8 +118,11 @@ test.describe("intro", () => {
 });
 
 test.describe("experience selection", () => {
-  test("four options, each routes to its experience; the choice is remembered, and can be forgotten", async ({ page }) => {
+  test("exactly three options, each routes to its experience; the choice is remembered, and can be forgotten", async ({ page }) => {
     await page.goto("/?intro=skip");
+    await expect(page.locator(".portal")).toHaveCount(3);
+    expect(experienceModes.map((m) => m.title)).toEqual(["Recruiter", "Developer", "Visitor"]);
+    await expect(page.locator('.portal[href="/explorer"]')).toHaveCount(0);
     for (const m of experienceModes) {
       await expect(page.locator(".portal", { hasText: m.title })).toHaveAttribute("href", m.href);
     }
@@ -105,7 +146,17 @@ test.describe("experience selection", () => {
     await expect(page.locator(".portal--developer")).toBeFocused();
     await page.keyboard.press("ArrowLeft");
     await page.keyboard.press("ArrowLeft");
-    await expect(page.locator(".portal--explorer")).toBeFocused();
+    await expect(page.locator(".portal--visitor")).toBeFocused(); // wraps around the three
+  });
+
+  test("the AI Lab stays reachable from Developer and Visitor, with its demos intact", async ({ page }) => {
+    for (const from of ["/developer", "/visitor"]) {
+      await page.goto(from);
+      await page.locator('main a[href="/explorer"]').first().click();
+      await expect(page).toHaveURL(/\/explorer$/);
+      await expect(page.locator("#agent-run")).toBeAttached();
+      await expect(page.locator("#ai-team")).toBeAttached();
+    }
   });
 
   for (const [w, h] of [[1440, 900], [1920, 1080], [1280, 800]]) {
@@ -128,15 +179,33 @@ test.describe("experience selection", () => {
     });
   }
 
-  test("on phones the portals are a 2x2 grid of full-size touch targets @mobile", async ({ page }) => {
+  test("on phones the three portals are full-width rows, all in the first screen @mobile", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/?intro=skip");
     const boxes = await page.locator(".portal").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
-    expect(new Set(boxes.map((b) => Math.round(b.top))).size).toBe(2);
-    expect(new Set(boxes.map((b) => Math.round(b.left))).size).toBe(2);
-    for (const b of boxes) expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44);
+    expect(boxes).toHaveLength(3);
+    expect(new Set(boxes.map((b) => Math.round(b.left))).size).toBe(1);
+    expect(new Set(boxes.map((b) => Math.round(b.top))).size).toBe(3);
+    for (const b of boxes) {
+      expect(b.width).toBeGreaterThan(390 * 0.85);
+      expect(b.height).toBeGreaterThanOrEqual(96);
+      expect(b.bottom, "every option is visible without scrolling").toBeLessThanOrEqual(844);
+    }
     const clipped = await page.locator(".portal__title").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).length);
     expect(clipped).toBe(0);
+  });
+
+  test("absolute URLs (og:url, canonical, sitemap, robots) never point at localhost in a production build", async ({ page, request }) => {
+    await page.goto("/recruiter");
+    for (const sel of ['meta[property="og:url"]', 'link[rel="canonical"]']) {
+      const v = (await page.locator(sel).first().getAttribute(sel.startsWith("meta") ? "content" : "href")) ?? "";
+      expect(v, sel).toMatch(/^https:\/\/lohithkovuri\.store/);
+    }
+    for (const path of ["/sitemap.xml", "/robots.txt"]) {
+      const body = await (await request.get(path)).text();
+      expect(body, path).toContain("https://lohithkovuri.store");
+      expect(body, path).not.toContain("localhost");
+    }
   });
 
   test("career-fair QR codes redirect to the recruiter view", async ({ page }) => {
@@ -176,9 +245,9 @@ test.describe("experiences", () => {
     await page.waitForURL(/\/developer$/);
     await page.locator("summary", { hasText: "Switch" }).focus();
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("link", { name: /^Explorer/ })).toBeVisible();
+    await expect(page.locator("details").getByRole("link", { name: /^AI Lab/ })).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("link", { name: /^Explorer/ })).toBeHidden();
+    await expect(page.locator("details").getByRole("link", { name: /^AI Lab/ })).toBeHidden();
   });
 
   test("Ctrl+K command menu finds demos and navigates", async ({ page }) => {

@@ -2,15 +2,16 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { ArrowRight } from "lucide-react";
-import { experienceModes, type ExperienceId } from "@/data/experiences";
+import { allExperienceModes, experienceModes, type ExperienceId } from "@/data/experiences";
 import { profile } from "@/data/profile";
 import { milestones } from "@/data/timeline";
 import { getPreference, rememberEnabled, savePreference, setRemember } from "@/lib/experiencePreference";
 
 /*
- * Four art-directed portals. Every layer is CSS/SVG (plus the real recruiter photograph): no generated
+ * Three art-directed portals (the AI Lab is reached from Developer and Visitor). Every layer is CSS/SVG (plus the real recruiter photograph): no generated
  * imagery. Layers carry data-depth; the pointer moves them by different amounts (--mx/--my set per
  * portal, mouse only), which reads as parallax. All motion is CSS and stops under reduced motion.
  */
@@ -85,36 +86,7 @@ function VisitorArt() {
   );
 }
 
-// An orchestration graph: a planner handing work to the roles around it.
-const LAB_NODES = [
-  { x: 100, y: 64, t: "Planner", main: true },
-  { x: 36, y: 22, t: "Tools", main: false },
-  { x: 164, y: 22, t: "Executor", main: false },
-  { x: 36, y: 112, t: "Approval", main: false },
-  { x: 164, y: 112, t: "Evaluator", main: false },
-];
-function ExplorerArt() {
-  return (
-    <div className="portal__art portal__art--explorer" aria-hidden="true">
-      <svg className="portal__network" data-depth="2" viewBox="0 0 200 140" preserveAspectRatio="xMidYMin meet">
-        {LAB_NODES.slice(1).map((n, i) => (
-          <g key={n.t}>
-            <line x1="100" y1="64" x2={n.x} y2={n.y} className="net-line" />
-            <line x1="100" y1="64" x2={n.x} y2={n.y} className="net-pulse" style={{ animationDelay: `${i * 0.7}s` }} />
-          </g>
-        ))}
-        {LAB_NODES.map((n, i) => (
-          <g key={n.t} className={n.main ? "net-node net-node--main" : "net-node"} style={{ animationDelay: `${i * 0.5}s` }}>
-            <circle cx={n.x} cy={n.y} r={n.main ? 9 : 6} />
-            <text x={n.x} y={n.y + (n.main ? 23 : 18)} textAnchor="middle" className="net-label">{n.t}</text>
-          </g>
-        ))}
-      </svg>
-    </div>
-  );
-}
-
-const ART: Record<ExperienceId, () => JSX.Element> = { recruiter: RecruiterArt, developer: DeveloperArt, visitor: VisitorArt, explorer: ExplorerArt };
+const ART: Partial<Record<ExperienceId, () => JSX.Element>> = { recruiter: RecruiterArt, developer: DeveloperArt, visitor: VisitorArt };
 
 export function ExperienceSelector() {
   const [active, setActive] = useState<ExperienceId | null>(null);
@@ -134,7 +106,8 @@ export function ExperienceSelector() {
     const next = e.key === "ArrowRight" || e.key === "ArrowDown" ? i + 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? i - 1 : null;
     if (next === null) return;
     e.preventDefault();
-    refs.current[(next + 4) % 4]?.focus();
+    const n = experienceModes.length;
+    refs.current[(next + n) % n]?.focus();
   };
 
   // Parallax for mouse pointers only; two custom properties on the hovered portal, no React state.
@@ -145,7 +118,28 @@ export function ExperienceSelector() {
     e.currentTarget.style.setProperty("--my", (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3));
   };
 
-  const savedMode = experienceModes.find((m) => m.id === saved);
+  // Selecting: the destination's colour opens from the click point, then the route changes. Modified clicks
+  // (new tab), reduced motion and no-JS keep plain link behaviour.
+  const router = useRouter();
+  const [launch, setLaunch] = useState<{ id: ExperienceId; href: string; x: number; y: number } | null>(null);
+  const onSelect = (e: MouseEvent<HTMLAnchorElement>, id: ExperienceId, href: string) => {
+    savePreference(id);
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    e.preventDefault();
+    const r = e.currentTarget.getBoundingClientRect();
+    // Keyboard activation has no pointer position: open from the centre of the portal.
+    const x = e.detail === 0 ? r.left + r.width / 2 : e.clientX;
+    const y = e.detail === 0 ? r.top + r.height / 2 : e.clientY;
+    setLaunch({ id, href, x, y });
+  };
+  useEffect(() => {
+    if (!launch) return;
+    const t = window.setTimeout(() => router.push(launch.href), 520);
+    return () => window.clearTimeout(t);
+  }, [launch, router]);
+
+  const savedMode = allExperienceModes.find((m) => m.id === saved);
 
   return (
     <div>
@@ -159,7 +153,7 @@ export function ExperienceSelector() {
       )}
       <div className="portals" data-active={active ?? undefined} onKeyDown={onKeyDown} onMouseLeave={() => setActive(null)}>
         {experienceModes.map((m, i) => {
-          const Art = ART[m.id];
+          const Art = ART[m.id]!;
           return (
             <Link
               key={m.id}
@@ -173,7 +167,7 @@ export function ExperienceSelector() {
               onFocus={() => setActive(m.id)}
               onBlur={() => setActive(null)}
               onPointerMove={onPointerMove}
-              onClick={() => savePreference(m.id)}
+              onClick={(e) => onSelect(e, m.id, m.href)}
             >
               <Art />
               <span className="portal__text">
@@ -188,6 +182,7 @@ export function ExperienceSelector() {
           );
         })}
       </div>
+      {launch && <div aria-hidden="true" className={`portal-curtain portal-curtain--${launch.id}`} style={{ ["--x" as string]: `${launch.x}px`, ["--y" as string]: `${launch.y}px` }} />}
       <label className="mt-5 inline-flex min-h-[44px] cursor-pointer items-center gap-3 text-sm text-cine-fg2">
         <input
           type="checkbox"
