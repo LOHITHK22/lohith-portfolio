@@ -68,3 +68,54 @@ The outputs are reviewed from the workflow artifact (contact sheets and a matte 
 |---|---|
 | `intro-desktop.mp4` / `.webm` | 1,084,979 / 495,023 B |
 | `intro-mobile.mp4` / `.webm` | 751,205 / 444,864 B |
+
+## Quality lab (commit `cea8aec`, CI run 50181634497)
+
+`scripts/assets/intro_lab.py` rebuilds the film losslessly from the source and the CI mattes, encodes a ladder and measures it against that lossless reference. `.github/workflows/intro-lab.yml` runs it, and nothing in `public/` changes. VMAF was not available in Ubuntu's ffmpeg, so the lab reports SSIM, PSNR, detail retained (Laplacian variance relative to the lossless frame) and edge error.
+
+### Where the softness comes from
+
+| Cause | Evidence | Share |
+|---|---|---|
+| **Source compression** | `lohith-intro.mp4` is 1.86 Mbit/s at 1080p30, i.e. **0.030 bits per pixel**. Block structure is already visible on the forehead and hair in the untouched source frames (crop sheets). | main, cannot be recovered by encoding |
+| **Desktop downscale then upscale** | The shipped desktop file is 1600×900 and is shown at 1.2× on 1920 px screens, 1.6× on 2560 px and 2× on Retina 1440. Face detail retained: **0.75 (MP4), 0.70 (WebM)** vs **1.03** for a native 1920×1080 CRF 19 encode. Edge error 2.97 → 2.13. | large, fixable |
+| Masking | Mean face-pixel change from the matte composite: 0.07/255 | none |
+| Browser | No CSS filters. `object-fit: cover` scaling only, as above | (the scaling) |
+
+Mobile (608×1080 cropped from source pixels, shown at 2.3–2.6× on 3× phones) already keeps ~100% of face detail. Higher phone sharpness would need a sharper source; upscaling adds no detail.
+
+### Encode ladder (current design, against the lossless rebuild)
+
+| Encode | Size | Face SSIM | Face detail | Hair detail | Edge err | Startup bytes | Decode fps (1 thread) |
+|---|---|---|---|---|---|---|---|
+| shipped desktop MP4 (1600, CRF 23) | 1.08 MB | 0.970 | 0.75 | 0.90 | 2.97 | 24 KB | 621 |
+| shipped desktop WebM (1600, VP9 33) | 0.50 MB | 0.964 | 0.70 | 0.81 | 3.18 | 16 KB | 816 |
+| **1920 H.264 CRF 19** | 3.00 MB | 0.983 | 1.04 | 1.01 | 2.13 | 41 KB | 354 |
+| 1920 H.264 CRF 17 | 3.73 MB | 0.985 | 1.03 | 1.01 | 1.97 | 47 KB | 359 |
+| 1920 H.264 CRF 23 | 1.81 MB | 0.976 | 1.04 | 1.02 | 2.63 | 32 KB | 421 |
+| 1920 VP9 CRF 28 | 0.93 MB | 0.976 | 0.95 | 0.89 | 2.45 | 30 KB | 515 |
+| 1920 VP9 CRF 33 | 0.63 MB | 0.971 | 0.93 | 0.87 | 2.77 | 21 KB | 569 |
+| mobile shipped MP4 (CRF 24) | 0.75 MB | 0.972 | 1.01 | 1.00 | 2.66 | 18 KB | 1090 |
+| mobile H.264 CRF 19 | 1.57 MB | 0.981 | 1.01 | 1.00 | 2.13 | 26 KB | 793 |
+
+CRF 17 costs 25% more bytes than CRF 19 for +0.002 face SSIM, so CRF 19 is the knee. VP9 keeps less hair detail than H.264 here (VP9 CRF 28: 0.89; H.264 CRF 23: 1.02), so for this film **H.264 should be the first source**, not WebM.
+
+### Designs A and B (studio environment)
+
+Both change only what is behind him: background, rim light, floor shadow and reflection, metallic LOHITH and a grade. The mean face-pixel change is 3.0/255 for A and 3.4/255 for B, which is the grade alone; no retouching. Occlusion (LOHITH behind his body) holds in every sampled frame. The 3.3 s light swell and the letter sweep follow the sunglasses touch at 3.0 s. Encoded sizes are about 15% larger than the current design at the same CRF, because the gradient background holds more information than black.
+
+**Recommendation:** Design A (silver monochrome). Its neutral key keeps skin tones closest to the source (3.0 vs 3.4 change), its edge error is lower (2.28 vs 2.47 at CRF 19), and the ivory-silver letters read clearly against charcoal. B's champagne light warms the whole frame towards the "sunrise" look the brief rules out. This is a recommendation only: the approved current film stays live until you compare the recordings (artifact `intro-lab-comparison`).
+
+**Encode recommendation, whichever design:** desktop native 1920×1080 H.264 CRF 19 as the first `<source>` (about 3.0–3.5 MB), VP9 CRF 28 as the fallback; mobile H.264 CRF 19 (about 1.6 MB). Startup cost, measured in Chrome on the CI runner (first presented frame, throttled; 0 dropped frames out of 302 for every encode):
+
+| Encode (current design) | Slow 4G (1.6 Mbit/s, 150 ms) | Fast 4G (9 Mbit/s, 40 ms) |
+|---|---|---|
+| shipped desktop MP4 | 347 ms | 98 ms |
+| desktop H.264 CRF 23, 1920 | 499 ms | 124 ms |
+| **desktop H.264 CRF 19, 1920** | **655 ms** | **141 ms** |
+| desktop VP9 CRF 28, 1920 | 339 ms | 102 ms |
+| mobile H.264 CRF 19 | 500 ms | 126 ms |
+
+The poster is on screen the whole time, so the extra ~300 ms on slow 4G shows as a slightly longer still, not a blank. If that is too much, H.264 CRF 23 at 1920 keeps the same face detail (1.04) for 1.8 MB and +150 ms.
+
+Recordings for comparison (artifact `intro-lab-comparison`, run 50181634497, kept 14 days): `compare-desktop-current-a-b.mp4`, `compare-mobile-current-a-b.mp4`, `compare-desktop-shipped-vs-native-crf19.mp4`, and the real page from intro to selector at 1440 and 390 px for each design (`recordings/*-intro-to-selector-*.webm`). Poster-first loading, reduced-motion and returning-visitor skips are unchanged.
