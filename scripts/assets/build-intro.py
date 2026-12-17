@@ -45,10 +45,11 @@ def load_font(size):
     return ImageFont.truetype(buf, size)
 
 
-def mattes(frames_dir: Path, n: int, cache: Path):
-    """One 8-bit matte per frame (full 1920x1080 canvas), cached as PNGs."""
+def mattes(frames_dir: Path, n: int, cache: Path, shard=(0, 1)):
+    """One 8-bit matte per frame (full 1920x1080 canvas), cached as PNGs. A shard (k, of) computes only
+    frames with i % of == k, so CI can spread the ~23 s/frame model cost over parallel jobs."""
     cache.mkdir(parents=True, exist_ok=True)
-    todo = [i for i in range(n) if not (cache / f"{i:04d}.png").exists()]
+    todo = [i for i in range(n) if i % shard[1] == shard[0] and not (cache / f"{i:04d}.png").exists()]
     if todo:
         from rembg import new_session, remove
 
@@ -61,6 +62,8 @@ def mattes(frames_dir: Path, n: int, cache: Path):
             full.save(cache / f"{i:04d}.png")
             if k % 20 == 0:
                 print(f"matte {k + 1}/{len(todo)}", flush=True)
+    if shard[1] > 1:
+        return None
     raw = [np.asarray(Image.open(cache / f"{i:04d}.png"), dtype=np.float32) / 255 for i in range(n)]
     # Temporal median of 3 removes single-frame flicker at the edges without lagging the motion.
     out = []
@@ -130,6 +133,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--work", default="build/intro")
     ap.add_argument("--matte-cache", default="build/matte-cache")
+    ap.add_argument("--shard", help="k/of: compute this share of the mattes and stop (no compositing)")
     args = ap.parse_args()
     work = ROOT / args.work
     frames_dir = work / "src"
@@ -146,6 +150,13 @@ def main():
         n += 1
     print(f"{n} frames at {fps} fps", flush=True)
 
+    if args.shard:
+        k, of = (int(v) for v in args.shard.split("/"))
+        mattes(frames_dir, n, ROOT / args.matte_cache, (k, of))
+        return
+    missing = [i for i in range(n) if not (ROOT / args.matte_cache / f"{i:04d}.png").exists()]
+    if missing:
+        sys.exit(f"{len(missing)} mattes missing (first: {missing[:5]}); run the shards first")
     ms = mattes(frames_dir, n, ROOT / args.matte_cache)
 
     # Subject centre for the 9:16 crop: median matte centroid over the clip.
