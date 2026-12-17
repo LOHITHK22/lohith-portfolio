@@ -9,7 +9,7 @@ Output: app/fonts/<same name>.woff2, keeping only
 OpenType layout features are kept (kerning, ligatures, tabular figures). The subset is recomputed on
 every run, so new copy with new characters is picked up.
 """
-import json, re
+import io, json
 from pathlib import Path
 
 from fontTools import subset
@@ -53,6 +53,10 @@ def main():
         font = TTFont(str(src))
         if wght and "fvar" in font:
             font = instancer.instantiateVariableFont(font, {"wght": wght})
+            buf = io.BytesIO()  # reload: subsetting a freshly instanced font trips over lazily loaded tables
+            font.save(buf)
+            buf.seek(0)
+            font = TTFont(buf)
         opts = subset.Options()
         opts.flavor = "woff2"
         opts.layout_features = ["*"]
