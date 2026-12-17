@@ -128,7 +128,7 @@ Fallback with no new privilege: keep today's behaviour (the PR text and a compar
 - Detector `crawl-basics`: robots.txt and sitemap.xml answer 200, the sitemap lists only URLs that answer
   200 on the expected origin, and robots.txt names that sitemap.
 - Until #20 merges, it reports the finding on an issue and links #20 instead of proposing a repair
-  (the policy already refuses when a repair would duplicate an open PR's files: to be added as a rule).
+  (a policy rule to add: refuse a repair that touches files an open PR already changes).
 - After #20 merges, it becomes a regression check.
 
 Checked and clean on the same day: the 13 internal links and images on `/`, `/recruiter`, `/developer`
