@@ -1,0 +1,136 @@
+# Intro film quality lab: native-resolution encode ladders, objective metrics, and the two studio designs
+# (A silver, B champagne) next to the current film, with comparison films and page recordings. Review only:
+# nothing is committed, deployed or written to public/ in the repository. Read-only token, no secrets.
+name: intro lab
+
+on:
+  push:
+    branches: [feat/cinematic-portfolio-v2]
+    paths:
+      - "scripts/assets/intro_lab.py"
+      - "scripts/assets/intro-lab-browser.mjs"
+      - ".github/workflows/intro-lab.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read # to download the mattes from the asset build's artifacts
+
+concurrency:
+  group: intro-lab-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        design: [current, a, b]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          pip install -q "fonttools[woff]>=4.50" pillow numpy opencv-python-headless
+          # VMAF only if the distribution's ffmpeg has it; SSIM, PSNR and region metrics always run.
+          ffmpeg -hide_banner -filters | grep -q libvmaf && echo "FFMPEG_VMAF=ffmpeg" >> "$GITHUB_ENV" || echo "::notice::ffmpeg without libvmaf: VMAF skipped"
+      - name: Mattes from the latest successful asset build (computed once by BiRefNet, not recomputed)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow asset-build.yml --branch feat/cinematic-portfolio-v2 --status success -L 1 --json databaseId -q '.[0].databaseId')
+          echo "asset build run: $id"
+          gh run download "$id" -R "$GITHUB_REPOSITORY" -p 'matte-*' -D build/parts
+          mkdir -p build/mattes && find build/parts -name '*.png' -exec cp {} build/mattes/ \;
+          echo "mattes: $(ls build/mattes | wc -l)"
+      - name: Composite, encode, measure (${{ matrix.design }})
+        run: python scripts/assets/intro_lab.py --design ${{ matrix.design }} --mattes build/mattes --out build/lab/${{ matrix.design }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: intro-lab-${{ matrix.design }}
+          retention-days: 14
+          path: build/lab/${{ matrix.design }}/
+
+  compare:
+    needs: lab
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          npm ci
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core > /dev/null
+          pip install -q pillow numpy opencv-python-headless
+          npx playwright install ffmpeg
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: intro-lab-*
+          path: build/lab
+      - name: Side-by-side films (current | A | B)
+        run: |
+          mkdir -p out
+          font=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+          lbl() { echo "drawtext=fontfile=$font:text='$1':x=16:y=16:fontsize=$2:fontcolor=white:box=1:boxcolor=black@0.55:boxborderw=8"; }
+          L=build/lab
+          ffmpeg -loglevel error -y -i $L/intro-lab-current/desktop/shipped.mp4 -i $L/intro-lab-a/desktop/h264-crf19.mp4 -i $L/intro-lab-b/desktop/h264-crf19.mp4 \
+            -filter_complex "[0]scale=960:540,$(lbl 'Current (shipped)' 22)[x];[1]scale=960:540,$(lbl 'Design A silver' 22)[y];[2]scale=960:540,$(lbl 'Design B champagne' 22)[z];[x][y][z]hstack=3" \
+            -c:v libx264 -crf 16 -preset slow -pix_fmt yuv420p out/compare-desktop-current-a-b.mp4
+          ffmpeg -loglevel error -y -i $L/intro-lab-current/mobile/shipped.mp4 -i $L/intro-lab-a/mobile/h264-crf19.mp4 -i $L/intro-lab-b/mobile/h264-crf19.mp4 \
+            -filter_complex "[0]$(lbl 'Current' 20)[x];[1]$(lbl 'A' 20)[y];[2]$(lbl 'B' 20)[z];[x][y][z]hstack=3" \
+            -c:v libx264 -crf 16 -preset slow -pix_fmt yuv420p out/compare-mobile-current-a-b.mp4
+          # 1:1 centre crop: the shipped desktop film (scaled as a 1920 screen shows it) vs native 1920 CRF 19, same design.
+          ffmpeg -loglevel error -y -i $L/intro-lab-current/desktop/shipped.mp4 -i $L/intro-lab-current/desktop/h264-crf19.mp4 \
+            -filter_complex "[0]scale=1920:1080:flags=bicubic,crop=760:1080:580:0,$(lbl 'shipped 1600x900 scaled' 20)[x];[1]crop=760:1080:580:0,$(lbl 'native 1920 CRF 19' 20)[y];[x][y]hstack" \
+            -c:v libx264 -crf 14 -preset slow -pix_fmt yuv420p out/compare-desktop-shipped-vs-native-crf19.mp4
+      - name: Browser startup and playback (Chrome, throttled network)
+        run: |
+          (cd build/lab && python -m http.server 8123 > /dev/null 2>&1 &)
+          sleep 1
+          node scripts/assets/intro-lab-browser.mjs media http://localhost:8123 build/lab out/browser.json
+      - name: Page recordings (current, A, B) through the real intro
+        run: |
+          npm run build
+          npx next start -p 3100 > out/server.log 2>&1 &
+          npx --yes wait-on@8 -t 60000 http://localhost:3100/recruiter
+          node scripts/assets/intro-lab-browser.mjs page http://localhost:3100 out/recordings current
+          for d in a b; do
+            s=build/lab/intro-lab-$d
+            cp $s/desktop/h264-crf19.mp4 public/video/intro-desktop.mp4; cp $s/desktop/vp9-crf28.webm public/video/intro-desktop.webm
+            cp $s/mobile/h264-crf19.mp4 public/video/intro-mobile.mp4; cp $s/mobile/vp9-crf30.webm public/video/intro-mobile.webm
+            cp $s/posters/*.webp public/images/intro/
+            node scripts/assets/intro-lab-browser.mjs page http://localhost:3100 out/recordings $d
+          done
+          for f in out/recordings/*.webm; do ffmpeg -loglevel error -y -i "$f" -vf "fps=2,scale=360:-1,tile=6x4:padding=4" -frames:v 1 "${f%.webm}-sheet.png"; done
+      - name: Summary
+        if: always()
+        run: |
+          python scripts/assets/intro_lab.py --summarize build/lab --browser out/browser.json | tee out/summary.md >> "$GITHUB_STEP_SUMMARY"
+          for d in current a b; do
+            s=build/lab/intro-lab-$d
+            [ -d $s ] || continue
+            cp -r $s/crops out/crops-$d
+            for f in $s/sheet-*.png; do cp "$f" "out/$d-$(basename "$f")"; done
+            cp $s/metrics.json out/metrics-$d.json
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: intro-lab-comparison
+          retention-days: 14
+          path: out/
