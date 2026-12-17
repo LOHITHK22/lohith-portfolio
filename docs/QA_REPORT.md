@@ -4,6 +4,53 @@ All results come from GitHub Actions (`.github/workflows/v2-verification.yml`, u
 against a production build (`npm run build` + `next start`) inside the runner. Nothing heavy is run locally.
 The latest run is linked from PR #20; this file records the history up to the last docs update.
 
+## Phase 4 / 4.1: walking intro, three experiences (latest verified commit `62bc09a`)
+
+| Run | Commit | Playwright | What failed and why | Fix |
+|---|---|---|---|---|
+| [49966279296](https://github.com/LOHITHK22/lohith-portfolio/actions/runs/49966279296) | 7f00377 | 271 passed · 7 failed · 2 skipped | phone selector portals taller than an 844 px screen; `/visitor` closing links collided at 320 px; offline copy missed the animation chunk ("Loading chunk 347 failed"); returning-visitor test pressed Escape before hydration | 72a9733 (layout + offline fix; test waits for the film/still to mount) |
+| [49968941156](https://github.com/LOHITHK22/lohith-portfolio/actions/runs/49968941156) | 72a9733 | 277 passed · 1 failed · 2 skipped | command menu (`v2-experiences.spec.ts:263`): Ctrl+K pressed before hydration was lost: the listener was only registered in a `useEffect`, and hydration can finish after `load` | 62bc09a: a server-rendered inline script records an early Ctrl/Cmd+K and the menu opens it on mount |
+| [49979379837](https://github.com/LOHITHK22/lohith-portfolio/actions/runs/49979379837) | **62bc09a** | **280 passed · 0 failed · 0 flaky · 2 skipped** | — | — |
+
+The same run's stress step ("Command menu, 30 cold loads each, no retries") ran the 4 command-menu tests
+×30: **120/120 passed**. That covers the unchanged original test, plus Ctrl+K and Cmd+K pressed while every
+script chunk is held back 1.5 s. No timeout was raised and no sleep was added. The reduced-motion test now also
+asserts that no `/video/` request is made. Lint, `tsc`, unit tests, build, the Lighthouse job and the asset build all pass.
+
+### Lighthouse, run 49979379837 (median of 3, simulated slow 4G, CI runner)
+
+| Page | Mobile perf | Mobile LCP (before, 53f6fd2) | Mobile LCP now | Desktop perf / LCP |
+|---|---|---|---|---|
+| `/` | 96–97 | 3.99 s | 2.61 s | 100 / 0.56–0.59 s |
+| `/explorer` | 96–97 | 3.76 s | 2.76 s | 100 |
+| `/developer` | 96–97 | 3.01 s | 2.61 s | 100 |
+| `/recruiter` | 96–97 | 2.72 s | 2.63 s | 100 |
+| `/visitor` | 96–97 | 2.60 s | 2.61 s | 100 |
+
+Accessibility 100, SEO 100, CLS 0 on every page. Best practices 96, caused only by `/_vercel/insights/script.js`,
+which 404s off Vercel.
+
+**Accepted performance exception (owner decision, Phase 4.2).** Mobile LCP stays 0.11–0.26 s above the 2.5 s
+target in simulation. The observed LCP in the same runs is 79–122 ms. The simulated figure charges the
+230–265 KB fetched before LCP to slow 4G: about 110 KB of React/Next runtime, 74 KB of fonts (already subset)
+and 20 KB of CSS. The only remaining lever was `font-display: optional` for Anton and JetBrains Mono, which
+changes what visitors see. The owner chose to keep the typography. The exception holds pending
+real-device verification (see `MANUAL_ACCEPTANCE.md`).
+
+### Intro and recordings (artifacts `screenshots`, `recordings`)
+
+- Frames at 0.5 / 1.5 / 3.2 / 4.5 / 9.5 s, desktop and phone:
+  - LOHITH stays behind the subject; the face is never covered or altered.
+  - KOVURI alone at 3.2 s; the roles are in by 4.5 s.
+  - The film fades into the selector; the phone selector shows all three options in the first screen.
+- Long animation frames: intro 3 frames, worst 55 ms, 0 over 100 ms (was 12 over 100 ms, worst 301 ms). Every
+  recording has 0 frames over 100 ms (worst 92 ms, developer).
+- Tests:
+  - Returning visitors and reduced motion never request the video. `?intro=skip` uses the same no-intro
+    path but has no test of its own.
+  - The still fallback is used when the video fails to load.
+  - Exactly three options.
+
 ## Test runs
 
 | Run | Commit | Playwright (233 tests: desktop + @mobile) | What failed and why | Fix |
@@ -108,5 +155,5 @@ tall selector portals (now a single row in the first viewport), overlapping year
 portal art over text, band wordmark and head cropped, recruiter CTAs wrapping at 390 px, incident record
 lines cut off. Screenshots now include 320 and 430 px and the PRISM candidate.
 
-Open: personal photos for the visitor chapters and real footage for the hero video layer
-(`ASSET_REQUIREMENTS.md`); mobile LCP as above.
+Open: personal photos for the visitor chapters (`ASSET_REQUIREMENTS.md`); the manual checks in
+`MANUAL_ACCEPTANCE.md`; mobile LCP, which is accepted as a documented exception (Phase 4 section above).

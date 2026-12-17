@@ -45,3 +45,26 @@ The outputs are reviewed from the workflow artifact (contact sheets and a matte 
 - **Still mode:** with Save-Data on, if autoplay is refused, if the video fails, or if it hasn't started
   within 3.5 s, the end frame is shown with the same timed name reveal.
 - Skip intro, Escape, reduced motion (no intro), `?intro=replay` and direct links all behave as before.
+
+## Verification (commit `62bc09a`, CI run 49979379837)
+
+- **Frames** at 0.5, 1.5, 3.2, 4.5 and 9.5 s, desktop and phone (artifact `screenshots`):
+  - the matte is clean around the hair, hands and shoes;
+  - LOHITH never covers the face, and the face is the source pixels;
+  - KOVURI appears alone at 3.2 s, and the roles are in by 4.5 s.
+  - At 390 px the wordmark fills the width exactly after the crop: tight, but nothing is cut off.
+- **Transition:** the recording shows the film fading into the selector, and all three options fit the
+  first phone screen.
+- **Long animation frames:** 3 in the intro, worst 55 ms, none over 100 ms.
+- **Tests:**
+  - the film plays and KOVURI follows the video clock;
+  - a failed video load switches to the still;
+  - returning visitors and reduced motion never request `/video/`;
+  - exactly three portals.
+- **Not verified:** a real iPhone (autoplay in Low Power Mode, portrait crop on the device). See
+  `MANUAL_ACCEPTANCE.md` §A.
+
+| File | Size |
+|---|---|
+| `intro-desktop.mp4` / `.webm` | 1,084,979 / 495,023 B |
+| `intro-mobile.mp4` / `.webm` | 751,205 / 444,864 B |

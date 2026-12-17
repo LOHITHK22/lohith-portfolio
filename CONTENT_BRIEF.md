@@ -15,7 +15,7 @@ used anywhere on the site.
 | Projects and case studies | `data/projects.ts`, `data/caseStudies.ts` |
 | Private projects (JARVIS, AutoTube AI Studio) | `data/unpublishedProjects.ts` (only labels and a summary are shown) |
 | Visitor story and timeline | `data/story.ts`, `data/timeline.ts` (dates are taken from experience and education) |
-| The four experiences | `data/experiences.ts` |
+| The three experiences and the AI Lab | `data/experiences.ts` |
 
 ## Identity
 
@@ -47,14 +47,21 @@ All of these are personal projects, not employment.
 - JARVIS and AutoTube AI Studio are shown only as "Personal project · Private repository · In development".
   See `docs/ASSET_REQUIREMENTS.md` for the evidence needed before anything more is shown.
 
-## Four experiences (selector copy)
+## Three experiences (selector copy, verified at `62bc09a`)
 
 | # | Portal | Line | Call to action |
 |---|---|---|---|
-| 01 | Recruiter | Experience, impact and resume. | View professional profile |
-| 02 | Developer | Architecture, code and engineering decisions. | Explore my systems |
-| 03 | Visitor | My story, background and journey. | Discover my story |
-| 04 | Explorer | Try AI systems and engineering challenges. | Enter the AI Lab |
+| 01 | Recruiter | Experience, achievements, resume and hiring information. | View professional profile |
+| 02 | Developer | Architecture, source code, AI agents and engineering demos. | Explore my systems |
+| 03 | Visitor | Personal journey, creative work and interactive storytelling. | Discover my story |
+
+The **AI Lab** (`/explorer`, "Try AI systems and engineering challenges.", CTA "Enter the AI Lab") is no longer
+a selector option. It is linked from the Developer and Visitor pages and the command menu.
+
+## Intro film
+
+Lohith's own footage, unaltered (see `docs/INTRO_VIDEO.md`). On-screen text: LOHITH (baked behind him),
+KOVURI, and "Applied AI · Data Engineering · Autonomous Systems". There is no other copy in the intro.
 
 ## Rules for new copy
 
