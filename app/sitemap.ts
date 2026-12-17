@@ -1,8 +1,9 @@
 import type { MetadataRoute } from "next";
+import { SITE_URL } from "@/lib/site";
 import { flagshipProjects } from "@/data/projects";
 import { unpublishedProjects } from "@/data/unpublishedProjects";
 
-const site = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+const site = SITE_URL;
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const paths = [

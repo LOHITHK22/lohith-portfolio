@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { SITE_URL } from "@/lib/site";
 import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/react";
 import { profile } from "@/data/profile";
@@ -13,7 +14,7 @@ import "./design-system.css";
 // metric-matched fallbacks are defined in app/globals.css with the values next/font/google used.
 const inter = localFont({
   src: "./fonts/inter-latin-wght.woff2",
-  weight: "100 900",
+  weight: "400 900",
   variable: "--font-inter",
   display: "swap",
   adjustFontFallback: false,
@@ -23,7 +24,7 @@ const inter = localFont({
 
 const spaceGrotesk = localFont({
   src: "./fonts/space-grotesk-latin-wght.woff2",
-  weight: "300 700",
+  weight: "400 700",
   variable: "--font-display",
   display: "swap",
   preload: false,
@@ -46,7 +47,7 @@ const montserrat = localFont({
 
 const jetbrainsMono = localFont({
   src: "./fonts/jetbrains-mono-latin-wght.woff2",
-  weight: "100 800",
+  weight: "400 700",
   variable: "--font-jetbrains-mono",
   display: "swap",
   // Small labels only, never the LCP element: fetched when first used instead of competing with the hero.
@@ -76,7 +77,7 @@ const anton = localFont({
   declarations: [{ prop: "unicode-range", value: "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD" }],
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+const siteUrl = SITE_URL;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
