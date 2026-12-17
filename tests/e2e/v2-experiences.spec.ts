@@ -60,6 +60,7 @@ test.describe("intro", () => {
 
   test("returning visitors never download the film", async ({ page }) => {
     await page.goto("/");
+    await page.locator(".film[data-playing], .film[data-mode='still']").waitFor(); // hydrated and running
     await page.keyboard.press("Escape"); // the first visit marks the intro as seen
     await expect(intro(page)).toBeHidden({ timeout: 3000 });
     const videos: string[] = [];

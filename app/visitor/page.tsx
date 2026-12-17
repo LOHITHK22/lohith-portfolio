@@ -207,9 +207,9 @@ export default function VisitorPage() {
               </a>
             </div>
             <p className="mt-12 text-sm text-cine-fg2">
-              Prefer the short version? <Link href="/recruiter" className="text-cine-fg underline underline-offset-4">Professional profile</Link> ·{" "}
-              <Link href="/developer" className="text-cine-fg underline underline-offset-4">The engineering</Link> ·{" "}
-              <Link href="/explorer" className="text-cine-fg underline underline-offset-4">Try the AI Lab</Link>
+              Prefer the short version? <Link href="/recruiter" className="whitespace-nowrap text-cine-fg underline underline-offset-4">Professional profile</Link> ·{" "}
+              <Link href="/developer" className="whitespace-nowrap text-cine-fg underline underline-offset-4">The engineering</Link> ·{" "}
+              <Link href="/explorer" className="whitespace-nowrap text-cine-fg underline underline-offset-4">Try the AI Lab</Link>
             </p>
           </div>
         </section>

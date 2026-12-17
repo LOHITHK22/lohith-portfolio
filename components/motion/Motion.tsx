@@ -3,7 +3,8 @@
 import { LazyMotion } from "framer-motion";
 import type { ReactNode } from "react";
 
-const load = () => import("./features").then((m) => m.default);
+/** Also called before caching the event show offline, so the chunk is in the offline copy. */
+export const loadMotionFeatures = () => import("./features").then((m) => m.default);
 
 /**
  * Wrap islands that animate with framer-motion's `m.*` components. The animation features (~30 KB) load
@@ -12,7 +13,7 @@ const load = () => import("./features").then((m) => m.default);
  */
 export function Motion({ children }: { children: ReactNode }) {
   return (
-    <LazyMotion features={load} strict>
+    <LazyMotion features={loadMotionFeatures} strict>
       {children}
     </LazyMotion>
   );
