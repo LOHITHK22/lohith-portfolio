@@ -169,7 +169,14 @@ test.describe("experience selection", () => {
   test("exactly three options, each routes to its experience; the choice is remembered, and can be forgotten", async ({ page }) => {
     await page.goto("/?intro=skip");
     await expect(page.locator(".portal")).toHaveCount(3);
-    expect(experienceModes.map((m) => m.title)).toEqual(["Recruiter", "Developer", "Visitor"]);
+    // The brief's exact headlines, descriptions and calls to action.
+    expect(experienceModes.map((m) => m.title)).toEqual(["I'm a Recruiter", "I'm a Developer", "I'm a Visitor"]);
+    expect(experienceModes.map((m) => m.description)).toEqual([
+      "Experience, measurable impact, skills and resume.",
+      "Architecture, engineering decisions and real code.",
+      "My journey, projects and the ideas behind them.",
+    ]);
+    expect(experienceModes.map((m) => m.cta)).toEqual(["View Professional Profile", "Explore the Engineering", "Discover My Story"]);
     await expect(page.locator('.portal[href="/explorer"]')).toHaveCount(0);
     for (const m of experienceModes) {
       await expect(page.locator(".portal", { hasText: m.title })).toHaveAttribute("href", m.href);
@@ -188,13 +195,15 @@ test.describe("experience selection", () => {
   });
 
   for (const [w, h] of [[1280, 720], [1440, 900], [1920, 1080]]) {
-    test(`the developer card's code excerpt ends above its label and headline at ${w}x${h}`, async ({ page }) => {
+    test(`the developer card's code excerpt never overlaps its label and headline at ${w}x${h}`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: h });
       await page.goto("/?intro=skip");
       const card = page.locator(".portal--developer");
-      const code = (await card.locator(".portal__code").boundingBox())!;
+      // Short windows hide the excerpt (no room for it); where it shows, it never runs under the text.
+      const code = await card.locator(".portal__code").boundingBox();
       const label = (await card.locator(".portal__num").boundingBox())!;
-      expect(code.y + code.height).toBeLessThanOrEqual(label.y);
+      if (h < 820) expect(code, "hidden on short windows").toBeNull();
+      else expect(code!.y + code!.height).toBeLessThanOrEqual(label.y);
     });
   }
 

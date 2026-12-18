@@ -311,6 +311,8 @@ html[data-reveal] .reveal-in { animation: reveal-rise 0.6s var(--e-out) both; an
   background: rgba(8, 9, 10, 0.55);
 }
 .portal__code-path { color: #8e969c; }
+/* Short windows: the card is too short for diagram, excerpt and text together (31 px overlap at 1280x720). */
+@media (max-height: 819px) { .portal__code { display: none; } }
 
 /* 03 Visitor: warm, low cinematic light over the journey's real milestones (no sun, no horizon). */
 .portal__art--visitor { background: linear-gradient(160deg, #2a170e 0%, #120a07 55%, #080605 100%); }
