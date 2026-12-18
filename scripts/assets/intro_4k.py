@@ -275,8 +275,9 @@ def quality(path, master, size):
     model = "vmaf_4k_v0.6.1" if h >= 2000 or w >= 3000 else "vmaf_v0.6.1"
     log = path.with_suffix(".vmaf.json")
     k = 3 if has_vmaf() else 2
-    graph = (f"[0:v]format=yuv420p,split={k}[a1][a2]{'[a3]' if k == 3 else ''};"
-             f"[1:v]scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,split={k}[b1][b2]{'[b3]' if k == 3 else ''};"
+    # setpts: MP4 files start at a non-zero time (B-frame delay); without it frames pair up one apart.
+    graph = (f"[0:v]format=yuv420p,setpts=PTS-STARTPTS,split={k}[a1][a2]{'[a3]' if k == 3 else ''};"
+             f"[1:v]scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setpts=PTS-STARTPTS,split={k}[b1][b2]{'[b3]' if k == 3 else ''};"
              f"[a1][b1]ssim[o1];[a2][b2]psnr[o2]")
     maps = ["-map", "[o1]", "-f", "null", "-", "-map", "[o2]", "-f", "null", "-"]
     if k == 3:
@@ -302,7 +303,6 @@ def fidelity(path, x0, scale, mattes):
     raw = il.load_mattes(mattes, N_FRAMES)
     want = {round(s * FPS) for s in STAMPS}
     src = {i: f for i, f in enumerate(frames_rgb(SRC, (1920, 1080))) if i in want}
-    cw_src = None
     res = {}
     for i, f in enumerate(frames_rgb(path, probe_size(path))):
         if i not in want:
@@ -311,14 +311,24 @@ def fidelity(path, x0, scale, mattes):
         cw_src = int(round(f.shape[1] / scale))
         back = cv2.resize(f, (cw_src, 1080), interpolation=cv2.INTER_AREA)
         m = full_matte(raw, i, 1.0)[:, sx0:sx0 + cw_src]
+        # Only his own pixels count: the designs replace the background on purpose.
+        inside = cv2.erode((m > 0.98).astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
+        smap = ssim_map(luma(back), luma(src[i][:, sx0:sx0 + cw_src]))
         for k, (y0, y1, a0, a1) in il.regions(m, i / FPS).items():
-            a, b = luma(back[y0:y1, a0:a1]), luma(src[i][y0:y1, sx0 + a0:sx0 + a1])
-            res.setdefault(k, []).append(il.ssim(a, b))
-        band = (m > 0.05) & (m < 0.95)
-        if band.any():
-            diff = np.abs(back.astype(np.float32) - src[i][:, sx0:sx0 + cw_src].astype(np.float32)).mean(2)
-            res.setdefault("edge_mae", []).append(float(diff[band].mean()))
+            sel = inside[y0:y1, a0:a1]
+            if sel.any():
+                res.setdefault(k, []).append(float(smap[y0:y1, a0:a1][sel].mean()))
+        diff = np.abs(back.astype(np.float32) - src[i][:, sx0:sx0 + cw_src].astype(np.float32)).mean(2)
+        res.setdefault("subject_mae", []).append(float(diff[inside].mean()))
     return {k: round(float(np.mean(v)), 4) for k, v in res.items()}
+
+
+def ssim_map(a, b):
+    C1, C2 = (0.01 * 255) ** 2, (0.03 * 255) ** 2
+    bl = lambda z: cv2.GaussianBlur(z, (11, 11), 1.5)
+    m1, m2 = bl(a), bl(b)
+    s1, s2, s12 = bl(a * a) - m1 * m1, bl(b * b) - m2 * m2, bl(a * b) - m1 * m2
+    return ((2 * m1 * m2 + C1) * (2 * s12 + C2)) / ((m1 * m1 + m2 * m2 + C1) * (s1 + s2 + C2))
 
 
 def probe_size(path):
