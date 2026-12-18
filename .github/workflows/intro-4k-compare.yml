@@ -34,12 +34,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/checkout@v4 # NOVA as it is on the agents branch, read-only
-        with:
-          ref: feat/autonomous-engineering
-          path: agent
-          sparse-checkout: scripts/agents
-          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -70,13 +64,22 @@ jobs:
           npx --yes wait-on@8 -t 60000 http://localhost:3100/recruiter
           node scripts/assets/intro-4k-browser.mjs http://localhost:3100 out/review/page current
           fuser -k 3100/tcp || true; sleep 2
-      - name: Candidate ladder in the real page (runner only), then NOVA against it
+      - name: Candidate ladder in the real page (runner only)
         run: |
           python scripts/assets/intro_candidate.py --renders build/renders --ladder "$LADDER"
           npm run build > /dev/null
-          npx next start -p 3100 >> out/server.log 2>&1 &
+          nohup npx next start -p 3100 >> out/server.log 2>&1 &
           npx --yes wait-on@8 -t 60000 http://localhost:3100/recruiter
           node scripts/assets/intro-4k-browser.mjs http://localhost:3100 out/review/page candidate
+      # Checked out only after the builds, so Next's type check never sees it. The candidate server keeps running.
+      - uses: actions/checkout@v4 # NOVA as it is on the agents branch, read-only
+        with:
+          ref: feat/autonomous-engineering
+          path: agent
+          sparse-checkout: scripts/agents
+          persist-credentials: false
+      - name: NOVA against the candidate
+        run: |
           node agent/scripts/agents/nova-intro.mjs --site http://localhost:3100 --out out/review/nova || echo "::warning::NOVA exited non-zero"
           fuser -k 3100/tcp || true
       - name: Films for the comparison page, and 100% crops
