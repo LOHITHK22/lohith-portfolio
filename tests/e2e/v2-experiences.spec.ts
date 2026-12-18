@@ -88,6 +88,8 @@ test.describe("intro", () => {
     await page.goto("/");
     await expect(intro(page)).toHaveAttribute("data-playing", "", { timeout: 15_000 });
     await page.getByRole("button", { name: /Skip intro/ }).click();
+    // A cut to the last frame, not a dissolve: a dissolve between two poses shows him twice at once.
+    await expect(page.locator(".film__frame--end img")).toHaveCSS("animation-name", "none");
     // While the picture settles, the selector is already interactive (not inert) and the band shows the same frame.
     await expect(page.locator("#main-content")).not.toHaveAttribute("inert", "");
     await expect(intro(page)).toHaveClass(/is-flying/, { timeout: 1500 });

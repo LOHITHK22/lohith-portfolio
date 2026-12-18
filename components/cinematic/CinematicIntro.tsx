@@ -196,7 +196,7 @@ export function CinematicIntro() {
         t2 = window.setTimeout(end, FADE_MS);
       }
     };
-    // After a Skip the last frame fades in over the current one first (the band shows that frame).
+    // After a Skip the picture cuts to the last frame first (the band shows that frame), then settles.
     const t1 = window.setTimeout(go, root.hasAttribute("data-skipped") ? 280 : 0);
     return () => {
       window.clearTimeout(t1);
