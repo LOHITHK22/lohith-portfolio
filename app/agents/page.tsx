@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ExternalLink, GitPullRequest, CircleDot, Github } from "lucide-react";
 import { SubpageNav } from "@/components/SubpageNav";
 import { Footer } from "@/components/Footer";
-import { maintenanceAgents } from "@/data/maintenanceAgents";
+import { agentControl, maintenanceAgents } from "@/data/maintenanceAgents";
 import { getActivity, getPrism, getImprovements, getScheduleStatus, scheduleState, REVALIDATE_SECONDS, type AgentRun, type AgentStatus, type LedgerEntry, type PrismState, type RunRecord, type ScheduleStatus } from "@/lib/agentData";
 
 export const revalidate = REVALIDATE_SECONDS;
@@ -65,6 +65,17 @@ const OUTCOME: Record<LedgerEntry["outcome"], { label: string; cls: string }> = 
   "stopped-before-evaluation": { label: "Stopped before evaluation", cls: "border-amber-400/40 bg-amber-400/10 text-amber-300" },
 };
 
+function lastFailureOf(runs: RunRecord[], agent: string): { run: RunRecord; a: AgentRun } | null {
+  for (const run of runs) {
+    const a = run.agents.find((x) => x.agent === agent && x.status === "failure");
+    if (a) return { run, a };
+  }
+  return null;
+}
+
+// A daily agent whose last recorded execution is older than this is shown as stale, not as current.
+const STALE_MS = 3 * 24 * 3600 * 1000;
+
 function lastSuccessOf(runs: RunRecord[], agent: string): { run: RunRecord; a: AgentRun } | null {
   for (const run of runs) {
     const a = run.agents.find((x) => x.agent === agent && (x.status === "success" || x.status === "no-change"));
@@ -113,6 +124,7 @@ export default async function AgentsPage() {
   const astraSchedule = schedule.items.find((x) => x.workflow === "portfolio-agents.yml");
   const mendSchedule = schedule.items.find((x) => x.workflow === "mend.yml");
   const astraState = schedule.error ? null : scheduleState(astraSchedule);
+  const mendState = schedule.error ? null : scheduleState(mendSchedule);
   const scheduleNote = (label: string, s: ScheduleStatus | undefined) => {
     const st = scheduleState(s);
     if (st === "unknown") return `${label}: no scheduled run has happened yet.`;
@@ -200,7 +212,12 @@ export default async function AgentsPage() {
           <ul className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {maintenanceAgents.map((ag) => {
               const last = lastRunOf(runs, ag.name);
+              const failed = lastFailureOf(runs, ag.name);
               const ev = evidenceFor(ag.id, ag.name, runs, ledger, prismCost);
+              const ctl = agentControl[ag.id];
+              const lastAt = last ? Date.parse(last.a.finishedAt ?? last.run.startedAt) : NaN;
+              const stale = ag.runner === "astra" && Number.isFinite(lastAt) && Date.parse(fetchedAt) - lastAt > STALE_MS;
+              const sched = ag.runner === "mend" ? mendState : astraState;
               return (
                 <li key={ag.id} data-testid={`agent-${ag.id}`} className="flex flex-col rounded-2xl border border-white/10 bg-ink-900/60 p-5">
                   <div className="flex items-start justify-between gap-3">
@@ -210,6 +227,15 @@ export default async function AgentsPage() {
                     </div>
                     <span data-testid="agent-status">{ev.status}</span>
                   </div>
+                  {ctl && (
+                    <p className="mt-2 flex flex-wrap gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em]">
+                      <span data-testid="agent-mode" className="rounded border border-white/15 px-1.5 py-0.5 text-slate-200">{ctl.mode}</span>
+                      <span data-testid="agent-schedule" className={`rounded border px-1.5 py-0.5 ${sched === "on" ? "border-emerald-400/30 text-emerald-200" : sched === "off" ? "border-amber-400/30 text-amber-200" : "border-white/15 text-slate-400"}`}>
+                        {sched === "on" ? "Scheduled" : sched === "off" ? "Schedule off · manual only" : "Schedule not yet observed"}
+                      </span>
+                      {stale && <span data-testid="agent-stale" className="rounded border border-amber-400/30 px-1.5 py-0.5 text-amber-200">Stale data</span>}
+                    </p>
+                  )}
                   <p className="mt-3 text-sm leading-relaxed text-slate-300">{ag.does}</p>
                   <p className="mt-2 text-xs leading-relaxed text-slate-400">
                     <span className="font-semibold text-slate-400">Never: </span>
@@ -237,8 +263,18 @@ export default async function AgentsPage() {
                           <dd data-testid="failure" className="text-rose-200">{ev.failure}</dd>
                         </>
                       )}
+                      <dt className="text-slate-400">Last failure</dt>
+                      <dd data-testid="last-failure">{failed ? (failed.run.runUrl ? <a href={failed.run.runUrl} className="text-rose-200 hover:underline">{utc(failed.a.finishedAt ?? failed.run.startedAt)}</a> : utc(failed.a.finishedAt ?? failed.run.startedAt)) : "None recorded"}</dd>
                       <dt className="text-slate-400">Model / cost</dt>
                       <dd>{ag.llm === "No" ? ev.cost : `${ag.llm}; ${ev.cost}`}</dd>
+                      {ctl && (
+                        <>
+                          <dt className="text-slate-400">Autonomy</dt>
+                          <dd>{ctl.autonomy}</dd>
+                          <dt className="text-slate-400">Permissions</dt>
+                          <dd>{ctl.permissions}</dd>
+                        </>
+                      )}
                     </dl>
                   </div>
                 </li>
@@ -246,7 +282,7 @@ export default async function AgentsPage() {
             })}
           </ul>
 
-          <Panel title="Improvement pipeline · detect → ATLAS → MEND → verify → ECHO" className="mt-10">
+          <Panel title="Improvement pipeline · detection → prioritisation (ATLAS) → repair proposal (MEND) → independent verification → human review" className="mt-10">
             {ledger.length ? (
               <ol className="space-y-4">
                 {ledger.slice(0, 8).map((e) => (

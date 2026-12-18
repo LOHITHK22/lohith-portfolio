@@ -135,3 +135,22 @@ export const maintenanceAgents: MaintenanceAgent[] = [
     llm: "No",
   },
 ];
+
+/** How far each agent may act on its own. Read from its code and the workflow permissions; no agent can merge or deploy. */
+export type AgentMode = "Orchestration" | "Monitoring" | "Recommendation" | "Repair proposal · approval required" | "Record keeping";
+
+const ASTRA_JOB = "Runs in ASTRA's job: contents write (agent-data and agent/* branches only, enforced in code), issues write, pull requests write";
+export const agentControl: Record<string, { mode: AgentMode; autonomy: string; permissions: string }> = {
+  astra: { mode: "Orchestration", autonomy: "Starts and sequences the agents; cannot merge or deploy", permissions: ASTRA_JOB },
+  scout: { mode: "Monitoring", autonomy: "Collects and checks items; publishes nothing itself", permissions: ASTRA_JOB },
+  sync: { mode: "Monitoring", autonomy: "Reports repository evidence for review", permissions: ASTRA_JOB },
+  sentinel: { mode: "Monitoring", autonomy: "Files an issue for a failure that reproduces twice", permissions: ASTRA_JOB },
+  pulse: { mode: "Monitoring", autonomy: "Measures and compares; changes nothing", permissions: ASTRA_JOB },
+  forge: { mode: "Recommendation", autonomy: "Opens pull requests that wait for the owner to merge", permissions: ASTRA_JOB },
+  prism: { mode: "Recommendation", autonomy: "Writes implementation prompts as issues; work starts only after the owner approves", permissions: ASTRA_JOB },
+  scribe: { mode: "Record keeping", autonomy: "Writes the run record this page reads", permissions: ASTRA_JOB },
+  nova: { mode: "Monitoring", autonomy: "Measures motion and video quality; findings go to ATLAS and PRISM", permissions: ASTRA_JOB },
+  atlas: { mode: "Recommendation", autonomy: "Prioritises findings and decides propose, verify, defer, escalate, report or skip; changes nothing", permissions: "contents read, pull requests read (MEND detect job)" },
+  mend: { mode: "Repair proposal · approval required", autonomy: "Proposes a typed repair as a draft pull request only after an independent read-only verification; the owner reviews and merges", permissions: "Repair and verify jobs: read only. Propose job: contents write (agent/mend-* branches only), issues and pull requests write" },
+  echo: { mode: "Record keeping", autonomy: "Records each pipeline run, including stopped ones", permissions: "contents write (agent-data branch only)" },
+};
