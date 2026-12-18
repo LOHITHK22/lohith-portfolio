@@ -205,7 +205,7 @@ class Ctx:
         # Fade the footage's own background into the studio over its top and bottom edges (no visible seam);
         # the matte keeps him untouched.
         r = np.ones(self.H, np.float32)
-        ramp = 56
+        ramp = 160  # the footage block is slightly lighter than the studio: a short blend still shows a band
         k = np.clip(np.arange(self.H, dtype=np.float32) - y0, 0, ramp) / ramp
         k = np.minimum(k, np.clip(y1 - 1 - np.arange(self.H, dtype=np.float32), 0, ramp) / ramp)
         r[y0:y1] = (k * k * (3 - 2 * k))[y0:y1]
