@@ -31,7 +31,10 @@ const args = Object.fromEntries(
 );
 const config = loadConfig();
 const env = process.env;
-const dryRun = Boolean(args["dry-run"]) || env.AGENTS_DRY_RUN === "true";
+// AGENTS_SITE checks a candidate build (e.g. http://localhost:3200 in CI) instead of production. Results about a
+// candidate must never be published as the live site's record, so that always forces a dry run.
+if (env.AGENTS_SITE) config.site = env.AGENTS_SITE;
+const dryRun = Boolean(args["dry-run"]) || env.AGENTS_DRY_RUN === "true" || Boolean(env.AGENTS_SITE);
 const useGit = !args["no-git"] && env.GITHUB_ACTIONS === "true";
 const only = args.only ? String(args.only).toLowerCase().split(",") : null;
 const enabled = (name) => !only || only.includes(name);
@@ -228,6 +231,16 @@ async function main() {
         )
       : skipped("NOVA")
   );
+  // The intro inspection (nova-intro.mjs) runs as its own step in CI; its findings join NOVA's so ATLAS and PRISM use them.
+  if (env.NOVA_INTRO_FINDINGS && fs.existsSync(env.NOVA_INTRO_FINDINGS)) {
+    const nova = agents.find((a) => a.agent === "NOVA" && a.status !== "skipped");
+    const intro = JSON.parse(fs.readFileSync(env.NOVA_INTRO_FINDINGS, "utf8"));
+    if (nova) {
+      nova.detectorFindings = [...(nova.detectorFindings ?? []), ...intro];
+      nova.findings = [...nova.findings, ...intro.map((f) => ({ title: `intro @ ${f.where}: ${f.value}`, detail: f.detector }))];
+      nova.summary += ` Intro inspection: ${intro.length} finding(s).`;
+    }
+  }
 
   let pr = null;
   agents.push(

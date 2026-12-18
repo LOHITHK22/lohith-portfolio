@@ -67,7 +67,7 @@ export async function getActivity() {
   const { data, error } = await fetchData<{ runs: RunRecord[]; updatedAt?: string }>("activity.json");
   // Local test runs never appear on the public dashboard.
   const runs = (data?.runs ?? []).filter((r) => r.trigger !== "local");
-  return { runs, error, source: `${DATA_BASE}/activity.json` };
+  return { runs, error, source: `${DATA_BASE}/activity.json`, updatedAt: data?.updatedAt ?? null, fetchedAt: new Date().toISOString() };
 }
 
 export async function getResources() {
@@ -141,13 +141,20 @@ export async function getImprovements() {
 }
 
 export type ScheduleStatus = { workflow: string; scheduledRuns: number; skipped: number; lastScheduled: { at: string; conclusion: string | null; url: string } | null };
+const GITHUB_API = process.env.AGENT_GITHUB_API ?? "https://api.github.com";
+
+/** off: the latest scheduled run was skipped (switch disabled). unknown: no scheduled run has happened yet. */
+export function scheduleState(s: ScheduleStatus | undefined): "on" | "off" | "unknown" {
+  if (!s?.lastScheduled) return "unknown";
+  return s.lastScheduled.conclusion === "skipped" ? "off" : "on";
+}
 
 /** Whether scheduled maintenance actually runs, from GitHub's public API (no token; cached like the rest). */
 export async function getScheduleStatus(workflows = ["portfolio-agents.yml", "mend.yml"]): Promise<{ items: ScheduleStatus[]; error: string | null }> {
   try {
     const items = await Promise.all(
       workflows.map(async (w) => {
-        const res = await fetch(`https://api.github.com/repos/LOHITHK22/lohith-portfolio/actions/workflows/${w}/runs?event=schedule&per_page=30`, {
+        const res = await fetch(`${GITHUB_API}/repos/LOHITHK22/lohith-portfolio/actions/workflows/${w}/runs?event=schedule&per_page=30`, {
           headers: { accept: "application/vnd.github+json" },
           next: { revalidate: REVALIDATE_SECONDS },
         });

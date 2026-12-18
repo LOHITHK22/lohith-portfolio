@@ -232,6 +232,12 @@ export function buildRecommendations(ev, t) {
     "nova-typography": { title: "Make key text meet the size and contrast thresholds", priority: 60, files: [], change: "Raise the size or contrast of the listed text without changing the type family." },
     "nova-consistency": { title: "Unify heading typography across pages", priority: 35, files: ["app/design-system.css"], change: "Use the design system's heading family on every page." },
     "nova-layout": { title: "Remove horizontal overflow", priority: 70, files: [], change: "Find the element wider than the viewport and constrain it." },
+    "nova-intro-playback": { title: "Make the intro film load and play to the end", priority: 80, files: ["components/cinematic/CinematicIntro.tsx", "components/cinematic/introMedia.ts"], change: "Fix the source, size or duration NOVA reports; keep the poster and still fallbacks." },
+    "nova-intro-poster": { title: "Show the intro poster before the first video frame", priority: 55, files: ["components/cinematic/CinematicIntro.tsx"], change: "Make sure the poster image is loaded and painted before playback starts." },
+    "nova-intro-timing": { title: "Re-sync the name reveal with the film", priority: 50, files: ["components/cinematic/introMedia.ts"], change: "Align INTRO.beats with the measured video-clock times." },
+    "nova-intro-layering": { title: "Keep LOHITH behind the subject", priority: 75, files: ["scripts/assets/build-intro.py"], change: "Rebuild the film so the subject's matte covers the letters; never alter his features." },
+    "nova-intro-transition": { title: "Remove the blank hand-off between the film and the selector", priority: 65, files: ["components/cinematic/CinematicIntro.tsx"], change: "Overlap the film's exit with the selector's entrance." },
+    "nova-intro-reduced-motion": { title: "Skip the film entirely for reduced motion", priority: 70, files: ["lib/experiencePreference.ts"], change: "The pre-paint gate must hide the intro and never request the video." },
     "nova-animation": { title: "Shorten long animation frames during load", priority: 50, files: [], change: "Profile the first seconds and split or defer the work behind frames over 100 ms." },
   };
   const novaBy = {};

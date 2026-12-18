@@ -4,7 +4,7 @@ import { ExternalLink, GitPullRequest, CircleDot, Github } from "lucide-react";
 import { SubpageNav } from "@/components/SubpageNav";
 import { Footer } from "@/components/Footer";
 import { maintenanceAgents } from "@/data/maintenanceAgents";
-import { getActivity, getPrism, getImprovements, getScheduleStatus, REVALIDATE_SECONDS, type AgentRun, type AgentStatus, type LedgerEntry, type PrismState, type RunRecord } from "@/lib/agentData";
+import { getActivity, getPrism, getImprovements, getScheduleStatus, scheduleState, REVALIDATE_SECONDS, type AgentRun, type AgentStatus, type LedgerEntry, type PrismState, type RunRecord, type ScheduleStatus } from "@/lib/agentData";
 
 export const revalidate = REVALIDATE_SECONDS;
 
@@ -107,11 +107,18 @@ function evidenceFor(id: string, name: string, runs: RunRecord[], ledger: Ledger
 }
 
 export default async function AgentsPage() {
-  const [{ runs, error, source }, prism, improvements, schedule] = await Promise.all([getActivity(), getPrism(), getImprovements(), getScheduleStatus()]);
+  const [{ runs, error, source, updatedAt, fetchedAt }, prism, improvements, schedule] = await Promise.all([getActivity(), getPrism(), getImprovements(), getScheduleStatus()]);
   const ledger = improvements.entries;
   const prismCost = prism.index?.lastRun?.llm?.costUsd ?? null;
   const astraSchedule = schedule.items.find((x) => x.workflow === "portfolio-agents.yml");
-  const scheduleOff = astraSchedule ? astraSchedule.scheduledRuns > 0 && astraSchedule.skipped === astraSchedule.scheduledRuns : null;
+  const mendSchedule = schedule.items.find((x) => x.workflow === "mend.yml");
+  const astraState = schedule.error ? null : scheduleState(astraSchedule);
+  const scheduleNote = (label: string, s: ScheduleStatus | undefined) => {
+    const st = scheduleState(s);
+    if (st === "unknown") return `${label}: no scheduled run has happened yet.`;
+    if (st === "off") return `${label}: off. The latest scheduled run (${utc(s!.lastScheduled!.at)}) was skipped because the schedule switch is disabled${s!.skipped > 1 ? `; ${s!.skipped} of the last ${s!.scheduledRuns} scheduled runs were skipped` : ""}.`;
+    return `${label}: on. The latest scheduled run (${utc(s!.lastScheduled!.at)}) ${s!.lastScheduled!.conclusion ? `ended ${s!.lastScheduled!.conclusion}` : "is in progress"}.`;
+  };
   const prismItems = prism.index?.items ?? [];
   const latest = runs[0];
   const sentinel = lastRunOf(runs, "SENTINEL");
@@ -134,24 +141,24 @@ export default async function AgentsPage() {
             Agent Activity <span className="text-teal">Center</span>
           </h1>
           <p className="mt-5 max-w-3xl text-base leading-relaxed text-slate-300">
-            {maintenanceAgents.length} maintenance agents run on GitHub Actions: they research, check my repositories, test this site in a real
+            {maintenanceAgents.length} maintenance agents {astraState === "on" ? "run daily" : "run when started"} on GitHub Actions: they research, check my repositories, test this site in a real
             browser, measure performance and visual quality, plan and verify repairs, and record what happened. Everything below is read from their
             actual run records; nothing is shown that a run did not produce. Changes wait for my review as pull requests; no agent can push to the
             production branch, merge or deploy.
           </p>
           <p className="mt-3 max-w-3xl text-sm text-slate-400">
-            Seven are deterministic Node.js scripts. PRISM can also ask Claude to refine its prompts, under a hard monthly
-            spending cap. All of them are separate from the{" "}
+            All of them are deterministic Node.js scripts. PRISM can also ask Claude to refine its prompts, under a hard monthly
+            spending cap, only when an API key is configured. All of them are separate from the{" "}
             <Link href="/#ai-team" className="text-teal hover:underline">narrated presentation characters</Link> on the homepage.
             Source: <a href={`${REPO}/tree/main/scripts/agents`} className="text-teal hover:underline" target="_blank" rel="noopener noreferrer">scripts/agents</a>.
           </p>
 
-          {scheduleOff !== null && (
-            <p role="status" className={`mt-6 rounded-xl border px-4 py-3 text-sm ${scheduleOff ? "border-amber-400/30 bg-amber-400/10 text-amber-200" : "border-emerald-400/30 bg-emerald-400/10 text-emerald-200"}`}>
-              {scheduleOff
-                ? `Scheduled maintenance is currently off: the last ${astraSchedule!.scheduledRuns} scheduled runs were skipped because the schedule switch is not enabled. Runs below were started by hand.`
-                : `Scheduled maintenance is on: the latest scheduled run ${astraSchedule?.lastScheduled ? `(${utc(astraSchedule.lastScheduled.at)}) ended ${astraSchedule.lastScheduled.conclusion ?? "in progress"}` : "has not happened yet"}.`}
-            </p>
+          {!schedule.error && (
+            <div role="status" data-testid="schedule-status" data-state={astraState ?? "unknown"} className={`mt-6 rounded-xl border px-4 py-3 text-sm ${astraState === "on" ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-200" : "border-amber-400/30 bg-amber-400/10 text-amber-200"}`}>
+              <p>{scheduleNote("Scheduled monitoring", astraSchedule)}</p>
+              <p className="mt-1">{scheduleNote("Scheduled repairs (MEND)", mendSchedule)}</p>
+              {astraState !== "on" && <p className="mt-1">Runs listed below were started by hand or by a code change, not by a schedule.</p>}
+            </div>
           )}
           {schedule.error && (
             <p role="status" className="mt-6 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-slate-300">
@@ -174,6 +181,10 @@ export default async function AgentsPage() {
             ))}
           </div>
 
+          <p data-testid="data-freshness" className="mt-3 font-mono text-[11px] text-slate-500">
+            Data read {utc(fetchedAt)}{updatedAt ? ` · run log last written ${utc(updatedAt)}` : ""} · refreshed at most every {REVALIDATE_SECONDS / 60} minutes
+          </p>
+
           {error && (
             <p role="status" className="mt-4 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-200">
               The activity log could not be loaded right now ({error}). Nothing is shown rather than stale or invented data.
@@ -191,13 +202,13 @@ export default async function AgentsPage() {
               const last = lastRunOf(runs, ag.name);
               const ev = evidenceFor(ag.id, ag.name, runs, ledger, prismCost);
               return (
-                <li key={ag.id} className="flex flex-col rounded-2xl border border-white/10 bg-ink-900/60 p-5">
+                <li key={ag.id} data-testid={`agent-${ag.id}`} className="flex flex-col rounded-2xl border border-white/10 bg-ink-900/60 p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="font-hero text-xl font-black tracking-tight text-white">{ag.name}</p>
                       <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-teal">{ag.role}</p>
                     </div>
-                    {ev.status}
+                    <span data-testid="agent-status">{ev.status}</span>
                   </div>
                   <p className="mt-3 text-sm leading-relaxed text-slate-300">{ag.does}</p>
                   <p className="mt-2 text-xs leading-relaxed text-slate-500">
@@ -207,13 +218,13 @@ export default async function AgentsPage() {
                   <div className="mt-4 border-t border-white/[0.07] pt-3 text-xs text-slate-400">
                     {last ? (
                       <>
-                        <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">Last executed {utc(last.a.finishedAt ?? last.run.startedAt)}</p>
+                        <p data-testid="last-executed" className="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">Last executed {utc(last.a.finishedAt ?? last.run.startedAt)}</p>
                         <p className="mt-1.5 leading-relaxed text-slate-300">{last.a.summary}</p>
                       </>
                     ) : null}
                     <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
                       <dt className="text-slate-500">Last success</dt>
-                      <dd>{ev.lastOk ? (ev.lastOk.url ? <a href={ev.lastOk.url} className="text-teal hover:underline">{utc(ev.lastOk.at)}</a> : utc(ev.lastOk.at)) : "None recorded"}</dd>
+                      <dd data-testid="last-success">{ev.lastOk ? (ev.lastOk.url ? <a href={ev.lastOk.url} className="text-teal hover:underline">{utc(ev.lastOk.at)}</a> : utc(ev.lastOk.at)) : "None recorded"}</dd>
                       <dt className="text-slate-500">Tasks</dt>
                       <dd>{ev.tasks}</dd>
                       <dt className="text-slate-500">Changes</dt>
@@ -223,7 +234,7 @@ export default async function AgentsPage() {
                       {ev.failure && (
                         <>
                           <dt className="text-rose-300">Failure</dt>
-                          <dd className="text-rose-200">{ev.failure}</dd>
+                          <dd data-testid="failure" className="text-rose-200">{ev.failure}</dd>
                         </>
                       )}
                       <dt className="text-slate-500">Model / cost</dt>
@@ -239,7 +250,7 @@ export default async function AgentsPage() {
             {ledger.length ? (
               <ol className="space-y-4">
                 {ledger.slice(0, 8).map((e) => (
-                  <li key={e.id} className="rounded-xl border border-white/[0.07] p-4 text-sm text-slate-300">
+                  <li key={e.id} data-testid="ledger-entry" data-outcome={e.outcome} className="rounded-xl border border-white/[0.07] p-4 text-sm text-slate-300">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className={`inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.12em] ${OUTCOME[e.outcome].cls}`}>{OUTCOME[e.outcome].label}</span>
                       <span className="font-mono text-[11px] text-slate-500">{utc(e.at)} · {e.trigger}</span>

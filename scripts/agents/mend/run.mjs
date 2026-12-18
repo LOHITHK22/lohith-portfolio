@@ -15,6 +15,9 @@
 //   record   12   ECHO: append the run to improvements/history.json on the agent-data branch
 //
 // Usage: node scripts/agents/mend/run.mjs <stage> [--key value ...]
+// Controlled testing (.github/workflows/mend-fixtures.yml): --base <url> scans a local build while still expecting
+// --site as the published origin; --prs <file> and --history <file> replace the open-PR list and the ECHO ledger;
+// --offline true opens no issue, pushes nothing and publishes nothing.
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync, spawn } from "node:child_process";
@@ -32,6 +35,8 @@ const read = (f) => JSON.parse(fs.readFileSync(path.join(OUT, f), "utf8"));
 const readOpt = (f) => (has(f) ? read(f) : null);
 const write = (f, v) => fs.writeFileSync(path.join(OUT, f), typeof v === "string" ? v : JSON.stringify(v, null, 2));
 const SITE = args.site ?? "https://lohithkovuri.store";
+const BASE = args.base ?? SITE;
+const OFFLINE = args.offline === "true";
 const PAGES = (args.pages ?? "/,/recruiter,/event,/projects/pipelinemedic-ai").split(",");
 const REPO = args.repo ?? process.env.GITHUB_REPOSITORY;
 const DATA_BRANCH = "agent-data";
@@ -44,7 +49,11 @@ async function scan(base, expectedOrigin) {
   const findings = [];
   for (const p of PAGES) {
     const res = await fetch(base + p, { signal: AbortSignal.timeout(15_000), headers: UA });
-    if (!res.ok) throw new Error(`${base}${p} answered ${res.status}`);
+    if (!res.ok) {
+      // A page that does not load is a confirmed failure with no typed repair: ATLAS escalates it to a human.
+      findings.push({ detector: "sentinel-failure", page: p, where: "status", value: `HTTP ${res.status}` });
+      continue;
+    }
     const html = await res.text();
     findings.push(...absoluteUrlFindings(html, expectedOrigin, p), ...linkRelFindings(html, p), ...headingFindings(html, p));
   }
@@ -55,6 +64,7 @@ async function scan(base, expectedOrigin) {
 }
 
 async function loadHistory() {
+  if (args.history) return JSON.parse(fs.readFileSync(args.history, "utf8"));
   try {
     const res = await fetch(`https://raw.githubusercontent.com/${REPO}/${DATA_BRANCH}/${HISTORY_FILE}`, { signal: AbortSignal.timeout(15_000) });
     return res.ok ? await res.json() : { entries: [] };
@@ -64,6 +74,7 @@ async function loadHistory() {
 }
 
 function openPrs() {
+  if (args.prs) return JSON.parse(fs.readFileSync(args.prs, "utf8"));
   try {
     return JSON.parse(sh("gh", ["pr", "list", "-R", REPO, "--state", "open", "--limit", "50", "--json", "number,headRefName,files,title"])).map((p) => ({
       number: p.number, headRefName: p.headRefName, title: p.title, files: (p.files ?? []).map((f) => f.path),
@@ -78,7 +89,7 @@ const out = (k, v) => process.env.GITHUB_OUTPUT && fs.appendFileSync(process.env
 
 const stages = {
   async detect() {
-    const findings = await scan(SITE, SITE);
+    const findings = await scan(BASE, SITE);
     const at = new Date().toISOString();
     write("detect.json", { site: SITE, pages: PAGES, at, findings });
     const prs = openPrs();
@@ -100,7 +111,7 @@ const stages = {
   async task() {
     const { site, at } = read("detect.json");
     const p = read("plan.json");
-    sh("gh", ["label", "create", "mend", "-R", REPO, "--color", "0e8a16", "--description", "Autonomous improvement pipeline (MEND)", "--force"]);
+    if (!OFFLINE) sh("gh", ["label", "create", "mend", "-R", REPO, "--color", "0e8a16", "--description", "Autonomous improvement pipeline (MEND)", "--force"]);
     const issueFor = (t) => {
       const title = t.detector === "absolute-url-host"
         ? `[mend] Published URLs point at ${[...new Set(t.findings.map((f) => new URL(f.value).origin))].join(", ")} instead of ${site}`
@@ -115,6 +126,7 @@ const stages = {
         `Decision: **${t.decision.action}**: ${t.decision.reason}.`,
         process.env.RUN_URL ? `\nRun: ${process.env.RUN_URL}` : "",
       ].join("\n");
+      if (OFFLINE) return { number: null, url: null, offline: true, wouldOpen: title, body };
       const open = JSON.parse(sh("gh", ["issue", "list", "-R", REPO, "--label", "mend", "--state", "open", "--search", `"${title}" in:title`, "--json", "number,url,title"]));
       const existing = open.find((i) => i.title === title);
       if (existing) {
@@ -251,12 +263,18 @@ const stages = {
     write("evidence.md", evidence);
 
     if (!verdict.propose) {
-      if (task.number) sh("gh", ["issue", "comment", String(task.number), "-R", REPO, "--body", `MEND did not propose a change.\n\n${evidence}`]);
+      if (task.number && !OFFLINE) sh("gh", ["issue", "comment", String(task.number), "-R", REPO, "--body", `MEND did not propose a change.\n\n${evidence}`]);
       console.log("not proposed:", verdict.reasons.join("; "));
       return;
     }
     const branch = `agent/mend-${repairOut.repair}-${detect.at.slice(0, 10)}`;
     if (!branch.startsWith("agent/")) throw new Error(`refusing to push to ${branch}`); // never main
+    if (OFFLINE) {
+      write("pr.md", [`Prepared by MEND (offline run: nothing pushed). ${repair.summary}`, "", evidence].join("\n"));
+      write("proposal.json", { branch: null, pr: null, offline: true, wouldPush: branch });
+      console.log(`offline: would push ${branch} and open a draft PR`);
+      return;
+    }
     sh("git", ["switch", "-c", branch], { cwd: target });
     sh("git", ["apply", "--index", path.resolve(OUT, "repair.patch")], { cwd: target });
     sh("git", ["-c", "user.name=portfolio-agents[bot]", "-c", "user.email=portfolio-agents@users.noreply.github.com", "commit", "-q", "-m", `fix: ${repair.summary}\n\nMEND repair ${repair.id} for #${task.number}. Verified in a separate job before this push.`], { cwd: target });
@@ -286,7 +304,7 @@ const stages = {
       runId: process.env.GITHUB_RUN_ID ? `gh-${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT ?? 1}` : `local-${Date.now()}`,
       runUrl: process.env.RUN_URL ?? null,
       at: detect?.at ?? new Date().toISOString(),
-      trigger: process.env.GITHUB_EVENT_NAME ?? "local",
+      trigger: args.trigger ?? process.env.GITHUB_EVENT_NAME ?? "local",
       plan: readOpt("plan.json"),
       task: readOpt("task.json"),
       repair: readOpt("repair.json"),
@@ -296,7 +314,7 @@ const stages = {
       errors: detect ? [] : ["detect did not complete"],
     });
     write("ledger-entry.json", entry);
-    if (args.publish !== "true") return console.log(JSON.stringify(entry, null, 2));
+    if (args.publish !== "true" || OFFLINE) return console.log(JSON.stringify(entry, null, 2)); // offline runs never publish
     const file = path.join(dataDir, HISTORY_FILE);
     const history = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : { entries: [] };
     fs.mkdirSync(path.dirname(file), { recursive: true });

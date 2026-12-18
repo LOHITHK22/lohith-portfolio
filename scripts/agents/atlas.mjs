@@ -22,6 +22,12 @@ export const CATALOG = {
   "nova-consistency": { owner: "NOVA", category: "visual", severity: "low", repair: null, title: "Inconsistent heading typography" },
   "nova-layout": { owner: "NOVA", category: "visual", severity: "high", repair: null, title: "Horizontal overflow" },
   "nova-animation": { owner: "NOVA", category: "visual", severity: "low", repair: null, title: "Long animation frames" },
+  "nova-intro-playback": { owner: "NOVA", category: "visual", severity: "critical", repair: null, title: "Intro film does not play correctly" },
+  "nova-intro-poster": { owner: "NOVA", category: "visual", severity: "medium", repair: null, title: "Intro poster missing before the first frame" },
+  "nova-intro-timing": { owner: "NOVA", category: "visual", severity: "medium", repair: null, title: "Name reveal out of sync with the film" },
+  "nova-intro-layering": { owner: "NOVA", category: "visual", severity: "high", repair: null, title: "LOHITH not behind the subject" },
+  "nova-intro-transition": { owner: "NOVA", category: "visual", severity: "high", repair: null, title: "Blank or slow hand-off to the selector" },
+  "nova-intro-reduced-motion": { owner: "NOVA", category: "accessibility", severity: "high", repair: null, title: "Reduced motion still loads or shows the film" },
   "dead-resource-link": { owner: "FORGE", category: "content", severity: "low", repair: null, title: "Resource link confirmed dead" },
 };
 

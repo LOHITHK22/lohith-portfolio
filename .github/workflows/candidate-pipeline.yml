@@ -1,0 +1,71 @@
+# The agents against a candidate build instead of production: NOVA inspects the real intro film, then SENTINEL,
+# PULSE, NOVA, PRISM and ATLAS run as one dry run (AGENTS_SITE forces it), then MEND detects and ECHO records,
+# offline. Nothing is published, no issue or PR is opened; the candidate branch is only read.
+name: Candidate pipeline
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_ref:
+        description: "Branch to build and inspect"
+        type: string
+        default: feat/cinematic-portfolio-v2
+  push:
+    branches: [feat/autonomous-engineering]
+    paths: ["scripts/agents/nova-intro.mjs", "scripts/agents/nova.mjs", "scripts/agents/astra.mjs", ".github/workflows/candidate-pipeline.yml"]
+
+permissions:
+  contents: read
+  pull-requests: read # MEND/ATLAS read the open PR list
+
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SITE: http://localhost:3200
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: agent, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.candidate_ref || 'feat/cinematic-portfolio-v2' }}", path: site, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm, cache-dependency-path: "agent/package-lock.json\nsite/package-lock.json" }
+      - run: npm ci --no-audit --no-fund
+        working-directory: agent
+      - run: npm ci --no-audit --no-fund
+        working-directory: site
+      - name: Build and serve the candidate
+        working-directory: site
+        run: |
+          git log -1 --format='candidate %H %s' | tee ../candidate.txt
+          npx next build > ../build.log 2>&1 || (tail -40 ../build.log; exit 1)
+          npx next start -p 3200 > ../server.log 2>&1 &
+          npx --yes wait-on@8 -t 60000 http://localhost:3200/
+      - name: NOVA · intro inspection (real film, desktop 1920/1440 and phone)
+        run: node agent/scripts/agents/nova-intro.mjs --site "$SITE" --out out/nova-intro
+      - name: ASTRA dry run against the candidate (SENTINEL, PULSE, NOVA, PRISM, ATLAS)
+        working-directory: agent
+        env:
+          AGENTS_SITE: ${{ env.SITE }}
+          NOVA_INTRO_FINDINGS: ${{ github.workspace }}/out/nova-intro/findings.json
+        run: node scripts/agents/astra.mjs --only=sentinel,pulse,nova,prism --force --no-git && mkdir -p ../out/astra && cp -r .agent-data/. ../out/astra/
+      - name: MEND detect + ECHO record against the candidate (offline)
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          node agent/scripts/agents/mend/run.mjs detect --out out/mend --base "$SITE" --offline true --repo "${{ github.repository }}"
+          node agent/scripts/agents/mend/run.mjs record --out out/mend --trigger candidate
+      - name: Summary
+        if: always()
+        run: |
+          cp candidate.txt out/ 2>/dev/null || true
+          node -e '
+            const fs=require("fs"); const r=(f)=>{try{return JSON.parse(fs.readFileSync(f,"utf8"))}catch{return null}};
+            const m=r("out/nova-intro/measurements.json")??[], f=r("out/nova-intro/findings.json")??[], a=r("out/astra/activity.json"), e=r("out/mend/ledger-entry.json");
+            const L=["## Candidate pipeline", fs.existsSync("out/candidate.txt")?fs.readFileSync("out/candidate.txt","utf8"):"", "### NOVA intro inspection", "```json", JSON.stringify(m.map(x=>({viewport:x.viewport,...x.m,frames:undefined,reduced:x.reduced})),null,1), "```", `Findings: ${f.length}`, ...f.map(x=>`- ${x.detector} @ ${x.where}: ${x.value}`)];
+            if(a) L.push("### ASTRA dry run", ...a.runs[0].agents.map(x=>`- **${x.agent}** ${x.status}: ${x.summary}`));
+            if(e) L.push("### MEND + ECHO", `outcome ${e.outcome}`, ...e.discovered.map(t=>`- ${t.tier} ${t.id} (${t.findings}) -> ${t.owner}: ${t.action}`));
+            fs.writeFileSync("out/summary.md", L.join("\n")); console.log(L.join("\n"));' | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: candidate-pipeline, path: out/, include-hidden-files: true, retention-days: 14 }

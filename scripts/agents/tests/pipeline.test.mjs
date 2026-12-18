@@ -100,3 +100,44 @@ test("PULSE: video startup, stalls and byte regressions", () => {
   const r = compareMeasurements([{ page: "/", videoFirstFrame: 2000, jsKB: 400, mediaKB: 500, stalls: 5, a11y: [] }], [{ page: "/", videoFirstFrame: 1000, jsKB: 300, mediaKB: 500, stalls: 1, a11y: [] }], { regressionPercent: 25, regressionMinMs: 300 });
   assert.deepEqual(r.map((x) => x.metric).sort(), ["jsKB", "stalls", "videoFirstFrame"]);
 });
+
+import { evaluateIntro, INTRO_EXPECT } from "../nova-intro.mjs";
+
+test("NOVA intro: a healthy film passes; each defect is reported and routed by ATLAS", () => {
+  const good = {
+    media: { src: "/video/intro-desktop.webm", duration: 10.07, width: 1600, height: 900 }, mode: "video", errors: [], firstFrameMs: 900, posterAtPlay: true,
+    beats: { kovuri: 3.02, roles: 3.41 }, presentedFrames: 300, quality: { dropped: 0, total: 302 }, stalls: 0, worstFrameGapMs: 40,
+    longFrames: { over50: 1, over100: 0, worstMs: 60 }, transition: { endedToSelectorMs: 300, maxBlankGapMs: 0 }, occlusion: { subjectInFront: true, sides: 0.6, centre: 0.05 },
+  };
+  const reduced = { mediaRequests: 0, introShown: false, selectorVisible: true };
+  assert.deepEqual(evaluateIntro([{ viewport: "desktop-1920", m: good, reduced }]), []);
+  const bad = { ...good, media: { ...good.media, width: 1280, height: 720 }, posterAtPlay: false, beats: { kovuri: 4.1, roles: 3.4 }, stalls: 9,
+    occlusion: { subjectInFront: false }, transition: { endedToSelectorMs: 300, maxBlankGapMs: 400 } };
+  const f = evaluateIntro([{ viewport: "desktop-1920", m: bad, reduced: { mediaRequests: 2, introShown: false, selectorVisible: true } }]);
+  for (const d of ["nova-intro-playback", "nova-intro-poster", "nova-intro-timing", "nova-animation", "nova-intro-layering", "nova-intro-transition", "nova-intro-reduced-motion"]) assert.ok(f.some((x) => x.detector === d), d);
+  const notPlayed = evaluateIntro([{ viewport: "mobile-390", m: { ...good, media: null, mode: "still" }, reduced }]);
+  assert.equal(notPlayed[0].detector, "nova-intro-playback");
+  const tasks = buildTasks(f);
+  assert.equal(tasks.find((t) => t.id === "nova-intro-layering").tier, "P1");
+  assert.equal(decide(tasks.find((t) => t.id === "nova-intro-layering")).action, "escalate"); // no typed repair: a human decides
+  assert.equal(INTRO_EXPECT.beats.kovuri, 3.0);
+});
+
+import { SCENARIOS } from "../mend/fixtures.mjs";
+
+test("MEND fixtures: ATLAS reaches each scenario's expected decision from its open PRs and history", () => {
+  // The defects each served fixture build has (main's real ones plus the injected ones).
+  const onMain = [F("absolute-url-host", "/", "og:url"), F("crawl-basics", "/robots.txt", "status"), F("heading-structure", "/recruiter", "h1")];
+  const extra = { noopener: [F("external-link-noopener", "/", "a")], regression: [F("external-link-noopener", "/", "a")], escalation: [F("sentinel-failure", "/fixture-missing-page", "status")] };
+  for (const [name, sc] of Object.entries(SCENARIOS)) {
+    const p = plan([...onMain, ...(extra[name] ?? [])], {
+      openPrs: sc.prs,
+      attempts: (id, repair) => rejectedAttempts(sc.history, id, repair),
+      maxAttempts: 2,
+      touchesOf: (id) => REPAIRS.find((r) => r.id === id)?.touches ?? null,
+    });
+    assert.equal(p.selected, sc.expect.selected, `${name}: selected`);
+    if (sc.expect.action) assert.equal(p.tasks.find((t) => t.id === p.selected).decision.action, sc.expect.action, `${name}: action`);
+    for (const [id, act] of Object.entries(sc.expect.decisions ?? {})) assert.equal(p.tasks.find((t) => t.id === id).decision.action, act, `${name}: ${id}`);
+  }
+});
