@@ -125,6 +125,7 @@ export default async function AgentsPage() {
   const mendSchedule = schedule.items.find((x) => x.workflow === "mend.yml");
   const astraState = schedule.error ? null : scheduleState(astraSchedule);
   const mendState = schedule.error ? null : scheduleState(mendSchedule);
+  const lastScheduled = runs.find((r) => r.trigger === "schedule");
   const scheduleNote = (label: string, s: ScheduleStatus | undefined) => {
     const st = scheduleState(s);
     if (st === "unknown") return `${label}: no scheduled run has happened yet.`;
@@ -217,7 +218,10 @@ export default async function AgentsPage() {
               const ctl = agentControl[ag.id];
               const lastAt = last ? Date.parse(last.a.finishedAt ?? last.run.startedAt) : NaN;
               const stale = ag.runner === "astra" && Number.isFinite(lastAt) && Date.parse(fetchedAt) - lastAt > STALE_MS;
-              const sched = ag.runner === "mend" ? mendState : astraState;
+              // "Scheduled" only when the agent is part of the latest scheduled run: an agent that exists only on
+              // a branch (NOVA today) is not run by main's schedule even while that schedule is on.
+              const inSchedule = ag.runner === "mend" || !lastScheduled || lastScheduled.agents.some((x) => x.agent === ag.name);
+              const sched = ag.runner === "mend" ? mendState : astraState === "on" && !inSchedule ? "absent" : astraState;
               return (
                 <li key={ag.id} data-testid={`agent-${ag.id}`} className="flex flex-col rounded-2xl border border-white/10 bg-ink-900/60 p-5">
                   <div className="flex items-start justify-between gap-3">
@@ -231,7 +235,7 @@ export default async function AgentsPage() {
                     <p className="mt-2 flex flex-wrap gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em]">
                       <span data-testid="agent-mode" className="rounded border border-white/15 px-1.5 py-0.5 text-slate-200">{ctl.mode}</span>
                       <span data-testid="agent-schedule" className={`rounded border px-1.5 py-0.5 ${sched === "on" ? "border-emerald-400/30 text-emerald-200" : sched === "off" ? "border-amber-400/30 text-amber-200" : "border-white/15 text-slate-400"}`}>
-                        {sched === "on" ? "Scheduled" : sched === "off" ? "Schedule off · manual only" : "Schedule not yet observed"}
+                        {sched === "on" ? "Scheduled" : sched === "off" ? "Schedule off · manual only" : sched === "absent" ? "Not in scheduled runs" : "No scheduled run yet"}
                       </span>
                       {stale && <span data-testid="agent-stale" className="rounded border border-amber-400/30 px-1.5 py-0.5 text-amber-200">Stale data</span>}
                     </p>
