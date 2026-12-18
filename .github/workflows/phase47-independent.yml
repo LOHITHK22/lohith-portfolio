@@ -1,0 +1,45 @@
+# Independent visual review for Phase 4.7: NOVA (intro) and PRISM (before/after against the live site and the
+# Design A reference) from the agents branch, read-only. Their configuration and the PRISM reference are read,
+# never changed. NOVA's intro expectations describe the approved 10.07 s film, so duration and size findings
+# against the Phase 4.7 film are expected; the other detectors are what to read.
+name: Phase 4.7 independent review
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/cinematic-portfolio-v2]
+    paths: [.github/workflows/phase47-independent.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - uses: actions/checkout@v4
+        with: { ref: feat/autonomous-engineering, path: agent, persist-credentials: false }
+      - name: NOVA (intro) and PRISM compare (live site before, this build after)
+        run: |
+          npx playwright install ffmpeg   # NOVA records each viewport
+          npx next start -p 3100 > server.log 2>&1 &
+          npx --yes wait-on@8 -t 60000 http://localhost:3100/recruiter
+          node agent/scripts/agents/nova-intro.mjs --site http://localhost:3100 --out "$PWD/out/nova" || echo "::warning::NOVA exited non-zero"
+          node agent/scripts/agents/prism-compare.mjs --head=http://localhost:3100 --out="$PWD/out/prism" || echo "::warning::PRISM compare exited non-zero"
+          [ -f out/prism/report.md ] && cat out/prism/report.md >> "$GITHUB_STEP_SUMMARY" || true
+          [ -f out/nova/findings.json ] && { echo '### NOVA findings'; echo '```json'; cat out/nova/findings.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: review-nova-prism
+          path: |
+            out/
+            server.log
+          retention-days: 90
