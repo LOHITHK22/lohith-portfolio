@@ -449,11 +449,12 @@ test.describe("Agent HQ", () => {
     // floor: compare the lowest count of the last four visits with the lowest of visits 2 to 4 (the first
     // warms the caches). Ten visits instead of six, so slow growth has more room to show.
     const floor = (k: "nodes" | "listeners" | "live", from: number, to: number) => Math.min(...counts.slice(from, to).map((c) => c[k]));
-    expect(floor("listeners", 6, 10) - floor("listeners", 1, 4)).toBeLessThanOrEqual(2);
-    expect(floor("nodes", 6, 10) - floor("nodes", 1, 4)).toBeLessThanOrEqual(40);
-    expect(floor("live", 6, 10) - floor("live", 1, 4)).toBeLessThanOrEqual(40);
+    const seen = `per visit: ${JSON.stringify(counts)}`;
+    expect(floor("listeners", 6, 10) - floor("listeners", 1, 4), seen).toBeLessThanOrEqual(2);
+    expect(floor("nodes", 6, 10) - floor("nodes", 1, 4), seen).toBeLessThanOrEqual(40);
+    expect(floor("live", 6, 10) - floor("live", 1, 4), seen).toBeLessThanOrEqual(40);
     // And no visit is far above the floor: a transient state is bounded, it never accumulates.
-    for (const c of counts.slice(1)) expect(c.nodes - floor("nodes", 1, 10)).toBeLessThanOrEqual(1000);
+    for (const c of counts.slice(1)) expect(c.nodes - floor("nodes", 1, 10), seen).toBeLessThanOrEqual(1000);
   });
 });
 
