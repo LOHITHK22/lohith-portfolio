@@ -113,13 +113,13 @@ export default function Home() {
             </div>
           </section>
         </main>
-        <footer className="shell-wide flex flex-wrap items-center justify-between gap-3 border-t border-cine-line py-6 text-xs text-cine-fg3">
+        <footer className="shell-wide flex flex-wrap items-center justify-between gap-3 border-t border-cine-line py-3 text-xs text-cine-fg3">
           <p>© {new Date().getFullYear()} {profile.name}</p>
-          <nav aria-label="More" className="flex flex-wrap gap-4">
-            <Link href="/agents" className="hover:text-cine-fg">Agent activity</Link>
-            <Link href="/agent-hq" className="hover:text-cine-fg">Agent HQ</Link>
-            <Link href="/resources" className="hover:text-cine-fg">AI resources</Link>
-            <Link href="/event" className="hover:text-cine-fg">Event mode</Link>
+          <nav aria-label="More" className="flex flex-wrap gap-x-4">
+            <Link href="/agents" className="cine-focus inline-flex min-h-[44px] items-center hover:text-cine-fg">Agent activity</Link>
+            <Link href="/agent-hq" className="cine-focus inline-flex min-h-[44px] items-center hover:text-cine-fg">Agent HQ</Link>
+            <Link href="/resources" className="cine-focus inline-flex min-h-[44px] items-center hover:text-cine-fg">AI resources</Link>
+            <Link href="/event" className="cine-focus inline-flex min-h-[44px] items-center hover:text-cine-fg">Event mode</Link>
           </nav>
         </footer>
       </div>

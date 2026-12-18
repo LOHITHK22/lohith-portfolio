@@ -267,6 +267,14 @@ test.describe("experience selection", () => {
     expect(clipped).toBe(0);
   });
 
+  test("home links are at least 44 px tall on phones @mobile", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/?intro=skip");
+    const heights = await page.locator("header a, footer a").evaluateAll((els) => els.map((e) => [e.textContent?.trim(), Math.round(e.getBoundingClientRect().height)]));
+    expect(heights.length).toBeGreaterThanOrEqual(6);
+    for (const [label, h] of heights) expect(h, `${label}`).toBeGreaterThanOrEqual(44);
+  });
+
   test("absolute URLs (og:url, canonical, sitemap, robots) never point at localhost in a production build", async ({ page, request }) => {
     await page.goto("/recruiter");
     for (const sel of ['meta[property="og:url"]', 'link[rel="canonical"]']) {
