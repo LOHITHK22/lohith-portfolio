@@ -19,7 +19,7 @@ const STATUS: Record<AgentStatus, { label: string; cls: string }> = {
   "no-change": { label: "No change", cls: "border-slate-400/30 bg-slate-400/10 text-slate-300" },
   partial: { label: "Partial", cls: "border-amber-400/40 bg-amber-400/10 text-amber-300" },
   failure: { label: "Failure", cls: "border-rose-400/40 bg-rose-400/10 text-rose-300" },
-  skipped: { label: "Skipped", cls: "border-white/10 bg-white/[0.03] text-slate-500" },
+  skipped: { label: "Skipped", cls: "border-white/10 bg-white/[0.03] text-slate-400" },
 };
 
 function Badge({ status }: { status: AgentStatus }) {
@@ -32,8 +32,8 @@ const PRISM_STATE: Record<PrismState, { label: string; cls: string }> = {
   approved: { label: "Approved · implementing", cls: "border-amber-400/40 bg-amber-400/10 text-amber-300" },
   "pr-open": { label: "PR open · in review", cls: "border-teal/40 bg-teal/10 text-teal" },
   merged: { label: "Merged", cls: "border-emerald-400/40 bg-emerald-400/10 text-emerald-300" },
-  "pr-closed": { label: "PR closed", cls: "border-white/10 bg-white/[0.03] text-slate-500" },
-  closed: { label: "Declined", cls: "border-white/10 bg-white/[0.03] text-slate-500" },
+  "pr-closed": { label: "PR closed", cls: "border-white/10 bg-white/[0.03] text-slate-400" },
+  closed: { label: "Declined", cls: "border-white/10 bg-white/[0.03] text-slate-400" },
 };
 
 const utc = (iso?: string | null) => (iso ? `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC` : "n/a");
@@ -83,7 +83,7 @@ function evidenceFor(id: string, name: string, runs: RunRecord[], ledger: Ledger
     const proposed = ledger.filter((e) => e.outcome === "proposed");
     const v = latest?.verification;
     return {
-      status: latest ? <span className={`inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.12em] ${OUTCOME[latest.outcome].cls}`}>{OUTCOME[latest.outcome].label}</span> : <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate-500">No pipeline run recorded</span>,
+      status: latest ? <span className={`inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.12em] ${OUTCOME[latest.outcome].cls}`}>{OUTCOME[latest.outcome].label}</span> : <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">No pipeline run recorded</span>,
       lastOk: ok ? { at: ok.at, url: ok.runUrl } : null,
       tasks: latest ? (id === "echo" ? `${ledger.length} run(s) recorded` : `${latest.discovered.length} task(s) in the latest run`) : "n/a",
       changes: id === "mend" ? (proposed.length ? <>{proposed.length} draft PR/branch proposal(s){proposed[0].pr ? <> · <a href={proposed[0].pr} className="text-teal hover:underline">latest</a></> : null}</> : "None proposed by the pipeline yet") : "Reports only",
@@ -96,7 +96,7 @@ function evidenceFor(id: string, name: string, runs: RunRecord[], ledger: Ledger
   const ok = lastSuccessOf(runs, name);
   const prs = runs.filter((r) => r.pr && name === "FORGE");
   return {
-    status: last ? <Badge status={last.a.status} /> : <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate-500">Not run yet</span>,
+    status: last ? <Badge status={last.a.status} /> : <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">Not run yet</span>,
     lastOk: ok ? { at: ok.a.finishedAt ?? ok.run.startedAt, url: ok.run.runUrl } : null,
     tasks: last ? `${last.a.findings.length} finding(s) in its last run` : "n/a",
     changes: name === "FORGE" ? (prs.length ? <>{prs.length} resource proposal(s) · <a href={prs[0].pr!.url} className="text-teal hover:underline">latest</a></> : "None yet") : "Reports only",
@@ -175,13 +175,13 @@ export default async function AgentsPage() {
               { k: "Log", v: latest?.runUrl ? <a href={latest.runUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-teal hover:underline">GitHub Actions <ExternalLink className="h-3 w-3" /></a> : "n/a" },
             ].map((c) => (
               <div key={c.k} className="bg-ink-900 px-5 py-4">
-                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">{c.k}</p>
+                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">{c.k}</p>
                 <div className="mt-1.5 text-sm font-semibold text-white">{c.v}</div>
               </div>
             ))}
           </div>
 
-          <p data-testid="data-freshness" className="mt-3 font-mono text-[11px] text-slate-500">
+          <p data-testid="data-freshness" className="mt-3 font-mono text-[11px] text-slate-400">
             Data read {utc(fetchedAt)}{updatedAt ? ` · run log last written ${utc(updatedAt)}` : ""} · refreshed at most every {REVALIDATE_SECONDS / 60} minutes
           </p>
 
@@ -211,25 +211,25 @@ export default async function AgentsPage() {
                     <span data-testid="agent-status">{ev.status}</span>
                   </div>
                   <p className="mt-3 text-sm leading-relaxed text-slate-300">{ag.does}</p>
-                  <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                  <p className="mt-2 text-xs leading-relaxed text-slate-400">
                     <span className="font-semibold text-slate-400">Never: </span>
                     {ag.never}
                   </p>
                   <div className="mt-4 border-t border-white/[0.07] pt-3 text-xs text-slate-400">
                     {last ? (
                       <>
-                        <p data-testid="last-executed" className="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">Last executed {utc(last.a.finishedAt ?? last.run.startedAt)}</p>
+                        <p data-testid="last-executed" className="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-400">Last executed {utc(last.a.finishedAt ?? last.run.startedAt)}</p>
                         <p className="mt-1.5 leading-relaxed text-slate-300">{last.a.summary}</p>
                       </>
                     ) : null}
                     <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-                      <dt className="text-slate-500">Last success</dt>
+                      <dt className="text-slate-400">Last success</dt>
                       <dd data-testid="last-success">{ev.lastOk ? (ev.lastOk.url ? <a href={ev.lastOk.url} className="text-teal hover:underline">{utc(ev.lastOk.at)}</a> : utc(ev.lastOk.at)) : "None recorded"}</dd>
-                      <dt className="text-slate-500">Tasks</dt>
+                      <dt className="text-slate-400">Tasks</dt>
                       <dd>{ev.tasks}</dd>
-                      <dt className="text-slate-500">Changes</dt>
+                      <dt className="text-slate-400">Changes</dt>
                       <dd>{ev.changes}</dd>
-                      <dt className="text-slate-500">Verification</dt>
+                      <dt className="text-slate-400">Verification</dt>
                       <dd>{ev.verification}</dd>
                       {ev.failure && (
                         <>
@@ -237,7 +237,7 @@ export default async function AgentsPage() {
                           <dd data-testid="failure" className="text-rose-200">{ev.failure}</dd>
                         </>
                       )}
-                      <dt className="text-slate-500">Model / cost</dt>
+                      <dt className="text-slate-400">Model / cost</dt>
                       <dd>{ag.llm === "No" ? ev.cost : `${ag.llm}; ${ev.cost}`}</dd>
                     </dl>
                   </div>
@@ -253,15 +253,15 @@ export default async function AgentsPage() {
                   <li key={e.id} data-testid="ledger-entry" data-outcome={e.outcome} className="rounded-xl border border-white/[0.07] p-4 text-sm text-slate-300">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className={`inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.12em] ${OUTCOME[e.outcome].cls}`}>{OUTCOME[e.outcome].label}</span>
-                      <span className="font-mono text-[11px] text-slate-500">{utc(e.at)} · {e.trigger}</span>
+                      <span className="font-mono text-[11px] text-slate-400">{utc(e.at)} · {e.trigger}</span>
                       {e.runUrl && <a href={e.runUrl} className="inline-flex items-center gap-1 text-xs text-teal hover:underline">run <ExternalLink className="h-3 w-3" /></a>}
                       {e.pr && <a href={e.pr} className="inline-flex items-center gap-1 text-xs text-teal hover:underline"><GitPullRequest className="h-3 w-3" /> draft PR</a>}
                     </div>
                     <ul className="mt-2 space-y-1 text-xs">
                       {e.discovered.map((t) => (
                         <li key={t.id}>
-                          <span className="font-mono text-slate-400">{t.tier}</span> {t.title} <span className="text-slate-500">({t.findings}) → {t.owner}</span>: <span className="text-slate-200">{t.action}</span>
-                          <span className="text-slate-500"> · {t.reason}</span>
+                          <span className="font-mono text-slate-400">{t.tier}</span> {t.title} <span className="text-slate-400">({t.findings}) → {t.owner}</span>: <span className="text-slate-200">{t.action}</span>
+                          <span className="text-slate-400"> · {t.reason}</span>
                         </li>
                       ))}
                     </ul>
@@ -272,7 +272,7 @@ export default async function AgentsPage() {
                         {e.comparison && <> · before → after: {e.comparison.resolved.length} resolved, {e.comparison.remaining.length} remaining, {e.comparison.regressions.length} new</>}
                       </p>
                     )}
-                    {e.reasons.length > 0 && <p className="mt-1 text-xs text-slate-500">Why not proposed: {e.reasons.join("; ")}</p>}
+                    {e.reasons.length > 0 && <p className="mt-1 text-xs text-slate-400">Why not proposed: {e.reasons.join("; ")}</p>}
                   </li>
                 ))}
               </ol>
@@ -325,7 +325,7 @@ export default async function AgentsPage() {
                           {t.kind === "pr" ? <GitPullRequest className="mt-0.5 h-4 w-4 shrink-0 text-teal" /> : <CircleDot className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />}
                           <a href={t.url} target="_blank" rel="noopener noreferrer" className="text-slate-200 hover:text-teal">
                             {t.title}
-                            <span className="block font-mono text-[10px] text-slate-500">{utc(t.at)}</span>
+                            <span className="block font-mono text-[10px] text-slate-400">{utc(t.at)}</span>
                           </a>
                         </li>
                       ))}
@@ -343,7 +343,7 @@ export default async function AgentsPage() {
                           {Object.entries(sentinel.a.ci.steps).map(([k, v]) => (
                             <li key={k} className="flex items-center justify-between rounded-lg border border-white/[0.07] px-3 py-2">
                               <span className="text-slate-300">{k}</span>
-                              <span className={`font-mono text-[11px] ${v === "success" ? "text-emerald-300" : v === "failure" ? "text-rose-300" : "text-slate-500"}`}>{v}</span>
+                              <span className={`font-mono text-[11px] ${v === "success" ? "text-emerald-300" : v === "failure" ? "text-rose-300" : "text-slate-400"}`}>{v}</span>
                             </li>
                           ))}
                         </ul>
@@ -354,7 +354,7 @@ export default async function AgentsPage() {
                         {(sentinel.a.checks ?? []).map((c) => (
                           <li key={c.path} className="flex items-baseline justify-between gap-3 font-mono text-xs">
                             <span className={c.ok ? "text-slate-300" : "text-rose-300"}>{c.ok ? "✓" : "✗"} {c.path}</span>
-                            <span className="text-slate-500">{c.ok ? `${c.ms} ms` : c.reason}</span>
+                            <span className="text-slate-400">{c.ok ? `${c.ms} ms` : c.reason}</span>
                           </li>
                         ))}
                         {(sentinel.a.smoke ?? []).map((c) => (
@@ -364,7 +364,7 @@ export default async function AgentsPage() {
                           </li>
                         ))}
                       </ul>
-                      <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">Checked {utc(sentinel.run.startedAt)}</p>
+                      <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-400">Checked {utc(sentinel.run.startedAt)}</p>
                     </div>
                   ) : (
                     <p className="text-sm text-slate-400">No test results recorded yet.</p>
@@ -384,7 +384,7 @@ export default async function AgentsPage() {
                       <li key={it.id} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between">
                         <div className="min-w-0">
                           <p className="text-sm font-medium leading-snug text-white">{it.title}</p>
-                          <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-500">
+                          <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-400">
                             {[it.tier, it.category, it.priority != null ? `priority ${it.priority}` : null, it.source === "claude" ? "refined by Claude" : it.source === "rules" ? "rule-based" : null, it.proposedAt]
                               .filter(Boolean)
                               .join(" · ")}
@@ -407,14 +407,14 @@ export default async function AgentsPage() {
                         {st ? (
                           <span className={`inline-flex shrink-0 items-center self-start rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.12em] ${st.cls}`}>{st.label}</span>
                         ) : (
-                          <span className="shrink-0 self-start font-mono text-[10px] uppercase tracking-[0.12em] text-slate-500">Saved · no issue</span>
+                          <span className="shrink-0 self-start font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">Saved · no issue</span>
                         )}
                       </li>
                     );
                   })}
                 </ul>
                 {prism.index?.lastRun && (
-                  <p className="mt-4 text-xs text-slate-500">
+                  <p className="mt-4 text-xs text-slate-400">
                     Last PRISM run {utc(prism.index.lastRun.at)}: {prism.index.lastRun.summary}
                   </p>
                 )}
@@ -426,7 +426,7 @@ export default async function AgentsPage() {
                   : "PRISM has not published any recommendations yet. It runs weekly; each prompt appears here with its issue, approval state and pull request."}
               </p>
             )}
-            <p className="mt-3 text-xs text-slate-500">
+            <p className="mt-3 text-xs text-slate-400">
               Flow: PRISM writes a prompt → I approve it with a label → Claude Code implements it on a branch → SENTINEL runs the tests and PRISM
               compares before/after screenshots on the pull request → I review and merge, or not.
             </p>
@@ -436,7 +436,7 @@ export default async function AgentsPage() {
             <Panel title={`Performance · PULSE · ${utc(pulse.run.startedAt)}`} className="mt-5">
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[34rem] text-left text-sm">
-                  <thead className="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">
+                  <thead className="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-400">
                     <tr>
                       {["Page", "TTFB", "FCP", "LCP", "CLS", "Transfer", "A11y findings"].map((h) => (
                         <th key={h} className="pb-2 pr-4 font-semibold">{h}</th>
@@ -458,7 +458,7 @@ export default async function AgentsPage() {
                   </tbody>
                 </table>
               </div>
-              <p className="mt-3 text-xs text-slate-500">
+              <p className="mt-3 text-xs text-slate-400">
                 Median of {pulse.a.measurements[0].samples} page loads from a GitHub-hosted runner in Chrome. These are measured timings, not Lighthouse scores.
               </p>
             </Panel>
@@ -469,7 +469,7 @@ export default async function AgentsPage() {
             {runs.length ? (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[40rem] text-left text-sm">
-                  <thead className="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">
+                  <thead className="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-400">
                     <tr>
                       <th className="pb-2 pr-4 font-semibold">Started</th>
                       <th className="pb-2 pr-4 font-semibold">Trigger</th>
@@ -499,7 +499,7 @@ export default async function AgentsPage() {
                               Run <ExternalLink className="h-3 w-3" />
                             </a>
                           ) : (
-                            <span className="text-xs text-slate-500">n/a</span>
+                            <span className="text-xs text-slate-400">n/a</span>
                           )}
                         </td>
                       </tr>
@@ -512,7 +512,7 @@ export default async function AgentsPage() {
             )}
           </Panel>
 
-          <p className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-500">
+          <p className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400">
             <a href={`${REPO}/actions/workflows/portfolio-agents.yml`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-teal">
               <Github className="h-3.5 w-3.5" /> Workflow
             </a>
