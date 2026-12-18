@@ -21,6 +21,7 @@ const SCENARIOS = [
 ];
 
 // The browser's whole process tree (GPU, renderer, media decode) from /proc: CPU seconds and resident memory.
+// Includes the browser's own idle work during the intro; good for comparing builds, not an absolute cost.
 const tree = (root) => {
   const kids = new Map();
   for (const d of fs.readdirSync("/proc").filter((x) => /^\d+$/.test(x))) {
@@ -32,7 +33,7 @@ const tree = (root) => {
   }
   const all = [root];
   for (let i = 0; i < all.length; i++) for (const [p, pp] of kids) if (pp === all[i]) all.push(p);
-  return all;
+  return all.slice(1); // descendants only: the browser this script launched, never the script itself
 };
 const usage = (root) => {
   let cpu = 0, rss = 0;
@@ -56,7 +57,7 @@ const VITALS = () => {
 const results = {};
 for (const s of SCENARIOS) {
   const browser = await chromium.launch({ channel: "chrome" });
-  const pid = browser.process()?.pid;
+  const pid = process.pid; // one browser at a time, launched by this process
   const ctx = await browser.newContext({ ...s.ctx, recordVideo: { dir: outDir, size: s.ctx.viewport.width > 1920 ? { width: 1920, height: 1080 } : s.ctx.viewport } });
   const page = await ctx.newPage();
   await page.route("**/api/ask", (r) => r.fulfill({ json: { answer: "not configured", live: false } }));
