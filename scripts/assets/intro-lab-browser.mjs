@@ -1,11 +1,13 @@
 // Browser measurements for the intro lab (CI only, .github/workflows/intro-lab.yml).
 //   media <baseUrl> <labDir> <out.json>  time to first frame under throttled networks, and dropped frames
 //                                         during real-time playback, for each candidate encode
-//   page  <siteUrl> <outDir> <label>      records the real page (film -> name reveal -> selector) at
-//                                         1440x900 and 390x844
+//   page  <siteUrl> <outDir> <label>      the real page, desktop 1920x1080 and phone 390x844 (3x, 4x CPU slowdown,
+//                                         4G): a recording through to the selector with intro-probe.mjs metrics,
+//                                         lossless stills at 3.2 s and 4.5 s, and the reduced-motion path
 import { chromium } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
+import { INTRO_INIT, INTRO_RESULT } from "./intro-probe.mjs";
 
 const [mode, base, a2, a3] = process.argv.slice(2);
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || "chrome" });
@@ -84,16 +86,66 @@ if (mode === "media") {
 } else if (mode === "page") {
   const [outDir, label] = [a2, a3];
   fs.mkdirSync(outDir, { recursive: true });
-  for (const [tag, viewport] of [["1440", { width: 1440, height: 900 }], ["390", { width: 390, height: 844 }]]) {
-    const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, recordVideo: { dir: outDir, size: viewport }, hasTouch: viewport.width < 600 });
+  const VIEWPORTS = [
+    ["desktop", { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 }, null],
+    ["mobile", { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }, { cpu: 4, ...NETWORKS.fast4g }],
+  ];
+  const results = fs.existsSync(path.join(outDir, "page-metrics.json")) ? JSON.parse(fs.readFileSync(path.join(outDir, "page-metrics.json"), "utf8")) : {};
+  const prep = async (ctx, throttle) => {
     const page = await ctx.newPage();
     await page.route("**/api/ask", (r) => r.fulfill({ json: { answer: "not configured", live: false } }));
+    if (throttle) {
+      const cdp = await ctx.newCDPSession(page);
+      await cdp.send("Emulation.setCPUThrottlingRate", { rate: throttle.cpu });
+      await cdp.send("Network.enable");
+      await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: throttle.latency, downloadThroughput: throttle.down / 8, uploadThroughput: 750e3 / 8 });
+    }
+    return page;
+  };
+  const mediaTime = (page, t) => page.waitForFunction((t) => (window.__intro?.frames.at(-1)?.[1] ?? 0) >= t, t, { polling: 50, timeout: 60_000 });
+  for (const [tag, opts, throttle] of VIEWPORTS) {
+    // 1. Measured playback, recorded, nothing interferes with the film.
+    const ctx = await browser.newContext({ ...opts, recordVideo: { dir: outDir, size: opts.viewport } });
+    const page = await prep(ctx, throttle);
+    await page.addInitScript(INTRO_INIT);
     await page.goto(`${base}/`);
-    await page.locator(".intro").waitFor({ state: "hidden", timeout: 30_000 });
+    await page.locator(".intro").waitFor({ state: "hidden", timeout: 60_000 });
     await page.waitForTimeout(1500);
+    const m = await page.evaluate(INTRO_RESULT);
+    await page.screenshot({ path: path.join(outDir, `${label}-${tag}-selector.png`) });
     const video = page.video();
     await ctx.close();
     fs.renameSync(await video.path(), path.join(outDir, `${label}-intro-to-selector-${tag}.webm`));
+    // 2. Lossless stills of the decoded film in the page: poster, sunglasses touch, name reveal.
+    const ctx2 = await browser.newContext(opts);
+    const p2 = await prep(ctx2, null);
+    await p2.addInitScript(INTRO_INIT);
+    await p2.goto(`${base}/`, { waitUntil: "commit" });
+    await p2.locator(".film__frame img").first().waitFor({ timeout: 30_000 });
+    await p2.screenshot({ path: path.join(outDir, `${label}-${tag}-poster.png`) });
+    for (const t of [3.2, 4.5]) {
+      await mediaTime(p2, t);
+      await p2.evaluate(() => document.querySelector(".film__video").pause());
+      await p2.waitForTimeout(300); // let the reveal transition settle on the paused frame
+      await p2.screenshot({ path: path.join(outDir, `${label}-${tag}-${t}s.png`) });
+      await p2.evaluate(() => document.querySelector(".film__video").play());
+    }
+    await ctx2.close();
+    // 3. Reduced motion: no film is downloaded and the selector is there at once.
+    const ctx3 = await browser.newContext({ ...opts, reducedMotion: "reduce" });
+    const p3 = await prep(ctx3, null);
+    let mediaRequests = 0;
+    p3.on("request", (r) => /\.(mp4|webm)(\?|$)/.test(r.url()) && mediaRequests++);
+    await p3.goto(`${base}/`);
+    const heading = p3.locator("#choose-heading");
+    await heading.waitFor({ timeout: 10_000 });
+    await p3.waitForTimeout(1500);
+    const reduced = { mediaRequests, introShown: await p3.locator(".intro").isVisible(), selectorVisible: await heading.isVisible() };
+    await p3.screenshot({ path: path.join(outDir, `${label}-${tag}-reduced-motion.png`) });
+    await ctx3.close();
+    results[`${label}/${tag}`] = { ...m, reducedMotion: reduced };
+    console.log(label, tag, JSON.stringify(results[`${label}/${tag}`]));
   }
+  fs.writeFileSync(path.join(outDir, "page-metrics.json"), JSON.stringify(results, null, 2));
 }
 await browser.close();
