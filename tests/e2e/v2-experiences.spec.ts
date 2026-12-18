@@ -113,11 +113,15 @@ test.describe("intro", () => {
       await expect(page.locator(".intro__esc")).toBeHidden(); // no keyboard hint on touch screens
       const skip = (await page.getByRole("button", { name: /Skip intro/ }).boundingBox())!;
       expect(skip.height).toBeGreaterThanOrEqual(44);
-      const layout = film.portraitLayout as { head_top_px: number } | null;
+      const layout = film.portraitLayout as { head_top_px: number; feet_px: number; subject_height_px: number } | null;
       if (layout && w / h <= 1) {
         const scale = Math.max(w / 1080, h / 1920);
-        const headTop = (h - 1920 * scale) / 2 + layout.head_top_px * scale;
-        expect(skip.y + skip.height, "Skip ends above his hair").toBeLessThan(headTop - 8);
+        const y = (px: number) => (h - 1920 * scale) / 2 + px * scale;
+        expect(skip.y + skip.height, "Skip ends above his hair").toBeLessThan(y(layout.head_top_px) - 8);
+        // KOVURI never covers his face, shoulders or torso; on phones at least 800 px tall it sits below his feet.
+        const kovuri = (await page.locator(".film__kovuri").boundingBox())!;
+        expect(kovuri.y, "KOVURI below his hips").toBeGreaterThan(y(layout.head_top_px + 0.5 * layout.subject_height_px));
+        if (h >= 800) expect(kovuri.y, "KOVURI below his feet").toBeGreaterThanOrEqual(y(layout.feet_px));
       }
       const size = await page.locator(".film__roles span").first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
       expect(size).toBeGreaterThanOrEqual(13);

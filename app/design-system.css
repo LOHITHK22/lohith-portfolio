@@ -140,6 +140,10 @@ html[data-intro="skip"] .intro { display: none; }
   padding: 5rem max(1rem, env(safe-area-inset-left)) max(clamp(1.75rem, 6vh, 4.5rem), env(safe-area-inset-bottom)); text-align: center;
   background: linear-gradient(to top, rgba(5, 5, 5, 0.82) 35%, transparent);
 }
+/* Portrait: the block sits lower, in the room the composition leaves below his feet (77% of the frame). */
+@media (max-aspect-ratio: 1/1) {
+  .film__second { padding-top: 3rem; padding-bottom: max(clamp(1rem, 3vh, 2.5rem), env(safe-area-inset-bottom)); }
+}
 .film__kovuri {
   font-family: var(--f-display); font-size: clamp(2.4rem, 1.4rem + 3.6vw, 5rem); line-height: 1; letter-spacing: 0.38em; margin-right: -0.38em; color: #eef0f2;
   opacity: 0; transform: translateY(14px); transition: opacity 0.9s var(--e-out), transform 0.9s var(--e-out);

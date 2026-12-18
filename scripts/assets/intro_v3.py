@@ -155,6 +155,10 @@ def refine(m, f, scale):
     return np.where(band, g, m)
 
 
+# Portrait: his feet at 77% of the height, so KOVURI and the roles fit below him on tall phones.
+FEET = 0.77
+
+
 class Ctx:
     def __init__(self, cut, name, tl, sep=True, matte="guided", raw=None):
         (self.W, self.H), self.scale, self.layout = RENDITIONS[name]
@@ -173,20 +177,21 @@ class Ctx:
             self.ox = self.oy = 0
             ww, wt = 1180 * s, 150 * s
         else:
-            # Portrait: the footage at 1.15x on a native 1080x1920 studio, centred on him, feet at 80% height:
+            # Portrait: the footage at 1.15x on a native 1080x1920 studio, centred on him, feet at 77% height:
             # headroom for the Skip button, both shoulders in frame, room below for KOVURI and the roles.
             cxs = [float((raw[i].sum(0) * np.arange(raw.shape[2])).sum() / max(raw[i].sum(), 1)) + bi.MATTE_BOX[0] for i in range(0, N, 6)]
             feet = [int(np.nonzero((raw[i] > 128).sum(1) > 3)[0].max()) for i in range(0, N, 6)]
             heads = [int(np.nonzero((raw[i] > 128).sum(1) > 3)[0].min()) for i in range(0, N, 6)]
             self.ox = int(round(self.W / 2 - float(np.median(cxs)) * s))
-            self.oy = int(round(0.80 * self.H - float(np.median(feet)) * s))
+            self.oy = int(round(FEET * self.H - float(np.median(feet)) * s))
             head_top = float(np.median(heads)) * s + self.oy
             subj_h = (float(np.median(feet)) - float(np.median(heads))) * s
-            ww = 940
+            # 780 px: phones taller than 9:16 crop the film's sides (cover); at 20:9 the letters still fit.
+            ww = 780
             _, _, _, (t0, t1) = bi.wordmark(self.W, self.H, ww, 0)
             # LOHITH behind his head: only the narrow head and neck cross it, so the name stays readable.
             wt = int(head_top + 0.07 * subj_h - 0.55 * (t1 - t0))
-            self.layout_info = {"head_top_px": round(head_top), "feet_px": round(0.80 * self.H), "subject_height_px": round(subj_h)}
+            self.layout_info = {"head_top_px": round(head_top), "feet_px": round(FEET * self.H), "subject_height_px": round(subj_h)}
         self.rgb, self.a, self.glow, (self.ty0, self.ty1) = i4.letters(d, self.W, int(ww), int(wt), s)
         self.cen = None
 
