@@ -275,9 +275,9 @@ def quality(path, master, size):
     model = "vmaf_4k_v0.6.1" if h >= 2000 or w >= 3000 else "vmaf_v0.6.1"
     log = path.with_suffix(".vmaf.json")
     k = 3 if has_vmaf() else 2
-    # setpts: MP4 files start at a non-zero time (B-frame delay); without it frames pair up one apart.
-    graph = (f"[0:v]format=yuv420p,setpts=PTS-STARTPTS,split={k}[a1][a2]{'[a3]' if k == 3 else ''};"
-             f"[1:v]scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setpts=PTS-STARTPTS,split={k}[b1][b2]{'[b3]' if k == 3 else ''};"
+    # Pair frames by index: MP4 (1/15360 s) and MKV (1 ms) timestamps round differently, which pairs neighbours.
+    graph = (f"[0:v]format=yuv420p,setpts=N/(30*TB),split={k}[a1][a2]{'[a3]' if k == 3 else ''};"
+             f"[1:v]scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setpts=N/(30*TB),split={k}[b1][b2]{'[b3]' if k == 3 else ''};"
              f"[a1][b1]ssim[o1];[a2][b2]psnr[o2]")
     maps = ["-map", "[o1]", "-f", "null", "-", "-map", "[o2]", "-f", "null", "-"]
     if k == 3:
