@@ -67,7 +67,7 @@ export function CinematicIntro() {
       later(finish, STILL_MS);
     };
 
-    const nav = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string; downlink?: number } };
+    const nav = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } };
     const viewer = {
       portrait: window.matchMedia(INTRO.portraitQuery).matches,
       width: window.innerWidth,
@@ -75,7 +75,6 @@ export function CinematicIntro() {
       dpr: window.devicePixelRatio || 1,
       saveData: nav.connection?.saveData,
       effectiveType: nav.connection?.effectiveType,
-      downlinkMbps: nav.connection?.downlink,
       canPlay: (type: string) => video.canPlayType(type) !== "",
     };
     // Above 1080p, step down until the device says it decodes the file smoothly (unknown counts as yes).

@@ -43,8 +43,8 @@ test.describe("intro rendition choice", () => {
   test("phones get the portrait encode; slow networks the smallest; Data Saver none (still frame)", () => {
     expect(pickIntroRendition(LADDER, view({ portrait: true, width: 390, height: 844, dpr: 3 }))!.src).toBe("/v/portrait.webm");
     expect(pickIntroRendition(LADDER, view({ width: 3840, height: 2160, effectiveType: "3g" }))!.width).toBe(1920);
-    expect(pickIntroRendition(LADDER, view({ width: 3840, height: 2160, downlinkMbps: 0.8 }))!.width).toBe(1920);
-    expect(pickIntroRendition(LADDER, view({ width: 3840, height: 2160, effectiveType: "4g", downlinkMbps: 10 }))!.width).toBe(3840);
+    expect(pickIntroRendition(LADDER, view({ width: 3840, height: 2160, effectiveType: "2g" }))!.width).toBe(1920);
+    expect(pickIntroRendition(LADDER, view({ width: 3840, height: 2160, effectiveType: "4g" }))!.width).toBe(3840);
     expect(pickIntroRendition(LADDER, view({ saveData: true }))).toBeNull();
   });
 });

@@ -38,9 +38,9 @@ export type Viewer = {
   height: number;
   dpr: number;
   saveData?: boolean;
-  /** navigator.connection, when the browser has it. */
+  /** navigator.connection.effectiveType, when the browser has it. Its downlink figure is not used: Chrome
+   * estimates it from the first few transfers and reported under 1.5 Mbit/s on a fast connection in CI. */
   effectiveType?: string;
-  downlinkMbps?: number;
   canPlay: (type: string) => boolean;
 };
 
@@ -48,12 +48,12 @@ const SLOW = ["slow-2g", "2g", "3g"];
 
 /**
  * Exactly one file per visit: the smallest size that covers the screen in device pixels (object-fit: cover,
- * up to 15% upscale); on a slow connection a lite encode if the list has one, else the smallest; none with
+ * up to 15% upscale); on a slow connection (2g/3g) a lite encode if the list has one, else the smallest; none with
  * Data Saver (the still is shown).
  */
 export function pickIntroRendition(list: readonly Rendition[], v: Viewer): Rendition | null {
   if (v.saveData) return null;
-  const slow = SLOW.includes(v.effectiveType ?? "") || (v.downlinkMbps !== undefined && v.downlinkMbps > 0 && v.downlinkMbps < 1.5);
+  const slow = SLOW.includes(v.effectiveType ?? "");
   const lite = list.filter((r) => r.lite && !!r.portrait === v.portrait && v.canPlay(r.type));
   if (slow && lite.length) return lite[0];
   const pool = list.filter((r) => !r.lite && !!r.portrait === v.portrait);

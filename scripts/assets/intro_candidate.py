@@ -58,11 +58,13 @@ def main():
     tmp.parent.mkdir(parents=True, exist_ok=True)
     land = [n for n in ("1080", "1440", "2160") if n in best]
     first_set = []
-    for n in land:
-        p = frame(best[n], 0, tmp)
-        out = img / f"intro-desktop-first-{p.width}.webp"
-        p.save(out, quality=88, method=6)
-        first_set.append(f"/images/intro/{out.name} {p.width}w")
+    if land:
+        # The poster shows for well under a second; above 2560 px it only competes with the film for bandwidth.
+        p = frame(best[land[-1]], 0, tmp)
+        for w in (1280, 1920, 2560):
+            out = img / f"intro-desktop-first-{w}.webp"
+            p.resize((w, w * 9 // 16), Image.LANCZOS).save(out, quality=85, method=6)
+            first_set.append(f"/images/intro/{out.name} {w}w")
     if land:
         end = frame(best[land[-1]], 10.0, tmp)  # the end still for the fallback and the selector backdrop
         end.resize((1600, 900), Image.LANCZOS).save(img / "intro-desktop-end.webp", quality=88, method=6)

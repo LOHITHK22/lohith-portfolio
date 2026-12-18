@@ -58,7 +58,8 @@ const results = {};
 for (const s of SCENARIOS) {
   const browser = await chromium.launch({ channel: "chrome" });
   const pid = process.pid; // one browser at a time, launched by this process
-  const ctx = await browser.newContext({ ...s.ctx, recordVideo: { dir: outDir, size: s.ctx.viewport.width > 1920 ? { width: 1920, height: 1080 } : s.ctx.viewport } });
+  // Measured pass: no screen recording (Playwright's recorder costs CPU and drops frames on its own).
+  const ctx = await browser.newContext(s.ctx);
   const page = await ctx.newPage();
   await page.route("**/api/ask", (r) => r.fulfill({ json: { answer: "not configured", live: false } }));
   if (s.connection) await page.addInitScript((c) => Object.defineProperty(navigator, "connection", { value: c, configurable: true }), s.connection);
@@ -89,8 +90,17 @@ for (const s of SCENARIOS) {
   const vitals = await page.evaluate(() => window.__vitals);
   const chosen = await page.evaluate(() => document.querySelector(".film__video")?.getAttribute("src"));
   await page.screenshot({ path: path.join(outDir, `${label}-${s.name}-selector.png`) });
-  const video = page.video();
   await ctx.close();
+  // Preview pass, recorded, for watching only.
+  const rctx = await browser.newContext({ ...s.ctx, recordVideo: { dir: outDir, size: s.ctx.viewport.width > 1920 ? { width: 1920, height: 1080 } : s.ctx.viewport } });
+  const rp = await rctx.newPage();
+  await rp.route("**/api/ask", (r) => r.fulfill({ json: { answer: "not configured", live: false } }));
+  if (s.connection) await rp.addInitScript((c) => Object.defineProperty(navigator, "connection", { value: c, configurable: true }), s.connection);
+  await rp.goto(`${site}/`);
+  await rp.locator(".intro").waitFor({ state: "hidden", timeout: 90_000 });
+  await rp.waitForTimeout(1000);
+  const video = rp.video();
+  await rctx.close();
   await browser.close();
   if (video) fs.renameSync(await video.path(), path.join(outDir, `${label}-${s.name}.webm`));
   results[s.name] = {
