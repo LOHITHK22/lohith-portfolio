@@ -4,14 +4,54 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { markIntroSeen } from "@/lib/experiencePreference";
 import { IDENTITY, INTRO, RENDITIONS, pickIntroRendition, type Rendition } from "./introMedia";
 
-const LEAVE_MS = 1100; // matches --m-scene
+const FLY_MS = 700; // the film settles into the home band
+const FADE_MS = 600; // fallback when there is no band to land in
 const STILL_MS = 4200; // length of the still fallback (end frame + the same reveal on a timer)
 
+/** Stops decoding and lets the browser drop the film's buffers (a 4K film holds hundreds of MB while loaded). */
+function release(video: HTMLVideoElement) {
+  video.pause();
+  if (!video.hasAttribute("src")) return;
+  video.removeAttribute("src");
+  video.load();
+}
+
 /**
- * First-visit intro: the real walking film (assets/source/lohith-intro.mp4, built by
- * scripts/assets/build-intro.py). LOHITH is baked into the film behind the subject; KOVURI and the roles are
- * live text revealed from the video clock at timestamps measured from the footage (INTRO.beats). It ends
- * when the film ends, on Skip or on Escape, and hands focus to the selector.
+ * Animates the whole intro so its picture lands exactly on the home band's copy of the same last frame:
+ * scale and offset map the film's object-fit: cover picture onto the band image's box, and a clip-path
+ * shrinks the visible area to the band. One image throughout, so there is never a second portrait, a black frame or a jump.
+ */
+function flyToBand(root: HTMLElement, portrait: boolean): Animation | null {
+  const band = document.querySelector<HTMLElement>(".home-band");
+  const img = band?.querySelector("img");
+  if (!band || !img || typeof root.animate !== "function") return null;
+  const B = band.getBoundingClientRect();
+  const I = img.getBoundingClientRect(); // the whole frame, at its own aspect ratio
+  if (B.height < 8 || B.bottom <= 0 || B.top >= window.innerHeight || I.width < 8) return null;
+  const { width: iw, height: ih } = portrait ? INTRO.mobileSize : INTRO.desktopSize;
+  const vw = root.clientWidth;
+  const vh = root.clientHeight;
+  const sf = Math.max(vw / iw, vh / ih); // the film: object-fit cover, centred
+  const xf = (vw - iw * sf) / 2;
+  const yf = (vh - ih * sf) / 2;
+  const s = I.width / (iw * sf);
+  const tx = I.left - xf * s;
+  const ty = I.top - yf * s;
+  const inset = `inset(${(B.top - ty) / s}px ${vw - (B.right - tx) / s}px ${vh - (B.bottom - ty) / s}px ${(B.left - tx) / s}px)`;
+  return root.animate(
+    [
+      { transform: "translate(0px, 0px) scale(1)", clipPath: "inset(0px 0px 0px 0px)" },
+      { transform: `translate(${tx}px, ${ty}px) scale(${s})`, clipPath: inset },
+    ],
+    { duration: FLY_MS, easing: "cubic-bezier(0.22, 0.61, 0.12, 1)", fill: "forwards" },
+  );
+}
+
+/**
+ * First-visit intro: the real walking film (Design A, see docs/INTRO_VIDEO.md). LOHITH is baked into the film
+ * behind the subject; KOVURI and the roles are live text revealed from the video clock (INTRO.beats). It ends
+ * when the film ends, on Skip or on Escape: the picture then settles into the home band above the selector,
+ * which is interactive from the moment the transition starts.
  *
  * The film's source is set only when the intro actually plays, so returning visitors (hidden before paint
  * by the gate in app/page.tsx), reduced motion and no-JS never download it. If the film cannot play (data
@@ -24,7 +64,13 @@ export function CinematicIntro() {
   const videoRef = useRef<HTMLVideoElement>(null);
 
   const finish = useCallback(() => {
-    videoRef.current?.pause();
+    const video = videoRef.current;
+    // Skipped mid-film: show the last frame first, so the picture that settles is the band's picture.
+    if (video && !video.ended && rootRef.current?.dataset.mode !== "still") {
+      rootRef.current?.setAttribute("data-skipped", "");
+      setStill(true);
+    }
+    video?.pause();
     setState((s) => (s === "playing" ? "leaving" : s));
   }, []);
 
@@ -60,7 +106,7 @@ export function CinematicIntro() {
     const goStill = () => {
       if (root.dataset.mode === "still") return;
       root.dataset.mode = "still";
-      video.pause();
+      release(video);
       setStill(true);
       later(() => setBeat(INTRO.beats.kovuri), 500);
       later(() => setBeat(INTRO.beats.roles), 900);
@@ -116,6 +162,7 @@ export function CinematicIntro() {
 
     return () => {
       cleanups.forEach((fn) => fn());
+      release(video);
       main?.removeAttribute("inert");
     };
   }, [finish]);
@@ -123,13 +170,39 @@ export function CinematicIntro() {
   useEffect(() => {
     if (state !== "leaving") return;
     markIntroSeen();
+    const html = document.documentElement;
+    const root = rootRef.current!;
+    // The selector is usable as soon as it starts to appear; it rises in under the settling picture.
     document.getElementById("main-content")?.removeAttribute("inert");
-    const t = window.setTimeout(() => {
-      document.documentElement.dataset.intro = "skip";
+    html.dataset.reveal = "";
+    let anim: Animation | null = null;
+    let over = false;
+    let t2 = 0;
+    const end = () => {
+      if (over) return;
+      over = true;
+      if (videoRef.current) release(videoRef.current);
+      html.dataset.intro = "skip";
       setState("done");
       document.getElementById("choose-heading")?.focus({ preventScroll: true });
-    }, LEAVE_MS);
-    return () => window.clearTimeout(t);
+    };
+    const go = () => {
+      anim = flyToBand(root, window.matchMedia(INTRO.portraitQuery).matches);
+      if (anim) {
+        root.classList.add("is-flying");
+        anim.finished.then(end, end);
+      } else {
+        root.classList.add("is-fading");
+        t2 = window.setTimeout(end, FADE_MS);
+      }
+    };
+    // After a Skip the last frame fades in over the current one first (the band shows that frame).
+    const t1 = window.setTimeout(go, root.hasAttribute("data-skipped") ? 280 : 0);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      anim?.cancel();
+    };
   }, [state]);
 
   if (state === "done") return null;
@@ -138,16 +211,16 @@ export function CinematicIntro() {
     <div ref={rootRef} className={`intro film ${state === "leaving" ? "is-leaving" : ""}`} data-beat="word" aria-label="Introduction" role="region">
       {/* The film's first frame, so the screen is never empty while the video starts. */}
       <picture className="film__frame">
-        <source media={INTRO.portraitQuery} srcSet={INTRO.mobile.firstSrcSet} sizes="max(100vw, 56.25vh)" width={608} height={1080} />
+        <source media={INTRO.portraitQuery} srcSet={INTRO.mobile.firstSrcSet} sizes="max(100vw, 56.25vh)" {...INTRO.mobileSize} />
         {/* eslint-disable-next-line @next/next/no-img-element -- static poster, sized by CSS */}
-        <img src={INTRO.desktop.first} srcSet={INTRO.desktop.firstSrcSet} sizes="max(100vw, 177.78vh)" alt="" width={1600} height={900} fetchPriority="high" decoding="async" />
+        <img src={INTRO.desktop.first} srcSet={INTRO.desktop.firstSrcSet} sizes="max(100vw, 177.78vh)" alt="" {...INTRO.desktopSize} fetchPriority="high" decoding="async" />
       </picture>
       <video ref={videoRef} className="film__video" muted playsInline preload="auto" disablePictureInPicture aria-hidden="true" tabIndex={-1} />
       {still && (
         <picture className="film__frame film__frame--end">
-          <source media={INTRO.portraitQuery} srcSet={INTRO.mobile.end} width={608} height={1080} />
+          <source media={INTRO.portraitQuery} srcSet={INTRO.mobile.endSrcSet} sizes="max(100vw, 56.25vh)" {...INTRO.mobileSize} />
           {/* eslint-disable-next-line @next/next/no-img-element -- static still, sized by CSS */}
-          <img src={INTRO.desktop.end} alt="" width={1600} height={900} decoding="async" />
+          <img src={INTRO.desktop.end} srcSet={INTRO.desktop.endSrcSet} sizes="max(100vw, 177.78vh)" alt="" {...INTRO.desktopSize} decoding="async" />
         </picture>
       )}
       <div className="film__vignette" />
@@ -161,7 +234,7 @@ export function CinematicIntro() {
         </span>
       </div>
       <button type="button" className="intro__skip cine-focus" onClick={finish}>
-        Skip intro <span aria-hidden="true">· Esc</span>
+        Skip intro <span className="intro__esc" aria-hidden="true">· Esc</span>
       </button>
     </div>
   );

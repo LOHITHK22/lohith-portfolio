@@ -1,0 +1,22 @@
+{
+ "cut": "approved",
+ "durationS": 10.07,
+ "beats": {
+  "kovuri": 3.0,
+  "roles": 3.4
+ },
+ "contactS": 3.0,
+ "portraitLayout": null,
+ "renditions": [
+  {"src": "/video/intro-desktop.webm", "type": "video/webm; codecs=\"vp9\"", "width": 1600, "height": 900},
+  {"src": "/video/intro-desktop.mp4", "type": "video/mp4; codecs=\"avc1.640028\"", "width": 1600, "height": 900},
+  {"src": "/video/intro-mobile.webm", "type": "video/webm; codecs=\"vp9\"", "width": 608, "height": 1080, "portrait": true},
+  {"src": "/video/intro-mobile.mp4", "type": "video/mp4; codecs=\"avc1.640028\"", "width": 608, "height": 1080, "portrait": true}
+ ],
+ "posters": {
+  "desktopFirst": [{"src": "/images/intro/intro-desktop-first.webp", "width": 1600}],
+  "desktopEnd": [{"src": "/images/intro/intro-desktop-end-960.webp", "width": 960}, {"src": "/images/intro/intro-desktop-end.webp", "width": 1600}],
+  "portraitFirst": [{"src": "/images/intro/intro-mobile-first.webp", "width": 608}],
+  "portraitEnd": [{"src": "/images/intro/intro-mobile-end.webp", "width": 608}]
+ }
+}

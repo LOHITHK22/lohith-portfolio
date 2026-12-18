@@ -8,6 +8,8 @@ import { experience } from "@/data/experience";
 import { experienceSummary } from "@/data/achievements";
 import { parseMode } from "@/lib/askGuard";
 import { buildSystemPrompt } from "@/lib/portfolioContext";
+import { INTRO } from "@/components/cinematic/introMedia";
+import film from "@/components/cinematic/introFilm.json";
 
 // Cinematic portfolio v2: intro, experience selection (three primary experiences + the AI Lab), assistant fallback.
 
@@ -32,19 +34,19 @@ test.describe("intro", () => {
     expect(errors).toEqual([]);
   });
 
-  test("the walking film plays, and KOVURI appears from the video clock (3.0 s), not a timer", async ({ page }) => {
+  test("the walking film plays, and KOVURI appears from the video clock (the film's beats), not a timer", async ({ page }) => {
     await page.goto("/");
     const video = page.locator(".film__video");
-    await expect(video).toHaveAttribute("src", /\/video\/intro-(desktop|mobile)\.(webm|mp4)$/);
+    await expect(video).toHaveAttribute("src", new RegExp(`(${film.renditions.map((r) => r.src.replace(/[.]/g, "\\.")).join("|")})$`));
     await expect(intro(page)).toHaveAttribute("data-playing", "", { timeout: 15_000 });
     const seek = (t: number) =>
       video.evaluate((v: HTMLVideoElement, t) => new Promise<void>((r) => { v.pause(); v.addEventListener("seeked", () => r(), { once: true }); v.currentTime = t; }), t);
-    await seek(2.5);
+    await seek(INTRO.beats.kovuri - 0.5);
     await expect(intro(page)).toHaveAttribute("data-beat", "word");
     await expect(page.locator(".film__kovuri")).toHaveCSS("opacity", "0");
-    await seek(3.2);
+    await seek(INTRO.beats.kovuri + 0.15);
     await expect(intro(page)).toHaveAttribute("data-beat", "kovuri");
-    await seek(5);
+    await seek(Math.min(INTRO.beats.roles + 1, INTRO.durationS - 0.3));
     await expect(intro(page)).toHaveAttribute("data-beat", "roles");
     await expect(page.locator(".film__kovuri")).toHaveCSS("opacity", "1", { timeout: 2000 });
   });
@@ -81,6 +83,45 @@ test.describe("intro", () => {
     await page.getByRole("button", { name: /Skip intro/ }).click();
     await expect(intro(page)).toBeHidden({ timeout: 3000 });
   });
+
+  test("Skip settles the picture into the home band: the selector is usable at once, focus lands on its heading", async ({ page }) => {
+    await page.goto("/");
+    await expect(intro(page)).toHaveAttribute("data-playing", "", { timeout: 15_000 });
+    await page.getByRole("button", { name: /Skip intro/ }).click();
+    // While the picture settles, the selector is already interactive (not inert) and the band shows the same frame.
+    await expect(page.locator("#main-content")).not.toHaveAttribute("inert", "");
+    await expect(intro(page)).toHaveClass(/is-flying/, { timeout: 1500 });
+    expect(await page.locator(".home-band img").evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+    await expect(intro(page)).toBeHidden({ timeout: 2000 });
+    await expect(page.getByRole("heading", { name: /Who.s visiting today/ })).toBeFocused();
+    // The video was released: no source left decoding in the background.
+    await expect(page.locator(".film__video")).toHaveCount(0);
+  });
+
+  // Phones and tablets from the brief, portrait and landscape: nothing scrolls sideways, Skip stays clear of his
+  // hair (the film is object-fit: cover, so his head is placed from the composition's own numbers), the roles
+  // are readable.
+  for (const [w, h] of [[320, 568], [360, 800], [375, 812], [390, 844], [393, 852], [414, 896], [430, 932], [768, 1024], [1024, 1366], [844, 390], [932, 430]]) {
+    test(`intro composition at ${w}x${h} @mobile`, async ({ browser }) => {
+      const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+      const page = await ctx.newPage();
+      await page.goto("/");
+      await expect(intro(page)).toBeVisible();
+      expect(await page.evaluate(() => document.scrollingElement!.scrollWidth <= window.innerWidth)).toBe(true);
+      await expect(page.locator(".intro__esc")).toBeHidden(); // no keyboard hint on touch screens
+      const skip = (await page.getByRole("button", { name: /Skip intro/ }).boundingBox())!;
+      expect(skip.height).toBeGreaterThanOrEqual(44);
+      const layout = film.portraitLayout as { head_top_px: number } | null;
+      if (layout && w / h <= 1) {
+        const scale = Math.max(w / 1080, h / 1920);
+        const headTop = (h - 1920 * scale) / 2 + layout.head_top_px * scale;
+        expect(skip.y + skip.height, "Skip ends above his hair").toBeLessThan(headTop - 8);
+      }
+      const size = await page.locator(".film__roles span").first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+      expect(size).toBeGreaterThanOrEqual(13);
+      await ctx.close();
+    });
+  }
 
   test("reduced-motion visitors get the static composition, not the intro", async ({ browser }) => {
     const ctx = await browser.newContext({ reducedMotion: "reduce" });

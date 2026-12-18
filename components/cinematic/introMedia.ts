@@ -1,35 +1,33 @@
-// Files written by scripts/assets/build-intro.py (see docs/INTRO_VIDEO.md). Beats are seconds into the film,
-// measured from the footage: he touches his sunglasses at 3.0 s, which is when KOVURI appears.
+// The shipping film comes from components/cinematic/introFilm.json, written by `scripts/assets/intro_v3.py pack`
+// (see docs/INTRO_VIDEO.md). Restoring that file to the approved film's entries is the rollback path.
+import film from "./introFilm.json";
+
 export const IDENTITY = ["Applied AI", "Data Engineering", "Autonomous Systems"];
 
+type Poster = { src: string; width: number };
+const srcSet = (list: readonly Poster[]) => list.map((p) => `${p.src} ${p.width}w`).join(", ");
+const last = (list: readonly Poster[]) => list[list.length - 1].src;
+const layout = film.portraitLayout as { head_top_px: number; subject_height_px: number } | null;
+
 export const INTRO = {
-  beats: { kovuri: 3.0, roles: 3.4 },
-  /** Portrait screens get the 9:16 cut; everything else the 16:9 one. */
+  /** Seconds on the film's own clock: KOVURI as his hand comes down from the sunglasses, then the roles. */
+  beats: film.beats,
+  durationS: film.durationS,
+  /** Portrait screens get the 9:16 composition; everything else the 16:9 one. */
   portraitQuery: "(max-aspect-ratio: 1/1)",
-  desktop: {
-    first: "/images/intro/intro-desktop-first.webp",
-    /** Poster widths for srcset; the film covers the screen, so it is shown at max(100vw, 16/9 x 100vh). */
-    firstSrcSet: "/images/intro/intro-desktop-first.webp 1600w",
-    end: "/images/intro/intro-desktop-end.webp",
-    end960: "/images/intro/intro-desktop-end-960.webp",
-  },
-  mobile: {
-    first: "/images/intro/intro-mobile-first.webp",
-    firstSrcSet: "/images/intro/intro-mobile-first.webp 608w",
-    end: "/images/intro/intro-mobile-end.webp",
-  },
+  desktop: { first: last(film.posters.desktopFirst), firstSrcSet: srcSet(film.posters.desktopFirst), end: last(film.posters.desktopEnd), endSrcSet: srcSet(film.posters.desktopEnd) },
+  mobile: { first: last(film.posters.portraitFirst), firstSrcSet: srcSet(film.posters.portraitFirst), end: last(film.posters.portraitEnd), endSrcSet: srcSet(film.posters.portraitEnd) },
+  /** Intrinsic sizes of the two compositions (all posters of one composition share its aspect ratio). */
+  desktopSize: { width: 1600, height: 900 },
+  mobileSize: layout ? { width: 1080, height: 1920 } : { width: 608, height: 1080 },
+  /** Portrait: where his face sits, as a fraction of the frame's height (the home band centres on it). */
+  mobileFaceY: layout ? (layout.head_top_px + 0.07 * layout.subject_height_px) / 1920 : 0.12,
 } as const;
 
 /** One encode of the film. List order is preference: the first playable one at the chosen size wins. */
-export type Rendition = { src: string; type: string; width: number; height: number; portrait?: true; /** only for slow connections */ lite?: true };
+export type Rendition = { src: string; type: string; width: number; height: number; portrait?: boolean; /** only for slow connections */ lite?: boolean };
 
-// One line per rendition (the intro lab rewrites this list on its runner to test candidate ladders).
-export const RENDITIONS: readonly Rendition[] = [
-  { src: "/video/intro-desktop.webm", type: 'video/webm; codecs="vp9"', width: 1600, height: 900 },
-  { src: "/video/intro-desktop.mp4", type: 'video/mp4; codecs="avc1.640028"', width: 1600, height: 900 },
-  { src: "/video/intro-mobile.webm", type: 'video/webm; codecs="vp9"', width: 608, height: 1080, portrait: true },
-  { src: "/video/intro-mobile.mp4", type: 'video/mp4; codecs="avc1.640028"', width: 608, height: 1080, portrait: true },
-];
+export const RENDITIONS: readonly Rendition[] = film.renditions as Rendition[];
 
 export type Viewer = {
   portrait: boolean;

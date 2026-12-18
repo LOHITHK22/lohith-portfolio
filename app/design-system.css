@@ -120,8 +120,11 @@
 /* Intro film (components/cinematic/CinematicIntro.tsx). The video carries the picture, light and the LOHITH
    wordmark (baked behind the subject by scripts/assets/build-intro.py), so the page adds no filters, blurs or
    blend modes on top of it: nothing for the compositor to redo every frame. */
-.intro { position: fixed; inset: 0; z-index: 80; transition: opacity var(--m-scene) var(--e-in-out), visibility 0s linear var(--m-scene); }
-.intro.is-leaving { opacity: 0; visibility: hidden; }
+.intro { position: fixed; inset: 0; z-index: 80; transform-origin: 0 0; }
+/* Leaving: the text and controls go first; the picture settles into the home band (CinematicIntro flyToBand). */
+.intro.is-leaving { pointer-events: none; }
+.intro.is-leaving :is(.film__second, .intro__skip, .film__vignette) { opacity: 0; transition: opacity 0.25s var(--e-out); }
+.intro.is-fading { opacity: 0; transition: opacity 0.6s var(--e-in-out); }
 html[data-intro="skip"] .intro { display: none; }
 .film { background: #050505; color: var(--c-fg); overflow: hidden; }
 .film__frame img, .film__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -130,39 +133,53 @@ html[data-intro="skip"] .intro { display: none; }
 .film[data-playing] .film__video { opacity: 1; }
 .film__vignette { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(120% 95% at 50% 40%, transparent 60%, rgba(0, 0, 0, 0.7) 100%); }
 .film__second {
-  position: absolute; z-index: 3; inset: auto 0 0 0; display: flex; flex-direction: column; align-items: center; gap: 0.8rem;
-  padding: 4rem 1rem clamp(1.75rem, 7vh, 4.5rem); text-align: center;
-  background: linear-gradient(to top, rgba(5, 5, 5, 0.85) 30%, transparent);
+  position: absolute; z-index: 3; inset: auto 0 0 0; display: flex; flex-direction: column; align-items: center; gap: clamp(0.7rem, 1.6vh, 1.1rem);
+  padding: 5rem max(1rem, env(safe-area-inset-left)) max(clamp(1.75rem, 6vh, 4.5rem), env(safe-area-inset-bottom)); text-align: center;
+  background: linear-gradient(to top, rgba(5, 5, 5, 0.82) 35%, transparent);
 }
 .film__kovuri {
-  font-family: var(--f-display); font-size: var(--t-2xl); line-height: 1; letter-spacing: 0.42em; margin-right: -0.42em; color: var(--c-fg);
+  font-family: var(--f-display); font-size: clamp(2.4rem, 1.4rem + 3.6vw, 5rem); line-height: 1; letter-spacing: 0.38em; margin-right: -0.38em; color: #eef0f2;
   opacity: 0; transform: translateY(14px); transition: opacity 0.9s var(--e-out), transform 0.9s var(--e-out);
 }
-.film__roles { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 1.4rem; font-family: var(--f-mono); font-size: var(--t-xs); letter-spacing: 0.28em; color: var(--c-fg-2); }
+/* Readable on phones: at least 13 px, near-white on the dark gradient, one area of focus per line when narrow. */
+.film__roles {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.8rem;
+  font-family: var(--f-mono); font-size: clamp(0.82rem, 0.7rem + 0.45vw, 1.15rem); font-weight: 500; letter-spacing: 0.22em; color: #d9dcdf;
+}
 .film__roles span { opacity: 0; transform: translateY(10px); transition: opacity 0.7s var(--e-out), transform 0.7s var(--e-out); }
-.film__roles span::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 0.6rem; border-radius: 50%; background: var(--c-accent); vertical-align: middle; }
+.film__roles span::before { content: ""; display: inline-block; width: 5px; height: 5px; margin-right: 0.7rem; background: #b9bec4; transform: rotate(45deg); vertical-align: middle; }
 .film__roles span:nth-child(2) { transition-delay: 0.15s; }
 .film__roles span:nth-child(3) { transition-delay: 0.3s; }
-/* KOVURI lands on the sunglasses touch (3.0 s), the roles follow (3.4 s): set from the video clock. */
+@media (max-width: 520px) { .film__roles { flex-direction: column; align-items: center; gap: 0.45rem; } }
+/* KOVURI as his hand comes down from the sunglasses, the roles after it: set from the video clock. */
 .film:is([data-beat="kovuri"], [data-beat="roles"]) .film__kovuri,
 .film[data-beat="roles"] .film__roles span { opacity: 1; transform: none; }
 @keyframes in-fade { from { opacity: 0; } to { opacity: 1; } }
 .intro__skip {
   position: absolute; z-index: 10; top: max(1rem, env(safe-area-inset-top)); right: max(1rem, env(safe-area-inset-right));
+  display: inline-flex; align-items: center; gap: 0.4em;
   min-height: 44px; padding: 0 1.1rem; border-radius: 999px; border: 1px solid var(--c-line);
   background: rgba(5, 5, 5, 0.6); color: var(--c-fg); font-family: var(--f-mono); font-size: var(--t-xs);
   letter-spacing: 0.18em; text-transform: uppercase;
 }
 .intro__skip:hover { border-color: var(--c-accent-hi); }
+/* No keyboard hint on touch-only devices. */
+@media (hover: none) and (pointer: coarse) { .intro__esc { display: none; } }
+/* After the intro: the heading, the three portals and the rest rise in under the settling picture. */
+html[data-reveal] .reveal-in { animation: reveal-rise 0.6s var(--e-out) both; animation-delay: calc(0.2s + var(--i, 0) * 70ms); }
+@keyframes reveal-rise { from { opacity: 0; transform: translateY(14px); } }
 
-/* Home band: the film's last frame, cropped to keep LOHITH and his face in view. */
-.home-band { display: block; height: clamp(13rem, 28svh, 18rem); background: #050505; }
-.home-band img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0%; }
+/* Home band: the film's last frame at full width, positioned to keep LOHITH and his face in view. The image keeps
+   its own size (no object-fit), so the intro can land on it exactly (CinematicIntro flyToBand). */
+.home-band { --band-h: clamp(13rem, 28svh, 18rem); position: relative; display: block; overflow: hidden; height: var(--band-h); background: #050505; }
+.home-band img { position: absolute; left: 0; width: 100%; height: auto; max-width: none;
+  top: clamp(calc(var(--band-h) - 177.78vw), calc(var(--band-h) / 2 - var(--face-y, 0.3) * 177.78vw), 0px); }
 @media (min-aspect-ratio: 1/1) {
-  .home-band { height: clamp(15rem, 34svh, 24rem); }
-  .home-band img { object-position: 50% 14%; }
+  .home-band { --band-h: clamp(15rem, 34svh, 24rem); }
+  .home-band img { top: calc((var(--band-h) - 56.25vw) * 0.14); }
 }
 @media (prefers-reduced-motion: reduce) {
+  html[data-reveal] .reveal-in { animation: none; }
   .grain::after { animation: none !important; }
 }
 
@@ -174,9 +191,8 @@ html[data-intro="skip"] .intro { display: none; }
 @media (min-width: 640px) { .portals { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 1024px) {
   .portals { display: flex; width: 100%; height: clamp(18rem, 40svh, 27rem); gap: 0.9rem; }
-  .portal { flex: 1 1 0; min-width: 0; transition: flex-grow var(--m-slow) var(--e-cine), border-color var(--m-base); }
-  .portals[data-active] .portal { flex-grow: 0.92; }
-  .portals[data-active] .portal[data-on] { flex-grow: 1.3; }
+  /* Equal widths always: hover lifts the light and moves the art, it never resizes a card. */
+  .portal { flex: 1 1 0; min-width: 0; transition: border-color var(--m-base), transform var(--m-base) var(--e-out); }
 }
 .portal {
   --mx: 0; --my: 0;
@@ -185,7 +201,10 @@ html[data-intro="skip"] .intro { display: none; }
   border: 1px solid var(--c-line); color: var(--c-fg);
   container-type: inline-size;
 }
-.portal:hover, .portal[data-on] { border-color: rgba(255, 120, 73, 0.55); }
+.portal:hover, .portal[data-on] { border-color: rgba(214, 218, 222, 0.5); }
+.portal:active { transform: scale(0.99); }
+.portal__art { transition: transform var(--m-slow) var(--e-out); }
+.portal[data-on] .portal__art { transform: scale(1.025); }
 .portal--recruiter:hover, .portal--recruiter[data-on] { border-color: rgba(26, 23, 20, 0.45); }
 .portal:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .portal__art { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
@@ -205,8 +224,8 @@ html[data-intro="skip"] .intro { display: none; }
 .portal--recruiter .portal__text { background: linear-gradient(to top, rgba(251, 248, 241, 0.97) 35%, rgba(251, 248, 241, 0.7) 75%, transparent); }
 .portal__num { font-family: var(--f-mono); font-size: var(--t-xs); letter-spacing: 0.2em; color: var(--c-fg-2); }
 .portal__title {
-  font-family: var(--f-display); text-transform: uppercase; line-height: 0.95; letter-spacing: 0.01em; white-space: nowrap;
-  font-size: min(clamp(1.6rem, 1rem + 2vw, 3rem), 17cqi);
+  font-family: var(--f-display); text-transform: uppercase; line-height: 0.95; letter-spacing: 0.015em; white-space: nowrap;
+  font-size: min(clamp(1.7rem, 0.9rem + 1.9vw, 3rem), 11.5cqi);
 }
 .portal__desc { max-width: 30ch; font-size: var(--t-sm); line-height: 1.45; color: var(--c-fg-2); }
 .portal__cta {
@@ -226,10 +245,13 @@ html[data-intro="skip"] .intro { display: none; }
   .portal__num { display: none; }
   .portal__text { max-width: 70%; padding: 0.9rem 1rem; background: linear-gradient(to right, rgba(5, 5, 5, 0.94) 60%, rgba(5, 5, 5, 0.5) 85%, transparent); }
   .portal--recruiter .portal__text { background: linear-gradient(to right, rgba(251, 248, 241, 0.97) 60%, rgba(251, 248, 241, 0.6) 85%, transparent); }
-  .portal__title { font-size: 1.9rem; }
+  .portal__title { font-size: min(1.75rem, 9.5vw); }
   .portal__desc { font-size: 0.8rem; line-height: 1.35; }
   .portal__cta { margin-top: 0.15rem; white-space: nowrap; font-size: 0.7rem; letter-spacing: 0.08em; }
-  .portal__diagram, .portal__clock { left: auto; right: 2%; top: 8%; width: 40%; height: 84%; }
+  .portal__diagram { left: auto; right: 2%; top: 8%; width: 40%; height: 84%; }
+  .portal__code { display: none; }
+  .portal__journey { left: auto; right: 4%; top: 10%; width: 34%; }
+  .portal__journey li:nth-child(-n + 2) { display: none; }
   .portal__print { right: 7%; top: 14%; width: 23%; }
   .portal__tag { display: none; }
 }
@@ -250,6 +272,8 @@ html[data-intro="skip"] .intro { display: none; }
 .portal--recruiter { color: var(--r-fg); border-color: rgba(0, 0, 0, 0.12); }
 .portal--recruiter .portal__num, .portal--recruiter .portal__desc { color: var(--r-fg-2); }
 .portal--recruiter .portal__cta { color: var(--r-accent); }
+.portal--developer .portal__cta { color: #e3e6e9; }
+.portal--visitor .portal__cta { color: #ffc49a; }
 .portal__art--recruiter { background: linear-gradient(160deg, #fbf8f1 0%, #ece5d6 100%); }
 .portal__rule { position: absolute; left: 8%; right: 8%; top: 12%; height: 1px; background: rgba(26, 23, 20, 0.25); box-shadow: 0 10px 0 rgba(26, 23, 20, 0.12), 0 20px 0 rgba(26, 23, 20, 0.08); }
 .portal__print {
@@ -262,32 +286,33 @@ html[data-intro="skip"] .intro { display: none; }
   font-family: var(--f-mono); font-size: 0.65rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--r-fg-2);
 }
 
-/* 02 Developer: a legible, live-looking data flow (labels are real text, dots are CSS). */
+/* 02 Developer: graphite and silver; a legible data flow above a verbatim excerpt of the source. */
 .portal__art--developer {
   background:
-    linear-gradient(rgba(126, 226, 168, 0.05) 1px, transparent 1px) 0 0 / 24px 24px,
-    linear-gradient(90deg, rgba(126, 226, 168, 0.05) 1px, transparent 1px) 0 0 / 24px 24px,
-    linear-gradient(180deg, #111416, #0a0c0d);
+    linear-gradient(rgba(214, 218, 222, 0.045) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, rgba(214, 218, 222, 0.045) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(180deg, #16191c, #0b0d0f);
 }
-.portal__diagram { position: absolute; left: 6%; top: 5%; width: 88%; height: 50%; overflow: visible; }
-.flow-node { fill: rgba(10, 12, 13, 0.9); stroke: rgba(126, 226, 168, 0.55); stroke-width: 1; }
-.flow-label { fill: #cfe9da; font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.02em; }
-.flow-line { fill: none; stroke: rgba(126, 226, 168, 0.3); stroke-width: 1; }
-.flow-dots { fill: none; stroke: #7ee2a8; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 1 13; animation: flow 1.6s linear infinite; }
+.portal__diagram { position: absolute; left: 6%; top: 5%; width: 88%; height: 44%; overflow: visible; }
+.flow-node { fill: rgba(12, 14, 16, 0.92); stroke: rgba(214, 218, 222, 0.5); stroke-width: 1; }
+.flow-label { fill: #e3e6e9; font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.02em; }
+.flow-line { fill: none; stroke: rgba(214, 218, 222, 0.28); stroke-width: 1; }
+.flow-dots { fill: none; stroke: #d6dade; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 1 13; animation: flow 1.6s linear infinite; }
 @keyframes flow { to { stroke-dashoffset: -28; } }
+.portal__code {
+  position: absolute; left: 7%; right: 7%; top: 50%; margin: 0; padding: 0.6rem 0.75rem; overflow: hidden; white-space: pre;
+  font-family: var(--f-mono); font-size: 10.5px; line-height: 1.5; color: #b9c0c6; border-left: 1px solid rgba(214, 218, 222, 0.35);
+  background: rgba(8, 9, 10, 0.55);
+}
+.portal__code-path { color: #8e969c; }
 
-/* 03 Visitor: a dial rising like a sun over a horizon; the hand sweeps across the milestone years. */
-.portal__art--visitor { background: radial-gradient(90% 60% at 50% 30%, rgba(255, 120, 73, 0.28), transparent 70%), linear-gradient(180deg, #1a0f0a, #070605 75%); }
-.portal__sun { position: absolute; left: 50%; top: 4%; width: 70%; aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: radial-gradient(circle, rgba(255, 154, 118, 0.25), transparent 65%); filter: blur(6px); }
-.portal__clock { position: absolute; left: 6%; top: 6%; width: 88%; height: 50%; overflow: visible; }
-.clock-rim { fill: none; stroke: rgba(255, 196, 170, 0.5); stroke-width: 1.5; }
-.clock-inner { fill: rgba(255, 120, 73, 0.05); stroke: rgba(255, 196, 170, 0.18); stroke-width: 1; stroke-dasharray: 2 4; }
-.clock-tick { stroke: rgba(255, 196, 170, 0.6); stroke-width: 1; }
-.clock-year { fill: #f4e6dc; font-family: var(--f-mono); font-size: 11px; }
-.clock-hand { animation: sweep 9s var(--e-in-out) infinite alternate; }
-.clock-hand line { stroke: #ff7849; stroke-width: 2; stroke-linecap: round; }
-.clock-hand circle { fill: #ff7849; }
-@keyframes sweep { from { transform: rotate(-62deg); } to { transform: rotate(62deg); } }
+/* 03 Visitor: warm, low cinematic light over the journey's real milestones (no sun, no horizon). */
+.portal__art--visitor { background: linear-gradient(160deg, #2a170e 0%, #120a07 55%, #080605 100%); }
+.portal__light { position: absolute; inset: -20% -10% auto auto; width: 75%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(255, 176, 120, 0.18), transparent 62%); }
+.portal__journey { position: absolute; left: 8%; right: 8%; top: 9%; margin: 0; padding: 0; list-style: none; display: grid; gap: 0.15rem; border-left: 1px solid rgba(255, 206, 170, 0.35); }
+.portal__journey li { display: grid; grid-template-columns: 3.4em minmax(0, 1fr); gap: 0.6rem; padding: 0.3rem 0 0.3rem 0.8rem; font-size: 12px; line-height: 1.3; color: #f1e3d8; }
+.portal__year { font-family: var(--f-mono); color: #ffc49a; }
+.portal__step { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 
 /* Small entrance fades for re-rendered content (architecture steps, audit-trail lines). */
@@ -298,8 +323,9 @@ html[data-intro="skip"] .intro { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .step-in, .log-in { animation: none; }
-  .flow-dots, .clock-hand { animation: none; }
-  .portal, .portal__art [data-depth] { transition: none; }
+  .flow-dots { animation: none; }
+  .portal, .portal__art, .portal__art [data-depth] { transition: none; }
+  .portal[data-on] .portal__art { transform: none; }
   .portal__art [data-depth] { transform: none; }
 }
 

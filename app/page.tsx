@@ -38,20 +38,21 @@ export default function Home() {
         <main id="main-content">
           <section aria-labelledby="hero-name" className="relative">
             {/* The film's last frame: the intro fades straight into it. LOHITH is part of the frame (behind him). */}
-            <picture className="home-band">
-              <source media={INTRO.portraitQuery} srcSet={INTRO.mobile.end} width={608} height={1080} />
-              {/* eslint-disable-next-line @next/next/no-img-element -- static frames from the film, two widths */}
-              <img
-                src={INTRO.desktop.end}
-                srcSet={`${INTRO.desktop.end960} 960w, ${INTRO.desktop.end} 1600w`}
-                sizes="100vw"
-                width={1600}
-                height={900}
-                alt="Lohith Kovuri in a black suit on a dark stage, his first name in large letters behind him"
-                fetchPriority="high"
-                decoding="async"
-              />
-            </picture>
+            <div className="home-band" style={{ ["--face-y" as string]: INTRO.mobileFaceY.toFixed(3) }}>
+              <picture>
+                <source media={INTRO.portraitQuery} srcSet={INTRO.mobile.endSrcSet} sizes="100vw" {...INTRO.mobileSize} />
+                {/* eslint-disable-next-line @next/next/no-img-element -- static frames from the film */}
+                <img
+                  src={INTRO.desktop.end}
+                  srcSet={INTRO.desktop.endSrcSet}
+                  sizes="100vw"
+                  {...INTRO.desktopSize}
+                  alt="Lohith Kovuri in a black suit in a dark studio, his first name in large silver letters behind him"
+                  fetchPriority="high"
+                  decoding="async"
+                />
+              </picture>
+            </div>
             <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-cine-bg via-cine-bg/70 to-transparent pt-16">
               <div className="shell-wide flex flex-col gap-1.5 pb-4 sm:flex-row sm:items-end sm:justify-between sm:pb-5">
                 <h1 id="hero-name" className="font-anton text-2xl uppercase tracking-[0.08em] sm:text-3xl">
@@ -63,14 +64,11 @@ export default function Home() {
           </section>
 
           <section aria-labelledby="choose-heading" className="shell-wide pb-16 pt-5 lg:pt-6">
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-              <div>
-                <p className="eyebrow text-cine-hi">Choose your way in</p>
-                <h2 id="choose-heading" tabIndex={-1} className="f-display mt-2 text-[length:var(--t-2xl)] focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0">
-                  Who&rsquo;s visiting today?
-                </h2>
-              </div>
-              <p className="hidden max-w-md text-[length:var(--t-md)] text-cine-fg2 sm:block lg:pb-2 lg:text-right">Choose how you&rsquo;d like to explore my work.</p>
+            <div className="reveal-in flex flex-col gap-1.5 sm:gap-3 lg:flex-row lg:items-end lg:justify-between">
+              <h2 id="choose-heading" tabIndex={-1} className="f-display text-[length:var(--t-2xl)] uppercase leading-none tracking-[0.02em] focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0">
+                Who&rsquo;s visiting today?
+              </h2>
+              <p className="max-w-md text-[length:var(--t-md)] text-cine-fg2 lg:pb-1 lg:text-right">Choose how you&rsquo;d like to explore my work.</p>
             </div>
             <div className="mt-4 sm:mt-6">
               <ExperienceSelector />

@@ -8,11 +8,13 @@ import { ArrowRight } from "lucide-react";
 import { allExperienceModes, experienceModes, type ExperienceId } from "@/data/experiences";
 import { profile } from "@/data/profile";
 import { milestones } from "@/data/timeline";
+import { pipelineMedicExcerpts } from "@/data/codeExcerpts";
 import { getPreference, rememberEnabled, savePreference, setRemember } from "@/lib/experiencePreference";
 
 /*
- * Three art-directed portals (the AI Lab is reached from Developer and Visitor). Every layer is CSS/SVG (plus the real recruiter photograph): no generated
- * imagery. Layers carry data-depth; the pointer moves them by different amounts (--mx/--my set per
+ * Three art-directed portals (the AI Lab is reached from Developer and Visitor): ivory editorial with the real
+ * photograph, graphite and silver with real code, warm light over the real milestones. Every layer is CSS/SVG
+ * or real content: no generated imagery. Layers carry data-depth; the pointer moves them by different amounts (--mx/--my set per
  * portal, mouse only), which reads as parallax. All motion is CSS and stops under reduced motion.
  */
 
@@ -28,7 +30,7 @@ function RecruiterArt() {
   );
 }
 
-// Data moving through a PipelineMedic-style system. 12-unit labels in a 200-wide viewBox stay legible at card size.
+// A PipelineMedic-style data flow in graphite and silver, beside a verbatim excerpt of its source.
 const DEV_NODES = [
   { x: 14, y: 14, t: "Kafka" },
   { x: 110, y: 14, t: "Python" },
@@ -37,6 +39,9 @@ const DEV_NODES = [
   { x: 62, y: 134, t: "MCP tools" },
 ] as const;
 const DEV_FLOWS = ["M90 28h20", "M148 42v32", "M52 74V42", "M148 102 L120 134", "M80 134 L52 102"];
+// The first lines of a real excerpt (data/codeExcerpts.ts, pinned to a commit of the public repository).
+const EXCERPT = pipelineMedicExcerpts[0];
+const EXCERPT_LINES = EXCERPT.code.split("\n").filter((l) => !l.startsWith("#")).slice(0, 4);
 function DeveloperArt() {
   return (
     <div className="portal__art portal__art--developer" aria-hidden="true">
@@ -54,34 +59,28 @@ function DeveloperArt() {
           </g>
         ))}
       </svg>
+      <pre className="portal__code" data-depth="1">
+        <span className="portal__code-path">{EXCERPT.path}</span>
+        {"\n" + EXCERPT_LINES.join("\n")}
+      </pre>
     </div>
   );
 }
 
-// A preview of the visitor time machine: a dial rising like a sun, real milestone years on its rim.
+// The journey as a strip of real milestones (data/timeline.ts): year and title, warm light, no imagery invented.
 function VisitorArt() {
-  const years = Array.from(new Set(milestones.map((m) => m.year)));
-  // Evenly spaced by order, not by value, so neighbouring years never overlap.
-  const angle = (y: number) => -60 + (years.indexOf(y) / Math.max(1, years.length - 1)) * 120;
+  const items = milestones.slice(-4);
   return (
     <div className="portal__art portal__art--visitor" aria-hidden="true">
-      <span className="portal__sun" data-depth="1" />
-      <svg className="portal__clock" data-depth="2" viewBox="-110 -108 220 118" preserveAspectRatio="xMidYMin meet">
-        <circle r="96" className="clock-rim" />
-        <circle r="80" className="clock-inner" />
-        {Array.from({ length: 29 }, (_, i) => -70 + i * 5).map((a) => (
-          <line key={a} x1="0" y1="-96" x2="0" y2={a % 35 === 0 ? -86 : -91} transform={`rotate(${a})`} className="clock-tick" />
+      <span className="portal__light" data-depth="1" />
+      <ol className="portal__journey" data-depth="2">
+        {items.map((m) => (
+          <li key={m.id}>
+            <span className="portal__year">{m.year}</span>
+            <span className="portal__step">{m.title}</span>
+          </li>
         ))}
-        {years.map((y) => (
-          <text key={y} transform={`rotate(${angle(y)}) translate(0 -66) rotate(${-angle(y)})`} textAnchor="middle" dominantBaseline="middle" className="clock-year">
-            {y}
-          </text>
-        ))}
-        <g className="clock-hand">
-          <line x1="0" y1="4" x2="0" y2="-88" />
-          <circle r="4" />
-        </g>
-      </svg>
+      </ol>
     </div>
   );
 }
@@ -161,7 +160,8 @@ export function ExperienceSelector() {
                 refs.current[i] = el;
               }}
               href={m.href}
-              className={`portal portal--${m.id}`}
+              className={`portal portal--${m.id} reveal-in`}
+              style={{ ["--i" as string]: i + 1 }}
               data-on={active === m.id ? "" : undefined}
               onMouseEnter={() => setActive(m.id)}
               onFocus={() => setActive(m.id)}
@@ -171,7 +171,9 @@ export function ExperienceSelector() {
             >
               <Art />
               <span className="portal__text">
-                <span className="portal__num">{m.num}</span>
+                <span className="portal__num">
+                  {m.num} — {m.label.toUpperCase()}
+                </span>
                 <span className="portal__title">{m.title}</span>
                 <span className="portal__desc">{m.description}</span>
                 <span className="portal__cta">

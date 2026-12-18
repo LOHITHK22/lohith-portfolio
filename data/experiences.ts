@@ -5,7 +5,7 @@ export type ExperienceId = "recruiter" | "developer" | "visitor" | "explorer";
 export type ExperienceMode = {
   id: ExperienceId;
   num: string;
-  /** Portal headline (one word, so it never wraps awkwardly). */
+  /** Portal headline, in the visitor's own voice ("I'm a Recruiter"). */
   title: string;
   /** The visitor's own words, used in the Switch menu and command search. */
   tagline: string;
@@ -21,30 +21,30 @@ export const experienceModes: ExperienceMode[] = [
   {
     id: "recruiter",
     num: "01",
-    title: "Recruiter",
+    title: "I'm a Recruiter",
     tagline: "I'm hiring.",
-    description: "Experience, achievements, resume and hiring information.",
-    cta: "View professional profile",
+    description: "Experience, measurable impact, skills and resume.",
+    cta: "View Professional Profile",
     href: "/recruiter",
     label: "Recruiter",
   },
   {
     id: "developer",
     num: "02",
-    title: "Developer",
+    title: "I'm a Developer",
     tagline: "I'm a developer.",
-    description: "Architecture, source code, AI agents and engineering demos.",
-    cta: "Explore my systems",
+    description: "Architecture, engineering decisions and real code.",
+    cta: "Explore the Engineering",
     href: "/developer",
     label: "Developer",
   },
   {
     id: "visitor",
     num: "03",
-    title: "Visitor",
+    title: "I'm a Visitor",
     tagline: "I'm just looking around.",
-    description: "Personal journey, creative work and interactive storytelling.",
-    cta: "Discover my story",
+    description: "My journey, projects and the ideas behind them.",
+    cta: "Discover My Story",
     href: "/visitor",
     label: "Visitor",
   },
