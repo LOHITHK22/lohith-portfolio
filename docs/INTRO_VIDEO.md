@@ -229,3 +229,17 @@ machines keep their buffers elsewhere; these figures are for the runner, not a d
 all five pages; mobile 96; accessibility 100; SEO 100; best practices 96 (only the `/_vercel/insights`
 script, which exists on Vercel and not on a local `next start`); CLS 0. Simulated mobile LCP 2.61–2.76 s
 (Phase 4.5 build: 2.53–2.73 s), inside the exception accepted in Phase 4.2.
+
+**Independent review** (`.github/workflows/phase47-independent.yml`: NOVA and PRISM from the agents
+branch, read-only; runs 50404810216, 50406147801, 50407285888):
+- NOVA: beats 3.01–3.03 s and 3.41–3.43 s (KOVURI, roles); first frame 417–886 ms; no stalls; the
+  selector appears 300–326 ms after the end with no blank frame; reduced motion fetches no media. Dropped
+  frames on the runner vary between runs (1–4/160, an earlier run 4–11/160 at 1920 while recording).
+- NOVA's duration and portrait-size findings are expected: its `INTRO_EXPECT` still describes the approved
+  10.07 s film. Its portrait layering finding is a false positive: it samples a band at 17% of the height,
+  just above his hair in the portrait film (head top at 18.7%); the screenshot shows him in front of LOHITH.
+  Desktop layering passes.
+- PRISM: the distance to the Design A reference rises from 0.05 to 0.214 because the reference is the live
+  teal home page, which the cinematic redesign replaces (the reference itself is unchanged, on purpose).
+  Small text 24 → 3 (desktop) and 24 → 0 (phone). The four home footer links it counted as small (16 px
+  tall) are now 44 px; the remaining one is the "remember" checkbox, whose 44 px label is the target.
