@@ -202,6 +202,15 @@ class Ctx:
         x1, y1 = min(self.ox + w, self.W), min(self.oy + h, self.H)
         f[y0:y1, x0:x1] = f_scaled[y0 - self.oy:y1 - self.oy, x0 - self.ox:x1 - self.ox]
         m[y0:y1, x0:x1] = m_scaled[y0 - self.oy:y1 - self.oy, x0 - self.ox:x1 - self.ox]
+        # Fade the footage's own background into the studio over its top and bottom edges (no visible seam);
+        # the matte keeps him untouched.
+        r = np.ones(self.H, np.float32)
+        ramp = 56
+        k = np.clip(np.arange(self.H, dtype=np.float32) - y0, 0, ramp) / ramp
+        k = np.minimum(k, np.clip(y1 - 1 - np.arange(self.H, dtype=np.float32), 0, ramp) / ramp)
+        r[y0:y1] = (k * k * (3 - 2 * k))[y0:y1]
+        w = (m + (1 - m) * r[:, None])[..., None]
+        f = f * w + bgl * (1 - w)
         return f, m
 
     def frame(self, f, m, t, bgl):
