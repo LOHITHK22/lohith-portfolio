@@ -146,3 +146,29 @@ On mobile, every variant shows LOHITH behind the subject, a blank gap of 0 ms an
 CRF 19 vs CRF 23: face and hair detail are equal. CRF 23 has a softer subject edge (2.84 vs 2.28) and is 44% smaller with a faster first frame. The visible difference is limited to the edge.
 
 **Player note:** `CinematicIntro` prefers WebM whenever `canPlayType` reports VP9, so Chrome plays the WebM. The lab played the H.264 variants by pointing both slots at the MP4 on the runner only. Shipping Design A as H.264-first needs a source-order change in the player. That is a separate, reviewable change; it is not made.
+
+## Premium 4K candidate (intro 4k run 50223704764, intro 4k compare run 50234071439, 2026-12-18)
+
+**Result: partially native 4K.** The studio background and LOHITH are rendered at each film's own size. The subject is the 1080p source (H.264 1.86 Mbit/s, 30 fps, 8-bit, untagged colour), upscaled with the spline scaler: 1.33× for 1440p, 1.78× for portrait and 2× for 4K. A 540p round trip keeps subject SSIM at 0.9941, so the real detail is close to 540p. No native 4K or higher-bitrate original exists. The scalers tested (spline, lanczos, bicubic, bilinear) score within 0.0002 SSIM of each other. Nothing generative or sharpened is used.
+
+Candidate ladder: one file per visit, picked by `pickIntroRendition`.
+
+| Screen | Film (AV1 CRF 30, then HEVC CRF 22, then H.264 CRF 20) | AV1 size |
+|---|---|---|
+| 4K / DPR 2 | a-2160 | 1.96 MB |
+| 1440p | a-1440 | 1.05 MB |
+| 1080p laptop | a-1080 | 0.74 MB |
+| Phone (portrait) | a-portrait 1080×1920 | 1.02 MB |
+| 2g/3g (`effectiveType`) | lite: AV1 CRF 38 → HEVC CRF 26 → H.264 CRF 24 | 0.42 MB |
+| Data Saver | still only | — |
+
+The premium masters are H.264 CRF 16: 15.7 MB at 4K, 8.2 MB at 1440p, 4.9 MB at 1080p and 6.2 MB for portrait. Fidelity to the source counts only the subject's own pixels, measured on the source grid. Face SSIM is 0.981 (4K web) and 0.973 (1080 web), against 0.965 for the approved desktop webm.
+
+Real page in Chrome on a CI runner (no GPU, unrecorded pass):
+- **First frame:** 4K 1180 ms vs 1400 ms approved; 1080 laptop 636 vs 503 ms; slow 3G 3366 vs 3064 ms.
+- **Dropped frames:** at most 5/302 in any scenario.
+- **Other checks:** CLS 0 everywhere; beats within 40 ms; LOHITH stays behind the subject.
+- **Memory:** about 460 MB more on 4K.
+- **NOVA:** flags the portrait size as unexpected, because the candidate dims are not in `INTRO_EXPECT`. Its runner frame-drop counts vary from run to run.
+
+Not live: the candidate exists only on the runner, and `public/` and `introMedia.ts` still ship the approved film. Review page and durable copies: `C:\Lohith\intro-4k-review\bundle`, plus the GitHub artifacts `intro-4k-review` and `intro-4k-*` (90 days).
