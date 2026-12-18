@@ -212,12 +212,13 @@ class Ctx:
             ys = np.nonzero((m > 0.5).sum(1) > 3)[0]
             if len(ys):
                 cx = float((m.sum(0) * self.xs).sum() / max(m.sum(), 1))
-                cy = ys.min() + 0.33 * (ys.max() - ys.min())
+                cy = ys.min() + 0.42 * (ys.max() - ys.min())
                 self.cen = (cx, cy) if self.cen is None else (0.85 * self.cen[0] + 0.15 * cx, 0.85 * self.cen[1] + 0.15 * cy)
             if self.cen:
                 sx = (0.16 if self.layout == "desktop" else 0.34) * W
-                pool = np.exp(-(((self.ys - self.cen[1]) / (0.32 * H)) ** 2))[:, None] * np.exp(-(((self.xs - self.cen[0]) / sx) ** 2))[None, :]
-                e += pool[..., None] * self.key * 0.075
+                sy = (0.40 if self.layout == "desktop" else 0.26) * H  # reaches his legs, not just the shoulders
+                pool = np.exp(-(((self.ys - self.cen[1]) / sy) ** 2))[:, None] * np.exp(-(((self.xs - self.cen[0]) / sx) ** 2))[None, :]
+                e += pool[..., None] * self.key * 0.10
         kk = bi.ease((t - tl["word_in_s"]) / (tl["word_full_s"] - tl["word_in_s"]))
         if kk > 0:
             dy = int(round((1 - kk) * H * 0.02))
@@ -445,7 +446,7 @@ def main():
     ap.add_argument("--cut", choices=list(CUTS), default="b")
     ap.add_argument("--rendition", choices=list(RENDITIONS), default="1080")
     ap.add_argument("--enhance", choices=list(METHODS), default="none")
-    ap.add_argument("--matte", choices=["plain", "guided"], default="guided")
+    ap.add_argument("--matte", choices=["plain", "guided"], default="plain")
     ap.add_argument("--scaler", default="spline")
     ap.add_argument("--mattes", default="build/mattes")
     ap.add_argument("--renders", default="build/v3")

@@ -20,9 +20,11 @@ concurrency:
 
 env:
   # enhance: only the clean-up evaluation. render: evaluation plus every cut and rendition, then the pack.
-  STAGE: enhance
+  # Chosen from the evaluation (run 50387953693): no clean-up showed a visible gain without smoothing or new
+  # extremes, and the guided matte let LOHITH show through the shoulder edge. Untouched footage, plain matte.
+  STAGE: render
   ENHANCE: none
-  MATTE: guided
+  MATTE: plain
 
 jobs:
   enhance:
