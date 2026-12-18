@@ -26,7 +26,14 @@ export function absoluteUrlFindings(html, expectedOrigin, page = "/") {
     } catch {
       continue;
     }
-    for (const [key, value] of walk(data)) if ((key === "url" || key === "image") && typeof value === "string" && /^https?:/.test(value)) add(`json-ld ${key}`, value);
+    // Only the page's own entities (top level or @graph): nested authors, publishers and sameAs links may
+    // legitimately point elsewhere (e.g. a project's author url is a GitHub profile).
+    const entities = Array.isArray(data) ? data : Array.isArray(data?.["@graph"]) ? data["@graph"] : [data];
+    for (const e of entities)
+      for (const key of ["url", "image"]) {
+        const v = typeof e?.[key] === "string" ? e[key] : e?.[key]?.url;
+        if (typeof v === "string" && /^https?:/.test(v)) add(`json-ld ${key}`, v);
+      }
   }
   return found;
 }

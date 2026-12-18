@@ -141,3 +141,23 @@ test("MEND fixtures: ATLAS reaches each scenario's expected decision from its op
     for (const [id, act] of Object.entries(sc.expect.decisions ?? {})) assert.equal(p.tasks.find((t) => t.id === id).decision.action, act, `${name}: ${id}`);
   }
 });
+
+import { absoluteUrlFindings } from "../mend/core.mjs";
+import { hostAllowed } from "../lib.mjs";
+
+test("wrong-origin detector checks the page's own entity, not nested authors (candidate false positive)", () => {
+  const project = `<script type="application/ld+json">{"@type":"SoftwareSourceCode","name":"x","author":{"@type":"Person","url":"https://github.com/LOHITHK22"}}</script>`;
+  assert.deepEqual(absoluteUrlFindings(project, SITE, "/projects/x"), []);
+  const home = `<script type="application/ld+json">{"@type":"Person","url":"http://localhost:3000","image":{"@type":"ImageObject","url":"http://localhost:3000/p.webp"},"sameAs":["https://github.com/x"]}</script>`;
+  assert.deepEqual(absoluteUrlFindings(home, SITE).map((f) => f.where), ["json-ld url", "json-ld image"]);
+  const graph = `<script type="application/ld+json">{"@graph":[{"@type":"WebSite","url":"http://localhost:3000"}]}</script>`;
+  assert.equal(absoluteUrlFindings(graph, SITE).length, 1);
+});
+
+test("allowlist: an exact candidate origin is allowed, nothing else over http", () => {
+  const hosts = ["lohithkovuri.store", "http://localhost:3200"];
+  assert.ok(hostAllowed("http://localhost:3200/event", hosts));
+  assert.ok(!hostAllowed("http://localhost:3201/", hosts));
+  assert.ok(!hostAllowed("http://lohithkovuri.store/", hosts));
+  assert.ok(hostAllowed("https://lohithkovuri.store/", hosts));
+});

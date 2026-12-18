@@ -33,7 +33,10 @@ const config = loadConfig();
 const env = process.env;
 // AGENTS_SITE checks a candidate build (e.g. http://localhost:3200 in CI) instead of production. Results about a
 // candidate must never be published as the live site's record, so that always forces a dry run.
-if (env.AGENTS_SITE) config.site = env.AGENTS_SITE;
+if (env.AGENTS_SITE) {
+  config.site = env.AGENTS_SITE;
+  config.allowedHosts = [...config.allowedHosts, new URL(env.AGENTS_SITE).origin]; // that exact origin only
+}
 const dryRun = Boolean(args["dry-run"]) || env.AGENTS_DRY_RUN === "true" || Boolean(env.AGENTS_SITE);
 const useGit = !args["no-git"] && env.GITHUB_ACTIONS === "true";
 const only = args.only ? String(args.only).toLowerCase().split(",") : null;
