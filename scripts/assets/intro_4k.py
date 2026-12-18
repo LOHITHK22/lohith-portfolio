@@ -164,8 +164,8 @@ def scalers(out):
     res = {}
     for s in SCALERS:
         k = 3 if has_vmaf() else 2
-        graph = (f"[0:v]scale=1920:1080:flags={s}+accurate_rnd+full_chroma_int,format=yuv420p,split={k}[a1][a2]{'[a3]' if k == 3 else ''};"
-                 f"[1:v]format=yuv420p,split={k}[b1][b2]{'[b3]' if k == 3 else ''};[a1][b1]ssim[o1];[a2][b2]psnr[o2]")
+        graph = (f"[0:v]scale=1920:1080:flags={s}+accurate_rnd+full_chroma_int,format=yuv420p,setpts=N/(30*TB),split={k}[a1][a2]{'[a3]' if k == 3 else ''};"
+                 f"[1:v]format=yuv420p,setpts=N/(30*TB),split={k}[b1][b2]{'[b3]' if k == 3 else ''};[a1][b1]ssim[o1];[a2][b2]psnr[o2]")
         maps = ["-map", "[o1]", "-f", "null", "-", "-map", "[o2]", "-f", "null", "-"]
         if k == 3:
             graph += f";[a3][b3]libvmaf=n_threads=4:log_fmt=json:log_path={out}/vmaf-{s}.json[o3]"
