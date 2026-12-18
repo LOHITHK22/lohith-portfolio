@@ -1,6 +1,96 @@
 {
-  "updatedAt": "2026-12-18T00:48:56.074Z",
+  "updatedAt": "2026-12-18T01:11:16.867Z",
   "entries": [
+    {
+      "id": "gh-50198935632-1",
+      "at": "2026-12-18T01:11:16.867Z",
+      "trigger": "push",
+      "runUrl": "https://github.com/LOHITHK22/lohith-portfolio/actions/runs/50198935632",
+      "discovered": [
+        {
+          "id": "absolute-url-host",
+          "title": "Published URLs point at the wrong origin",
+          "owner": "MEND",
+          "tier": "P1",
+          "findings": 9,
+          "action": "verify-only",
+          "reason": "open PR #22 already proposes site-url-production-fallback; re-verify it against current main, no new PR"
+        },
+        {
+          "id": "crawl-basics",
+          "title": "robots.txt / sitemap.xml missing",
+          "owner": "MEND",
+          "tier": "P2",
+          "findings": 2,
+          "action": "defer",
+          "reason": "open PR #20 already changes app/robots.ts, app/sitemap.ts"
+        },
+        {
+          "id": "heading-structure",
+          "title": "Server HTML without exactly one h1",
+          "owner": "SENTINEL",
+          "tier": "P2",
+          "findings": 1,
+          "action": "report",
+          "reason": "no typed repair; recorded for SENTINEL"
+        }
+      ],
+      "selected": {
+        "id": "absolute-url-host",
+        "repair": "site-url-production-fallback",
+        "action": "verify-only"
+      },
+      "issue": null,
+      "implementation": {
+        "repair": "site-url-production-fallback",
+        "files": [
+          "app/layout.tsx"
+        ],
+        "changedLines": 1
+      },
+      "verification": {
+        "checks": {
+          "lint": true,
+          "typecheck": true,
+          "agent unit tests": true,
+          "production build": true,
+          "serve and re-run detectors": true
+        },
+        "attempts": {
+          "lint": 1,
+          "typecheck": 1,
+          "agent unit tests": 1,
+          "production build": 1,
+          "serve and re-run detectors": 1
+        },
+        "findingsAfter": 3
+      },
+      "comparison": {
+        "resolved": [
+          "absolute-url-host|/|og:url",
+          "absolute-url-host|/|og:image",
+          "absolute-url-host|/recruiter|og:url",
+          "absolute-url-host|/recruiter|og:image",
+          "absolute-url-host|/event|og:url",
+          "absolute-url-host|/event|og:image",
+          "absolute-url-host|/event|canonical",
+          "absolute-url-host|/projects/pipelinemedic-ai|og:url",
+          "absolute-url-host|/projects/pipelinemedic-ai|og:image"
+        ],
+        "remaining": [],
+        "regressions": []
+      },
+      "outcome": "verified-not-proposed",
+      "reasons": [
+        "open PR #22 already changes app/layout.tsx",
+        "open PR #20 already changes app/layout.tsx",
+        "verify-only: open PR #22 already proposes site-url-production-fallback; re-verify it against current main, no new PR"
+      ],
+      "pr": null,
+      "branch": null,
+      "costUsd": 0,
+      "errors": []
+    },
     {
       "id": "gh-50195713978-1",
       "at": "2026-12-18T00:48:56.074Z",
