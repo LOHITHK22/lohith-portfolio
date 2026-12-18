@@ -172,3 +172,60 @@ Real page in Chrome on a CI runner (no GPU, unrecorded pass):
 - **NOVA:** flags the portrait size as unexpected, because the candidate dims are not in `INTRO_EXPECT`. Its runner frame-drop counts vary from run to run.
 
 Not live: the candidate exists only on the runner, and `public/` and `introMedia.ts` still ship the approved film. Review page and durable copies: `C:\Lohith\intro-4k-review\bundle`, plus the GitHub artifacts `intro-4k-review` and `intro-4k-*` (90 days).
+
+## Phase 4.7 film (intro v3, cut b, 2026-12-18)
+
+**Shipped on the feature branch only** (`components/cinematic/introFilm.json`, `public/video/intro-v3`,
+`public/images/intro/v3`, written by the intro-v3 `pack` job). The approved film's files are untouched;
+restoring the previous `introFilm.json` is the rollback.
+
+**Footage and matte.** Untouched footage. Five clean-ups were measured on the face (run 50387953693):
+deblock and denoise changed nothing visible, local contrast brightened skin (identity SSIM 0.96) and the
+detail pass added flicker, so none is used. The guided-filter matte left a white fringe where LOHITH shows
+at the shoulder; the plain matte is used. Separation: a soft backdrop light that follows him, a 0.10 rim,
+the existing contact shadow and floor reflection. The source repeats a near-duplicate frame every fifth
+frame (24 to 30 fps conversion); that cadence is in the source, not the matte.
+
+**Three cuts, natural speed** (pose-matched cut, 8-frame subject dissolve; nothing retimed):
+
+| Cut | Length | Sunglasses contact | KOVURI | Roles |
+|---|---|---|---|---|
+| a | 4.37 s | 1.8 s | 2.3 s | 2.7 s |
+| **b (shipped)** | 5.33 s | 2.5 s | 3.0 s | 3.4 s |
+| c (full take) | 10.07 s | 3.0 s | 3.0 s | 3.4 s |
+
+Cut b plus the 700 ms settle into the home band gives an interactive selector at about 6 s.
+
+**Portrait** is its own composition: native 1080×1920 studio, footage at 1.15×, feet at 77% of the
+height, LOHITH 780 px wide behind his head (fits phones down to 20:9), the footage's background blended
+into the studio over 160 px at its edges (the first render showed a lighter rectangle with hard seams).
+
+**Hand-off.** The intro's picture lands on the home band's copy of the last frame (700 ms); the selector
+is interactive from the start of the move. Skip cuts to the last frame (a dissolve showed two poses at
+once), then settles the same way.
+
+**Memory** (`scripts/assets/intro-memory.mjs`, review run 50395089341; Chrome on a CI runner, software
+decode, PSS per process type so shared memory is counted once; MB):
+
+| Build, screen | Before | Peak (renderer / GPU) | After end | After Skip | After navigating | 20 replays (first → last) |
+|---|---|---|---|---|---|---|
+| Phase 4.5 approved, 3840×2160 | 363 | 673 (318 / 165) | 643 | 666 | 556 | 672 → 660 |
+| Phase 4.7, 3840×2160 | 364 | 1085 (645 / 250) | 745 | 720 | 564 | 764 → 792 (range 749–803) |
+| Phase 4.7, 3840×2160 with the 1080p film | 386 | 857 (410 / 233) | 738 | 746 | 587 | 825 → 771 |
+| Phase 4.7, 3840×2160 with no film | 383 | 744 (322 / 213) | 712 | 742 | 579 | 834 → 775 |
+| Phase 4.7, 1920×1080 | 358 | 617 (325 / 83) | 523 | 576 | 511 | 573 → 561 |
+| Phase 4.7, phone 390×844 @3x | 349 | 535 (282 / 45) | 448 | 472 | 467 | 484 → 481 |
+
+Where the extra ~410 MB at 4K goes: about 230 MB is decoding 3840×2160 instead of 1920×1080 (same
+screen, same page: 1085 vs 857, nearly all in the renderer, which decodes AV1 in software here; a 4K 8-bit
+frame is 12.4 MB and the decoder holds reference and output frames). About 110 MB is playing any film at
+all over the still page, and about 55 MB is the page itself at 4K with the larger posters. It is transient:
+after the intro the total falls back by 340 MB, and after navigating it equals the approved build (564 vs
+556). Twenty replays stay inside a 55 MB band with no upward trend; JS heap stays at 4.4 MB, DOM nodes
+flat, and no `<video>` keeps a source after the intro (the player releases it). Hardware decoders on real
+machines keep their buffers elsewhere; these figures are for the runner, not a device.
+
+**Lighthouse** (same runner, same day, median of 3): unchanged from Phase 4.5. Desktop performance 100 on
+all five pages; mobile 96; accessibility 100; SEO 100; best practices 96 (only the `/_vercel/insights`
+script, which exists on Vercel and not on a local `next start`); CLS 0. Simulated mobile LCP 2.61–2.76 s
+(Phase 4.5 build: 2.53–2.73 s), inside the exception accepted in Phase 4.2.
