@@ -48,3 +48,16 @@ test.describe("intro rendition choice", () => {
     expect(pickIntroRendition(LADDER, view({ saveData: true }))).toBeNull();
   });
 });
+
+test("a lite encode is used only on slow connections, in the right orientation", () => {
+  const withLite: Rendition[] = [
+    ...LADDER,
+    { src: "/v/lite.webm", type: AV1, width: 1920, height: 1080, lite: true },
+    { src: "/v/lite-portrait.webm", type: AV1, width: 1080, height: 1920, portrait: true, lite: true },
+  ];
+  expect(pickIntroRendition(withLite, view({ width: 3840, height: 2160, effectiveType: "3g" }))!.src).toBe("/v/lite.webm");
+  expect(pickIntroRendition(withLite, view({ portrait: true, width: 390, height: 844, dpr: 3, effectiveType: "2g" }))!.src).toBe("/v/lite-portrait.webm");
+  expect(pickIntroRendition(withLite, view({ width: 1366, height: 768 }))!.src).toBe("/v/1920.webm"); // never chosen otherwise
+  // A lite encode this browser cannot play falls back to the smallest regular one.
+  expect(pickIntroRendition(withLite, view({ width: 3840, height: 2160, effectiveType: "3g", canPlay: (t) => t === H264 }))!.src).toBe("/v/1920.mp4");
+});

@@ -23,7 +23,7 @@ concurrency:
 
 env:
   # Web ladder, preference order per size (decided from the intro 4k measurements; see docs/INTRO_VIDEO.md).
-  LADDER: "2160:av1-crf30,hevc-crf22,h264-crf20;1440:av1-crf30,hevc-crf22,h264-crf20;1080:av1-crf30,hevc-crf22,h264-crf20;portrait:av1-crf30,hevc-crf22,h264-crf20"
+  LADDER: "2160:av1-crf30,hevc-crf22,h264-crf20;1440:av1-crf30,hevc-crf22,h264-crf20;1080:av1-crf30,hevc-crf22,h264-crf20;portrait:av1-crf30,hevc-crf22,h264-crf20;lite:av1-crf38,hevc-crf26,h264-crf24;lite-portrait:av1-crf38,hevc-crf26,h264-crf24"
   PREMIUM: h264-crf16
 
 jobs:

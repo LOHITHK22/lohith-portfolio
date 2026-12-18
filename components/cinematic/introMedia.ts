@@ -21,7 +21,7 @@ export const INTRO = {
 } as const;
 
 /** One encode of the film. List order is preference: the first playable one at the chosen size wins. */
-export type Rendition = { src: string; type: string; width: number; height: number; portrait?: true };
+export type Rendition = { src: string; type: string; width: number; height: number; portrait?: true; /** only for slow connections */ lite?: true };
 
 // One line per rendition (the intro lab rewrites this list on its runner to test candidate ladders).
 export const RENDITIONS: readonly Rendition[] = [
@@ -48,16 +48,19 @@ const SLOW = ["slow-2g", "2g", "3g"];
 
 /**
  * Exactly one file per visit: the smallest size that covers the screen in device pixels (object-fit: cover,
- * up to 15% upscale), the smallest of all on a slow connection, none with Data Saver (the still is shown).
+ * up to 15% upscale); on a slow connection a lite encode if the list has one, else the smallest; none with
+ * Data Saver (the still is shown).
  */
 export function pickIntroRendition(list: readonly Rendition[], v: Viewer): Rendition | null {
   if (v.saveData) return null;
-  const pool = list.filter((r) => !!r.portrait === v.portrait);
+  const slow = SLOW.includes(v.effectiveType ?? "") || (v.downlinkMbps !== undefined && v.downlinkMbps > 0 && v.downlinkMbps < 1.5);
+  const lite = list.filter((r) => r.lite && !!r.portrait === v.portrait && v.canPlay(r.type));
+  if (slow && lite.length) return lite[0];
+  const pool = list.filter((r) => !r.lite && !!r.portrait === v.portrait);
   if (!pool.length) return null;
   const playable = pool.filter((r) => v.canPlay(r.type));
   const usable = playable.length ? playable : [pool[pool.length - 1]]; // as before: the most compatible source
   const widths = Array.from(new Set(usable.map((r) => r.width))).sort((a, b) => a - b);
-  const slow = SLOW.includes(v.effectiveType ?? "") || (v.downlinkMbps !== undefined && v.downlinkMbps > 0 && v.downlinkMbps < 1.5);
   let target = widths[0];
   if (!slow) {
     const aspect = usable[0].width / usable[0].height;

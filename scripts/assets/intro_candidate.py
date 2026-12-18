@@ -12,7 +12,10 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 MEDIA = ROOT / "components/cinematic/introMedia.ts"
-SIZE = {"2160": (3840, 2160), "1440": (2560, 1440), "1080": (1920, 1080), "portrait": (1080, 1920)}
+SIZE = {"2160": (3840, 2160), "1440": (2560, 1440), "1080": (1920, 1080), "portrait": (1080, 1920),
+        # lite tiers reuse the 1080p and portrait renders at a lower quality, for slow connections only
+        "lite": (1920, 1080), "lite-portrait": (1080, 1920)}
+RENDER = {"lite": "1080", "lite-portrait": "portrait"}
 # codecs strings for canPlayType, by size (levels: 1080p and portrait 4.0, 1440p 5.0, 2160p 5.1)
 TYPE = {
     "av1": lambda h: f'video/webm; codecs="av01.0.{"12" if h in (1440, 2160) else "08"}M.08"',
@@ -40,12 +43,13 @@ def main():
         name, encs = part.split(":")
         w, h = SIZE[name]
         for enc in encs.split(","):
-            src = next(renders.glob(f"**/a-{name}-{enc}.*"))
+            src = next(renders.glob(f"**/a-{RENDER.get(name, name)}-{enc}.*"))
             shutil.copy(src, dest / src.name)
             codec = enc.split("-")[0]
-            portrait = ", portrait: true" if name == "portrait" else ""
-            lines.append(f'  {{ src: "/video/c/{src.name}", type: \'{TYPE[codec](h)}\', width: {w}, height: {h}{portrait} }},')
-            best.setdefault(name, src)  # the first listed encode of each size feeds the posters
+            flags = (", portrait: true" if name.endswith("portrait") else "") + (", lite: true" if name.startswith("lite") else "")
+            lines.append(f'  {{ src: "/video/c/{src.name}", type: \'{TYPE[codec](h)}\', width: {w}, height: {h}{flags} }},')
+            if name in ("1080", "1440", "2160", "portrait"):
+                best.setdefault(name, src)  # the first listed encode of each size feeds the posters
     text = MEDIA.read_text(encoding="utf-8")
     text = re.sub(r"(export const RENDITIONS: readonly Rendition\[\] = \[\n)(.*?)(\n\];)", lambda m: m.group(1) + "\n".join(lines) + m.group(3), text, flags=re.S)
 
