@@ -154,9 +154,41 @@ jobs:
             server.log
           retention-days: 90
 
+  independent:
+    name: NOVA and PRISM (read-only, agents branch scripts)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      # NOVA and PRISM exactly as they are on the agents branch: their configuration and the PRISM reference
+      # are read, never changed. NOVA's intro expectations describe the approved 10.07 s film, so duration and
+      # size findings against the new film are expected; the other detectors are what to read.
+      - uses: actions/checkout@v4
+        with: { ref: feat/autonomous-engineering, path: agent, persist-credentials: false }
+      - name: NOVA (intro) and PRISM compare (live site before, this build after)
+        run: |
+          npx next start -p 3100 > server.log 2>&1 &
+          npx --yes wait-on@8 -t 60000 http://localhost:3100/recruiter
+          node agent/scripts/agents/nova-intro.mjs --site http://localhost:3100 --out out/nova || echo "::warning::NOVA exited non-zero"
+          node agent/scripts/agents/prism-compare.mjs --head=http://localhost:3100 --out=out/prism || echo "::warning::PRISM compare exited non-zero"
+          [ -f out/prism/report.md ] && cat out/prism/report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: review-nova-prism
+          path: |
+            out/
+            server.log
+          retention-days: 90
+
   package:
     name: Review package
-    needs: [compare, recordings, agents]
+    needs: [compare, recordings, agents, independent]
     if: always()
     runs-on: ubuntu-latest
     permissions:
