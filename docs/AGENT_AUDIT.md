@@ -2,7 +2,7 @@
 
 Every row below comes from the code on `feat/autonomous-engineering` and from GitHub Actions history. Nothing here claims activity that a run record does not show.
 
-## Is scheduled maintenance active? No.
+## Is scheduled maintenance active? (state on 2026-12-17; see the Phase 4.4 update below)
 
 | Workflow | Schedule | Gate | State on 2026-12-17 |
 |---|---|---|---|
@@ -86,3 +86,103 @@ Not changed by me: repository-wide permissions, workflow default token permissio
 - PRISM: rule-based, $0, 3 prompts including "Shorten long animation frames during load", which comes from NOVA's finding.
 
 NOVA's video checks (upscale, sharpness, shimmer, first frame) have unit tests but have not yet measured a real film. The film exists only on the protected preview of #20, which the agents cannot open.
+
+
+## Phase 4.4 verification (2026-12-18)
+
+### Scheduled monitoring: enabled; MEND schedule kept off
+
+On 2026-12-18 00:50 UTC, after main's dry run 50193493979 passed, the repository variables were set to `AGENTS_SCHEDULE_ENABLED=true` and `MEND_SCHEDULE_ENABLED=false`. No other setting was changed.
+
+| Question | Answer (from main's `portfolio-agents.yml` and `astra.mjs`, which the schedule runs) |
+|---|---|
+| Frequency | Daily at 09:23 UTC. Changing it needs a commit to main, so it was left as is. |
+| Minutes | Dry run: CI job 13.6 min + agents 1.5 min ≈ 15 min/day ≈ 460 min/month. |
+| Storage | Run artifacts (Playwright report on failure), default 90-day retention. |
+| Cost | **$0.** Standard runners on a public repository are free. `ANTHROPIC_API_KEY` is not set, so PRISM stays rule-based and reports `costUsd: 0`. |
+| Token permissions | `contents: write`, `issues: write`, `pull-requests: write`, the same as before. Nothing was added. |
+| Commits | To `agent-data` (data only), plus `agent/resources-<date>` when SCOUT stages new resources. That branch changes only `data/agents/resources.json`. `assertPushable` refuses any other branch, and never main. |
+| Issues | SENTINEL (on failure), FORGE, and PRISM (weekly, Mondays, at most 3). |
+| PRs | FORGE tries; repository settings block it, so it records the branch link. |
+| Can it trigger MEND? | No. Events made with `GITHUB_TOKEN` do not start other workflows, and `mend.yml` is not on main, so its own schedule cannot run at all yet. |
+| Can it deploy production? | No. Nothing it writes reaches main. Vercel does build **preview** deployments of `agent-data` and `agent/*` pushes; the `agent-data` preview fails because that branch has no app. Production is unaffected. |
+| Paid model calls | None while `ANTHROPIC_API_KEY` is unset. |
+
+To stop it: set `AGENTS_SCHEDULE_ENABLED` to anything other than `true`, or disable the workflow in the Actions tab.
+
+### Branch protection and the minimum for MEND draft PRs
+
+`main` is **not protected** (the API returns 404). Default workflow token permissions are `read`, and Actions may not approve PRs. Nothing was changed.
+
+The recommended minimum, applied by you:
+1. Protect `main`: require a PR, one approving review, and the `SENTINEL · build and tests` and `security` checks. Block force pushes and deletion.
+2. For MEND to open draft PRs, choose **one**:
+   - (a) Enable *Allow GitHub Actions to create and approve pull requests*. Simple, but repository-wide.
+   - (b) Better: a GitHub App installed on this repository only, with `contents: write`, `pull-requests: write`, `issues: write` and `metadata: read`. Its key is stored as an environment secret in a `mend-propose` environment that only `mend.yml`'s propose job uses, with a deployment branch rule for `feat/autonomous-engineering` and main.
+
+   With protection on, neither option can merge.
+
+### Per-agent verification
+
+| | ATLAS | ECHO | NOVA | PULSE | PRISM | MEND |
+|---|---|---|---|---|---|---|
+| Purpose | Turn findings into ranked tasks with an owner and an action | Record every pipeline stage | Visual QA in motion, plus the real intro | Measure real load performance | Write improvement prompts | Typed repairs → draft PR |
+| Trigger | Inside MEND detect and ASTRA | MEND record job | ASTRA; `nova-intro.mjs` in the candidate pipeline | ASTRA | ASTRA (prompts weekly) | push / dispatch (schedule off) |
+| Input | Detector findings, open PRs, history | Stage JSON files | Running site | Running site | Screens + PULSE/NOVA findings | Site HTML, ATLAS plan |
+| Output | `plan.json` (P0–P3, owner, action, reason) | `improvements/history.json` | Findings, screenshots, traces, recordings, `measurements.json` | Metrics, regression findings | Issues/prompts | Patch, before/after, draft PR or escalation |
+| Tools | Node | Node, git | Playwright, canvas | Playwright, Performance APIs | Playwright, image diff | Node, `next build`, `gh` |
+| Permissions | read | `contents: write` (agent-data) | read | read | `issues: write` | see main table |
+| Decision logic | Catalog severity + deferral (PR overlap), verify-only (PR proposes it), skip after 2 rejections | Outcome classification | Fixed thresholds (`INTRO_EXPECT`) | Regression vs previous run + absolute limits | Priority from evidence | Reject on any failed check, remaining/new finding, overlap, size |
+| LLM / actual cost | none / $0 | none / $0 | none / $0 | none / $0 | optional; key unset → $0 recorded | none / $0 |
+| Last success | 50198935596 | 50198935632 | 50198935596 | 50193493979 (main), 50198935596 | 50193493979, 50198935596 | 50198935632; fixtures 50198935521 |
+| Last failure | none recorded | none recorded | 50195713946 (harness: Playwright ffmpeg missing; fixed) | none recorded | none of its own (see note) | fixture `regression` rejects as designed |
+| Can do autonomously | Rank, defer, skip | Write history | Report | Report | Write prompts/issues | 3 typed repairs up to a pushed branch / draft PR |
+| Cannot | Repair | Vouch for runs that never started | Change footage or code | Real-user (field) data | Implement without the `prism:approved` label | Anything outside `REPAIRS`, merge, push main |
+| Escalates when | P0 (`sentinel-failure`) → SENTINEL issue | — | Intro thresholds broken → ATLAS task | Regression → task | — | No typed repair, rejected verification, live failure |
+
+### Controlled pipeline against the candidate build (`feat/cinematic-portfolio-v2` 9c4fbca)
+
+Workflow `candidate-pipeline.yml` built the candidate on a runner (localhost:3200) and ran NOVA's intro inspection, then ASTRA (SENTINEL, PULSE, NOVA, PRISM; dry run, no git), then MEND detect + ECHO.
+
+- **NOVA** played the real film. The table below is from runs 50197212062 and 50198935596.
+
+  | Measure | Desktop 1920 | Desktop 1440 | Mobile 390 (4x CPU) |
+  |---|---|---|---|
+  | Video | webm 1600x900 | webm 1600x900 | webm 608x1080 |
+  | Duration | 10.07 s | 10.07 s | 10.07 s |
+  | First frame | 880 / 2130 ms | 331 / 424 ms | 805 / 856 ms |
+  | Dropped frames | 7–8 / 302 | 3–5 / 302 | 1–8 / 302 |
+  | KOVURI beat | 3.01 s | 3.01 s | 3.02–3.03 s |
+  | Roles beat | 3.40 s | 3.41–3.43 s | 3.42–3.43 s |
+  | Poster visible | yes | yes | yes |
+  | Subject in front of LOHITH | yes | yes | yes |
+  | Selector after end | 27 ms | 25 ms | ~30 ms |
+  | Blank gap | 0 ms | 0 ms | 0 ms |
+  | Reduced motion | no video request, selector shown | same | same |
+
+  The second run reported 5 `nova-animation` findings (P3, report only): drops of 2.6% and up to 7 long frames over 100 ms on a GPU-less runner. These are runner measurements, not device measurements.
+- **ECHO** recorded detect, task, and record for both runs (`nothing-to-repair` after the fix). Every fixture scenario checks stage completeness.
+- **ATLAS** ranked P0 `sentinel-failure` above P2/P3 NOVA reports, and marked the SITE_URL task `verify-only` because PR #22 already proposes it.
+- **PULSE** measured the candidate: LCP 120–272 ms, first video frame 233–282 ms (483 KB), JS 170–195 KB.
+
+**False positives the run exposed, both fixed in 6177d15:**
+1. SENTINEL refused every candidate page because the allowlist was https-only. The exact candidate origin is now allowed.
+2. MEND flagged a project page's nested author GitHub URL as a wrong-origin URL. It now checks only the page's own entities. Tests were added for both.
+
+**Real mismatch, not fixed (by design):** SENTINEL's homepage contract still expects production's "Launch AI Experience" text and the AI-team overlay. The v2 homepage replaces both, so SENTINEL fails `/` on the candidate. PRISM then wrote "Fix: / is failing" prompts from that evidence. PRISM's output is faithful to its inputs, so it is only as good as SENTINEL's contract. That contract must be updated in the same PR that ships v2 to main.
+
+### MEND controlled repairs (`mend-fixtures.yml`, 7 scenarios, runs 50195713979 and 50198935521: 7/7 pass)
+
+Each scenario runs on a clean checkout of main with defects injected **only in the runner's working copy**. Nothing is pushed, there are no issues or PRs (`--offline`), and history is a temporary file.
+
+| Scenario | Shows | Result |
+|---|---|---|
+| site-url | detection → P1 task → repair → 5/5 checks → before/after 9 resolved / 0 new | `approved-not-pushed`, would push `agent/mend-site-url-…` |
+| noopener | other tasks deferred by fake open PRs; P3 repair adds `rel` to 3 links | approved, 3 resolved |
+| crawl-basics | creates robots/sitemap | approved, 2 resolved |
+| duplicate | open PR #22 head matches → no second PR | `verified-not-proposed` |
+| retry-bound | 2 earlier rejections → SITE_URL skipped, next task taken | approved (crawl) |
+| escalation | a 404 page → P0 `sentinel-failure` escalated, no repair | `nothing-to-repair`, would open "[mend] Confirmed live-site failure" |
+| regression | repair is fine but a failing test is present → verification rejects | `rejected`: "verification check failed: agent unit tests" |
+
+Not demonstrated: a real draft PR (blocked by repository settings), and a retry loop *within* one run (MEND makes one attempt per run by design; the bound is across runs).
