@@ -31,8 +31,22 @@ function questions(p: FlagshipProject, s: CaseStudy): [string, string][] {
   ];
 }
 
+/**
+ * Evidence status, from the brief's scale (Implemented, Verified, Experimental, In development, Planned):
+ * Verified = checked against a public repository; Implemented = built, described from the resume, no public
+ * code to check; In development = private and unfinished. Nothing here is labelled from a roadmap.
+ */
+type EvidenceStatus = "Verified" | "Implemented" | "In development";
+const statusOf = (id: string): EvidenceStatus =>
+  unpublishedProjects.some((p) => p.id === id) ? "In development" : caseStudies[id]?.sourceKind === "repo" ? "Verified" : "Implemented";
+const STATUS_CLS: Record<EvidenceStatus, string> = {
+  Verified: "border-d-green/50 text-d-green",
+  Implemented: "border-d-line text-d-fg",
+  "In development": "border-d-amber/50 text-d-amber",
+};
+
 export function DeveloperWorkspace() {
-  const items = [...flagshipProjects.map((p) => ({ id: p.id, name: p.name, verified: true })), ...unpublishedProjects.map((p) => ({ id: p.id, name: p.name, verified: false }))];
+  const items = [...flagshipProjects.map((p) => ({ id: p.id, name: p.name, verified: true })), ...unpublishedProjects.map((p) => ({ id: p.id, name: p.name, verified: false }))].map((it) => ({ ...it, status: statusOf(it.id) }));
   const [active, setActive] = useState(items[0].id);
   const project = flagshipProjects.find((p) => p.id === active);
   const study = project && caseStudies[project.id];
@@ -52,7 +66,7 @@ export function DeveloperWorkspace() {
             className="cine-focus flex min-h-[44px] shrink-0 items-center justify-between gap-2 rounded px-3 text-left font-mono text-[13px] text-d-fg2 hover:bg-d-bg3 hover:text-d-fg aria-pressed:bg-d-bg3 aria-pressed:text-d-fg"
           >
             <span>{it.name}</span>
-            {!it.verified && <span className="rounded border border-d-line px-1 text-[11px] text-d-fg2">private</span>}
+            <span data-testid="evidence-status" className={`shrink-0 rounded border px-1 text-[10px] uppercase tracking-wide ${STATUS_CLS[it.status]}`}>{it.status}</span>
           </button>
         ))}
       </div>
@@ -60,7 +74,10 @@ export function DeveloperWorkspace() {
       <div id="workspace-panel" role="region" aria-label="Selected project" className="min-w-0 p-5 sm:p-7">
         {project && study ? (
           <>
-            <p className="font-mono text-xs text-d-green">{project.id}</p>
+            <p className="flex flex-wrap items-center gap-2 font-mono text-xs text-d-green">
+              {project.id}
+              <span className={`rounded border px-1.5 py-0.5 text-[10px] uppercase tracking-wide ${STATUS_CLS[statusOf(project.id)]}`}>{statusOf(project.id)}</span>
+            </p>
             <h3 className="mt-1 text-2xl font-semibold text-d-fg">{project.name}</h3>
             <p className="mt-2 max-w-[70ch] text-sm leading-relaxed text-d-fg2">{project.tagline}.</p>
             {project.id === "pipelinemedic-ai" && (

@@ -6,7 +6,7 @@ import { mkdirSync } from "fs";
 const BASE = process.argv[2] ?? "http://localhost:3100";
 const OUT = process.argv[3] ?? "artifacts/screenshots";
 mkdirSync(OUT, { recursive: true });
-const SIZES = { "320": [320, 640], "390": [390, 844], "430": [430, 932], "768": [768, 1024], "1440": [1440, 900], "1920": [1920, 1080] };
+const SIZES = { "320": [320, 640], "390": [390, 844], "430": [430, 932], "768": [768, 1024], "1440": [1440, 900], "1920": [1920, 1080], "2560": [2560, 1440], "3840": [3840, 2160] };
 const ROUTES = ["recruiter", "developer", "visitor", "explorer", "projects/pipelinemedic-ai", "projects/jarvis"];
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || "chrome" });
 const failures = [];

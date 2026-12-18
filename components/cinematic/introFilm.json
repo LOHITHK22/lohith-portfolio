@@ -1,22 +1,174 @@
 {
- "cut": "approved",
- "durationS": 10.07,
+ "cut": "b",
+ "durationS": 5.333,
  "beats": {
   "kovuri": 3.0,
   "roles": 3.4
  },
- "contactS": 3.0,
- "portraitLayout": null,
+ "contactS": 2.5,
+ "portraitLayout": {
+  "head_top_px": 417,
+  "feet_px": 1536,
+  "subject_height_px": 1119
+ },
  "renditions": [
-  {"src": "/video/intro-desktop.webm", "type": "video/webm; codecs=\"vp9\"", "width": 1600, "height": 900},
-  {"src": "/video/intro-desktop.mp4", "type": "video/mp4; codecs=\"avc1.640028\"", "width": 1600, "height": 900},
-  {"src": "/video/intro-mobile.webm", "type": "video/webm; codecs=\"vp9\"", "width": 608, "height": 1080, "portrait": true},
-  {"src": "/video/intro-mobile.mp4", "type": "video/mp4; codecs=\"avc1.640028\"", "width": 608, "height": 1080, "portrait": true}
+  {
+   "src": "/video/intro-v3/b-2160-av1-crf30.webm",
+   "type": "video/webm; codecs=\"av01.0.12M.08\"",
+   "width": 3840,
+   "height": 2160
+  },
+  {
+   "src": "/video/intro-v3/b-2160-hevc-crf22.mp4",
+   "type": "video/mp4; codecs=\"hvc1.1.6.L153.B0\"",
+   "width": 3840,
+   "height": 2160
+  },
+  {
+   "src": "/video/intro-v3/b-1440-av1-crf30.webm",
+   "type": "video/webm; codecs=\"av01.0.12M.08\"",
+   "width": 2560,
+   "height": 1440
+  },
+  {
+   "src": "/video/intro-v3/b-1440-hevc-crf22.mp4",
+   "type": "video/mp4; codecs=\"hvc1.1.6.L150.B0\"",
+   "width": 2560,
+   "height": 1440
+  },
+  {
+   "src": "/video/intro-v3/b-1080-av1-crf30.webm",
+   "type": "video/webm; codecs=\"av01.0.08M.08\"",
+   "width": 1920,
+   "height": 1080
+  },
+  {
+   "src": "/video/intro-v3/b-1080-hevc-crf22.mp4",
+   "type": "video/mp4; codecs=\"hvc1.1.6.L120.B0\"",
+   "width": 1920,
+   "height": 1080
+  },
+  {
+   "src": "/video/intro-v3/b-1080-h264-crf20.mp4",
+   "type": "video/mp4; codecs=\"avc1.640028\"",
+   "width": 1920,
+   "height": 1080
+  },
+  {
+   "src": "/video/intro-v3/b-1080-av1-crf38.webm",
+   "type": "video/webm; codecs=\"av01.0.08M.08\"",
+   "width": 1920,
+   "height": 1080,
+   "lite": true
+  },
+  {
+   "src": "/video/intro-v3/b-1080-hevc-crf26.mp4",
+   "type": "video/mp4; codecs=\"hvc1.1.6.L120.B0\"",
+   "width": 1920,
+   "height": 1080,
+   "lite": true
+  },
+  {
+   "src": "/video/intro-v3/b-1080-h264-crf24.mp4",
+   "type": "video/mp4; codecs=\"avc1.640028\"",
+   "width": 1920,
+   "height": 1080,
+   "lite": true
+  },
+  {
+   "src": "/video/intro-v3/b-portrait-av1-crf30.webm",
+   "type": "video/webm; codecs=\"av01.0.08M.08\"",
+   "width": 1080,
+   "height": 1920,
+   "portrait": true
+  },
+  {
+   "src": "/video/intro-v3/b-portrait-hevc-crf22.mp4",
+   "type": "video/mp4; codecs=\"hvc1.1.6.L120.B0\"",
+   "width": 1080,
+   "height": 1920,
+   "portrait": true
+  },
+  {
+   "src": "/video/intro-v3/b-portrait-h264-crf20.mp4",
+   "type": "video/mp4; codecs=\"avc1.640028\"",
+   "width": 1080,
+   "height": 1920,
+   "portrait": true
+  },
+  {
+   "src": "/video/intro-v3/b-portrait-av1-crf38.webm",
+   "type": "video/webm; codecs=\"av01.0.08M.08\"",
+   "width": 1080,
+   "height": 1920,
+   "portrait": true,
+   "lite": true
+  },
+  {
+   "src": "/video/intro-v3/b-portrait-hevc-crf26.mp4",
+   "type": "video/mp4; codecs=\"hvc1.1.6.L120.B0\"",
+   "width": 1080,
+   "height": 1920,
+   "portrait": true,
+   "lite": true
+  },
+  {
+   "src": "/video/intro-v3/b-portrait-h264-crf24.mp4",
+   "type": "video/mp4; codecs=\"avc1.640028\"",
+   "width": 1080,
+   "height": 1920,
+   "portrait": true,
+   "lite": true
+  }
  ],
  "posters": {
-  "desktopFirst": [{"src": "/images/intro/intro-desktop-first.webp", "width": 1600}],
-  "desktopEnd": [{"src": "/images/intro/intro-desktop-end-960.webp", "width": 960}, {"src": "/images/intro/intro-desktop-end.webp", "width": 1600}],
-  "portraitFirst": [{"src": "/images/intro/intro-mobile-first.webp", "width": 608}],
-  "portraitEnd": [{"src": "/images/intro/intro-mobile-end.webp", "width": 608}]
+  "desktopFirst": [
+   {
+    "src": "/images/intro/v3/desktopFirst-1280.webp",
+    "width": 1280
+   },
+   {
+    "src": "/images/intro/v3/desktopFirst-1920.webp",
+    "width": 1920
+   },
+   {
+    "src": "/images/intro/v3/desktopFirst-2560.webp",
+    "width": 2560
+   }
+  ],
+  "desktopEnd": [
+   {
+    "src": "/images/intro/v3/desktopEnd-960.webp",
+    "width": 960
+   },
+   {
+    "src": "/images/intro/v3/desktopEnd-1600.webp",
+    "width": 1600
+   },
+   {
+    "src": "/images/intro/v3/desktopEnd-2560.webp",
+    "width": 2560
+   }
+  ],
+  "portraitFirst": [
+   {
+    "src": "/images/intro/v3/portraitFirst-720.webp",
+    "width": 720
+   },
+   {
+    "src": "/images/intro/v3/portraitFirst-1080.webp",
+    "width": 1080
+   }
+  ],
+  "portraitEnd": [
+   {
+    "src": "/images/intro/v3/portraitEnd-720.webp",
+    "width": 720
+   },
+   {
+    "src": "/images/intro/v3/portraitEnd-1080.webp",
+    "width": 1080
+   }
+  ]
  }
 }

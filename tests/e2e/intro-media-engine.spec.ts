@@ -16,13 +16,17 @@ const all = () => true;
 const view = (v: Partial<Viewer>): Viewer => ({ portrait: false, width: 1440, height: 900, dpr: 1, canPlay: all, ...v });
 
 test.describe("intro rendition choice", () => {
-  test("the shipped list behaves as before: WebM when VP9 plays, else MP4; portrait gets the 9:16 cut", () => {
-    const vp9 = (t: string) => t.includes("vp9") || t.includes("avc1");
-    expect(pickIntroRendition(RENDITIONS, view({ canPlay: vp9 }))!.src).toBe("/video/intro-desktop.webm");
-    expect(pickIntroRendition(RENDITIONS, view({ canPlay: (t) => t.includes("avc1") }))!.src).toBe("/video/intro-desktop.mp4");
-    expect(pickIntroRendition(RENDITIONS, view({ portrait: true, width: 390, height: 844, dpr: 3 }))!.src).toBe("/video/intro-mobile.webm");
-    // Nothing reports playable (old browser): the last, most compatible source is tried, as before.
-    expect(pickIntroRendition(RENDITIONS, view({ canPlay: () => false }))!.src).toBe("/video/intro-desktop.mp4");
+  test("the shipped list (Phase 4.7 cut b): AV1 first, H.264 when only it plays, portrait cut on phones, lite on slow links", () => {
+    const avc = (t: string) => t.includes("avc1");
+    expect(pickIntroRendition(RENDITIONS, view({}))!.src).toBe("/video/intro-v3/b-1080-av1-crf30.webm");
+    expect(pickIntroRendition(RENDITIONS, view({ width: 3840, height: 2160 }))!.src).toBe("/video/intro-v3/b-2160-av1-crf30.webm");
+    expect(pickIntroRendition(RENDITIONS, view({ canPlay: avc }))!.src).toBe("/video/intro-v3/b-1080-h264-crf20.mp4");
+    // 4K screen without AV1 or HEVC: the 1080p H.264 file, the only H.264 encode shipped for landscape.
+    expect(pickIntroRendition(RENDITIONS, view({ width: 3840, height: 2160, canPlay: avc }))!.src).toBe("/video/intro-v3/b-1080-h264-crf20.mp4");
+    expect(pickIntroRendition(RENDITIONS, view({ portrait: true, width: 390, height: 844, dpr: 3 }))!.src).toBe("/video/intro-v3/b-portrait-av1-crf30.webm");
+    expect(pickIntroRendition(RENDITIONS, view({ width: 3840, height: 2160, effectiveType: "3g" }))!.src).toBe("/video/intro-v3/b-1080-av1-crf38.webm");
+    // Nothing reports playable (old browser): the last, most compatible regular source is tried.
+    expect(pickIntroRendition(RENDITIONS, view({ canPlay: () => false }))!.src).toBe("/video/intro-v3/b-1080-h264-crf20.mp4");
   });
 
   test("size follows device pixels across the covered film: 4K, 1440p, 1080p", () => {

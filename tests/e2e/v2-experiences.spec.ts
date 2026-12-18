@@ -185,6 +185,17 @@ test.describe("experience selection", () => {
     await expect(page).toHaveURL(/\/recruiter$/);
   });
 
+  for (const [w, h] of [[1280, 720], [1440, 900], [1920, 1080]]) {
+    test(`the developer card's code excerpt ends above its label and headline at ${w}x${h}`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto("/?intro=skip");
+      const card = page.locator(".portal--developer");
+      const code = (await card.locator(".portal__code").boundingBox())!;
+      const label = (await card.locator(".portal__num").boundingBox())!;
+      expect(code.y + code.height).toBeLessThanOrEqual(label.y);
+    });
+  }
+
   test("arrow keys move between portals", async ({ page }) => {
     await page.goto("/?intro=skip");
     await page.locator(".portal--recruiter").focus();
@@ -330,6 +341,9 @@ test.describe("experiences", () => {
 
   test("developer workspace switches projects and shows the recovery paths", async ({ page }) => {
     await page.goto("/developer");
+    // Evidence labels: only the project with a public repository is "Verified"; private ones are "In development".
+    const labels = await page.getByTestId("evidence-status").allTextContents();
+    expect(labels).toEqual([...flagshipProjects.map((p) => (p.id === "pipelinemedic-ai" ? "Verified" : "Implemented")), ...unpublishedProjects.map(() => "In development")]);
     await page.getByRole("radio", { name: /Model proposes a shell command/ }).click();
     await expect(page.getByText("Blocked in code.")).toBeVisible();
     await page.getByRole("button", { name: /^JARVIS/ }).click();

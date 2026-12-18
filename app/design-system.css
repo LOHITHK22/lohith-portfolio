@@ -176,7 +176,8 @@ html[data-reveal] .reveal-in { animation: reveal-rise 0.6s var(--e-out) both; an
   top: clamp(calc(var(--band-h) - 177.78vw), calc(var(--band-h) / 2 - var(--face-y, 0.3) * 177.78vw), 0px); }
 @media (min-aspect-ratio: 1/1) {
   .home-band { --band-h: clamp(15rem, 34svh, 24rem); }
-  .home-band img { top: calc((var(--band-h) - 56.25vw) * 0.14); }
+  /* Phase 4.7 film: his hair starts about 7% down the frame; start the band just above it (never past the bottom). */
+  .home-band img { top: max(calc(var(--band-h) - 56.25vw), -2.5vw); }
 }
 @media (prefers-reduced-motion: reduce) {
   html[data-reveal] .reveal-in { animation: none; }
@@ -273,6 +274,8 @@ html[data-reveal] .reveal-in { animation: reveal-rise 0.6s var(--e-out) both; an
 .portal--recruiter .portal__num, .portal--recruiter .portal__desc { color: var(--r-fg-2); }
 .portal--recruiter .portal__cta { color: var(--r-accent); }
 .portal--developer .portal__cta { color: #e3e6e9; }
+/* The text sits on its own dark fade, so the code above it never runs under the headline (phones hide the code). */
+@media (min-width: 640px) { .portal--developer .portal__text { background: linear-gradient(to top, #0b0d0f 55%, rgba(11, 13, 15, 0.85) 80%, transparent); } }
 .portal--visitor .portal__cta { color: #ffc49a; }
 .portal__art--recruiter { background: linear-gradient(160deg, #fbf8f1 0%, #ece5d6 100%); }
 .portal__rule { position: absolute; left: 8%; right: 8%; top: 12%; height: 1px; background: rgba(26, 23, 20, 0.25); box-shadow: 0 10px 0 rgba(26, 23, 20, 0.12), 0 20px 0 rgba(26, 23, 20, 0.08); }
@@ -293,14 +296,14 @@ html[data-reveal] .reveal-in { animation: reveal-rise 0.6s var(--e-out) both; an
     linear-gradient(90deg, rgba(214, 218, 222, 0.045) 1px, transparent 1px) 0 0 / 24px 24px,
     linear-gradient(180deg, #16191c, #0b0d0f);
 }
-.portal__diagram { position: absolute; left: 6%; top: 5%; width: 88%; height: 44%; overflow: visible; }
+.portal__diagram { position: absolute; left: 6%; top: 4%; width: 88%; height: 30%; overflow: visible; }
 .flow-node { fill: rgba(12, 14, 16, 0.92); stroke: rgba(214, 218, 222, 0.5); stroke-width: 1; }
 .flow-label { fill: #e3e6e9; font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.02em; }
 .flow-line { fill: none; stroke: rgba(214, 218, 222, 0.28); stroke-width: 1; }
 .flow-dots { fill: none; stroke: #d6dade; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 1 13; animation: flow 1.6s linear infinite; }
 @keyframes flow { to { stroke-dashoffset: -28; } }
 .portal__code {
-  position: absolute; left: 7%; right: 7%; top: 50%; margin: 0; padding: 0.6rem 0.75rem; overflow: hidden; white-space: pre;
+  position: absolute; left: 7%; right: 7%; top: 37%; max-height: 4.6em; margin: 0; padding: 0.5rem 0.75rem; overflow: hidden; white-space: pre;
   font-family: var(--f-mono); font-size: 10.5px; line-height: 1.5; color: #b9c0c6; border-left: 1px solid rgba(214, 218, 222, 0.35);
   background: rgba(8, 9, 10, 0.55);
 }

@@ -64,7 +64,9 @@ export default async function DeveloperPage() {
         <section id="workspace" aria-labelledby="ws-h" className="shell-wide scroll-mt-20 py-14">
           <h2 id="ws-h" className="font-mono text-xs uppercase tracking-[0.2em] text-d-fg2">Project engineering workspace</h2>
           <p className="mt-2 max-w-[70ch] text-sm text-d-fg2">
-            Personal projects. PipelineMedic AI is checked against its public repository; the others come from the resume and say so.
+            Personal projects, each labelled by its evidence: <span className="text-d-green">Verified</span> against a public repository,{" "}
+            <span className="text-d-fg">Implemented</span> (built; described from the resume, no public code to check) or{" "}
+            <span className="text-d-amber">In development</span> (private and unfinished). Nothing on this page is a roadmap item.
           </p>
           <div className="mt-6">
             <DeveloperWorkspace />
