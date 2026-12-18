@@ -181,7 +181,7 @@ export default async function AgentsPage() {
             ))}
           </div>
 
-          <p data-testid="data-freshness" className="mt-3 font-mono text-[11px] text-slate-400">
+          <p data-testid="data-freshness" data-fetched-at={fetchedAt} className="mt-3 font-mono text-[11px] text-slate-400">
             Data read {utc(fetchedAt)}{updatedAt ? ` · run log last written ${utc(updatedAt)}` : ""} · refreshed at most every {REVALIDATE_SECONDS / 60} minutes
           </p>
 

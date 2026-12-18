@@ -176,8 +176,21 @@ test.describe(`/agents (${SCENARIO})`, () => {
 
     if (SCENARIO === "real") {
       // Every date and status on the page must match the published records.
-      const activity = await (await fetch(`${DATA}/activity.json`)).json().catch(() => null);
-      const ledger = await (await fetch(`${DATA}/improvements/history.json`)).json().catch(() => null);
+      // Compare with the records as they were when the page read them: agent-data can gain a commit
+      // between the build and this test (a run that finishes meanwhile), which is staleness, not a wrong claim.
+      // shortcut: the raw CDN can lag a commit by up to 5 min, so a commit just before the page's read can still
+      // race; rare (agent-data gets a few commits a day). Upgrade: match the snapshot by the ledger's own updatedAt.
+      let base = DATA;
+      const readAt = await page.getByTestId("data-freshness").getAttribute("data-fetched-at");
+      if (readAt && !process.env.AGENT_DATA_URL) {
+        const headers: Record<string, string> = { accept: "application/vnd.github+json" };
+        if (process.env.GITHUB_TOKEN) headers.authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+        const res = await fetch(`${API}/repos/LOHITHK22/lohith-portfolio/commits?sha=agent-data&until=${readAt}&per_page=1`, { headers });
+        const sha = res.ok ? (await res.json())[0]?.sha : null;
+        if (sha) base = DATA.replace(/agent-data$/, sha);
+      }
+      const activity = await (await fetch(`${base}/activity.json`)).json().catch(() => null);
+      const ledger = await (await fetch(`${base}/improvements/history.json`)).json().catch(() => null);
       test.skip(!activity, "agent-data could not be read by the test itself");
       const runs = activity.runs.filter((r: { trigger: string }) => r.trigger !== "local");
       await expect(page.locator("main")).toContainText(utc(runs[0].startedAt));
