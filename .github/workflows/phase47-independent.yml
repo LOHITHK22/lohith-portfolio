@@ -38,7 +38,7 @@ jobs:
           node -e '
             const { chromium } = require("@playwright/test");
             (async () => {
-              const b = await chromium.launch(); const out = {};
+              const b = await chromium.launch({ channel: "chrome" }); const out = {};
               for (const [n, vp] of [["home-desktop", { width: 1440, height: 900 }], ["home-mobile", { width: 390, height: 844 }]]) {
                 const p = await b.newPage({ viewport: vp }); await p.goto("http://localhost:3100/?intro=skip"); await p.waitForTimeout(1500);
                 out[n] = await p.evaluate(() => [...document.querySelectorAll("a[href], button, [role=button], input, select")].filter((e) => {
@@ -47,7 +47,7 @@ jobs:
                 }).map((e) => { const r = e.getBoundingClientRect(); return `${e.tagName} "${(e.getAttribute("aria-label") || e.textContent || e.getAttribute("href") || "").trim().slice(0, 40)}" ${Math.round(r.width)}x${Math.round(r.height)}`; }));
               }
               require("fs").writeFileSync("out/small-targets.json", JSON.stringify(out, null, 2)); await b.close();
-            })();' || true
+            })().catch((e) => { console.error(e); process.exit(1); });' || echo "::warning::small-target listing failed"
           [ -f out/nova/findings.json ] && { echo '### NOVA findings'; echo '```json'; cat out/nova/findings.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
       - uses: actions/upload-artifact@v4
         if: always()
