@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   compare:
-    name: ${{ matrix.label }}: memory, screenshots, Lighthouse
+    name: "${{ matrix.label }} - memory, screenshots, Lighthouse"
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
