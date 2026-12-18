@@ -119,3 +119,30 @@ Both change only what is behind him: background, rim light, floor shadow and ref
 The poster is on screen the whole time, so the extra ~300 ms on slow 4G shows as a slightly longer still, not a blank. If that is too much, H.264 CRF 23 at 1920 keeps the same face detail (1.04) for 1.8 MB and +150 ms.
 
 Recordings for comparison (artifact `intro-lab-comparison`, run 50181634497, kept 14 days): `compare-desktop-current-a-b.mp4`, `compare-mobile-current-a-b.mp4`, `compare-desktop-shipped-vs-native-crf19.mp4`, and the real page from intro to selector at 1440 and 390 px for each design (`recordings/*-intro-to-selector-*.webm`). Poster-first loading, reduced-motion and returning-visitor skips are unchanged.
+
+## Four-variant comparison in the real page (intro lab run 50194883947, 2026-12-18)
+
+Artifact `intro-lab-comparison` contains:
+- `index.html`, `report.md`
+- `compare-desktop-4up.mp4`, `compare-mobile-4up.mp4`
+- `compare-a-crf19-vs-crf23.mp4`, `compare-a-vs-b-crf19.mp4`
+- page recordings from intro to selector, and lossless stills at 3.2 s and 4.5 s
+
+It compares: current (shipped WebM) · Design A H.264 CRF 19 · Design A CRF 23 (mobile CRF 24) · Design B CRF 19. Desktop is 1920x1080; phone is 390x844 @3x with 4x CPU and 4G.
+
+| Desktop | current | A CRF 19 | A CRF 23 | B CRF 19 |
+|---|---|---|---|---|
+| size | 0.50 MB | 3.49 MB | 1.95 MB | 3.51 MB |
+| face detail (1.0 = source) | 0.70 | 1.03 | 1.03 | 1.03 |
+| hair detail | 0.81 | 1.01 | 1.02 | 1.01 |
+| subject edge error | 3.18 | 2.28 | 2.84 | 2.47 |
+| first frame, page / slow 4G | 947 / 346 ms | 723 / 830 ms | 553 / 512 ms | 597 / 668 ms |
+| KOVURI / roles | 3.01 / 3.41 s | 3.00 / 3.41 s | 3.00 / 3.40 s | 3.02 / 3.42 s |
+| accent peak after the 3.0 s glasses touch | none (2.67 s, gain 0.11) | 3.27 s (gain 2.35) | 3.27 s (2.32) | 3.27 s (2.39) |
+| dropped frames / long frames > 100 ms | 14 / 2 | 18 / 2 | 9 / 1 | 13 / 0 |
+
+On mobile, every variant shows LOHITH behind the subject, a blank gap of 0 ms and the selector within 35 ms. Face detail is 0.92 (current), 1.03 (A CRF 19), 1.02 (A CRF 24) and 1.02 (B). The accent band measure found no clear peak on the portrait cut for any variant, so the mobile accent timing is **unverified**.
+
+CRF 19 vs CRF 23: face and hair detail are equal. CRF 23 has a softer subject edge (2.84 vs 2.28) and is 44% smaller with a faster first frame. The visible difference is limited to the edge.
+
+**Player note:** `CinematicIntro` prefers WebM whenever `canPlayType` reports VP9, so Chrome plays the WebM. The lab played the H.264 variants by pointing both slots at the MP4 on the runner only. Shipping Design A as H.264-first needs a source-order change in the player. That is a separate, reviewable change; it is not made.
