@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { markIntroSeen } from "@/lib/experiencePreference";
-import { IDENTITY, INTRO } from "./introMedia";
+import { IDENTITY, INTRO, RENDITIONS, pickIntroRendition, type Rendition } from "./introMedia";
 
 const LEAVE_MS = 1100; // matches --m-scene
 const STILL_MS = 4200; // length of the still fallback (end frame + the same reveal on a timer)
@@ -67,12 +67,30 @@ export function CinematicIntro() {
       later(finish, STILL_MS);
     };
 
-    const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
-    if (nav.connection?.saveData) {
-      goStill();
-    } else {
-      const v = window.matchMedia(INTRO.portraitQuery).matches ? INTRO.mobile : INTRO.desktop;
-      video.src = video.canPlayType('video/webm; codecs="vp9"') ? v.webm : v.mp4;
+    const nav = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string; downlink?: number } };
+    const viewer = {
+      portrait: window.matchMedia(INTRO.portraitQuery).matches,
+      width: window.innerWidth,
+      height: window.innerHeight,
+      dpr: window.devicePixelRatio || 1,
+      saveData: nav.connection?.saveData,
+      effectiveType: nav.connection?.effectiveType,
+      downlinkMbps: nav.connection?.downlink,
+      canPlay: (type: string) => video.canPlayType(type) !== "",
+    };
+    // Above 1080p, step down until the device says it decodes the file smoothly (unknown counts as yes).
+    const choose = async (list: readonly Rendition[]): Promise<Rendition | null> => {
+      const r = pickIntroRendition(list, viewer);
+      if (!r || r.width * r.height <= 1920 * 1080 || !navigator.mediaCapabilities) return r;
+      const info = await navigator.mediaCapabilities
+        .decodingInfo({ type: "file", video: { contentType: r.type, width: r.width, height: r.height, bitrate: 8e6, framerate: 30 } })
+        .catch(() => null);
+      return !info || info.smooth ? r : choose(list.filter((x) => x.width * x.height < r.width * r.height));
+    };
+
+    const start = (r: Rendition | null) => {
+      if (!r) return goStill();
+      video.src = r.src;
       // Beats follow the video clock (also when seeked or paused), not a parallel timer.
       const tick = () => setBeat(video.currentTime);
       let rvfc = 0;
@@ -90,9 +108,12 @@ export function CinematicIntro() {
       listen("ended", finish);
       listen("error", goStill);
       video.play().catch(goStill);
-      // Nothing playing after a few seconds (very slow network): stop waiting and show the still.
-      later(() => video.currentTime === 0 && goStill(), 3500);
-    }
+    };
+    let cancelled = false;
+    cleanups.push(() => (cancelled = true));
+    choose(RENDITIONS).then((r) => !cancelled && start(r), goStill);
+    // Nothing playing after a few seconds (very slow network): stop waiting and show the still.
+    later(() => video.currentTime === 0 && goStill(), 3500);
 
     return () => {
       cleanups.forEach((fn) => fn());
@@ -118,9 +139,9 @@ export function CinematicIntro() {
     <div ref={rootRef} className={`intro film ${state === "leaving" ? "is-leaving" : ""}`} data-beat="word" aria-label="Introduction" role="region">
       {/* The film's first frame, so the screen is never empty while the video starts. */}
       <picture className="film__frame">
-        <source media={INTRO.portraitQuery} srcSet={INTRO.mobile.first} width={608} height={1080} />
+        <source media={INTRO.portraitQuery} srcSet={INTRO.mobile.firstSrcSet} sizes="max(100vw, 56.25vh)" width={608} height={1080} />
         {/* eslint-disable-next-line @next/next/no-img-element -- static poster, sized by CSS */}
-        <img src={INTRO.desktop.first} alt="" width={1600} height={900} fetchPriority="high" decoding="async" />
+        <img src={INTRO.desktop.first} srcSet={INTRO.desktop.firstSrcSet} sizes="max(100vw, 177.78vh)" alt="" width={1600} height={900} fetchPriority="high" decoding="async" />
       </picture>
       <video ref={videoRef} className="film__video" muted playsInline preload="auto" disablePictureInPicture aria-hidden="true" tabIndex={-1} />
       {still && (

@@ -137,9 +137,9 @@ jobs:
           npx --yes wait-on@8 -t 60000 http://localhost:3100/recruiter
           node scripts/assets/intro-lab-browser.mjs page http://localhost:3100 out/recordings current
           fuser -k 3100/tcp || true; sleep 2
-          # 2. H.264 variants: the player prefers WebM, so point both slots at the MP4 to play exactly the encode under test.
-          sed -i -E 's#webm: "/video/intro-(desktop|mobile)\.webm"#webm: "/video/intro-\1.mp4"#' components/cinematic/introMedia.ts
-          grep -c 'webm: "/video/intro-.*\.mp4"' components/cinematic/introMedia.ts
+          # 2. H.264 variants: the player prefers WebM, so drop the WebM renditions to play exactly the encode under test.
+          sed -i -E '/src: "\/video\/intro-(desktop|mobile)\.webm"/d' components/cinematic/introMedia.ts
+          if grep -q 'intro-.*\.webm' components/cinematic/introMedia.ts; then exit 1; fi
           npm run build
           npx next start -p 3100 >> out/server.log 2>&1 &
           npx --yes wait-on@8 -t 60000 http://localhost:3100/recruiter
