@@ -11,6 +11,10 @@ export type MaintenanceAgent = {
   runner: "astra" | "mend";
   /** Whether a language model can be involved. */
   llm: string;
+  /** How it works, in order (read from its script). */
+  how: string[];
+  /** What it actually calls (imports and API calls in its script). */
+  tools: string[];
 };
 
 export const maintenanceAgents: MaintenanceAgent[] = [
@@ -23,6 +27,8 @@ export const maintenanceAgents: MaintenanceAgent[] = [
     file: "scripts/agents/astra.mjs",
     runner: "astra",
     llm: "No",
+    how: ["Loads agents/config.json and the previous run record", "Runs each enabled agent in turn; one agent failing does not stop the others", "Passes findings to ATLAS, then hands everything to SCRIBE"],
+    tools: ["Node.js", "GitHub REST API (request budget)", "git (agent-data and agent/* branches only)"],
   },
   {
     id: "scout",
@@ -33,6 +39,8 @@ export const maintenanceAgents: MaintenanceAgent[] = [
     file: "scripts/agents/scout.mjs",
     runner: "astra",
     llm: "No",
+    how: ["Fetches allowlisted feeds", "Drops stale, irrelevant or duplicate items", "Checks every link resolves before proposing it to FORGE"],
+    tools: ["HTTP fetch (allowlisted hosts)", "RSS/Atom and JSON feeds"],
   },
   {
     id: "sync",
@@ -43,6 +51,8 @@ export const maintenanceAgents: MaintenanceAgent[] = [
     file: "scripts/agents/sync.mjs",
     runner: "astra",
     llm: "No",
+    how: ["Reads the approved repository list", "Asks GitHub for commits, releases and the latest CI conclusion since the last run"],
+    tools: ["GitHub REST API (read)"],
   },
   {
     id: "sentinel",
@@ -53,6 +63,8 @@ export const maintenanceAgents: MaintenanceAgent[] = [
     file: "scripts/agents/sentinel.mjs",
     runner: "astra",
     llm: "No",
+    how: ["Fetches each configured page and link", "Runs browser smoke checks and reads the CI results", "Retries a failure once; files an issue only if it reproduces"],
+    tools: ["HTTP fetch", "Playwright (Chrome)", "CI check results", "GitHub Issues API"],
   },
   {
     id: "pulse",
@@ -63,6 +75,8 @@ export const maintenanceAgents: MaintenanceAgent[] = [
     file: "scripts/agents/pulse.mjs",
     runner: "astra",
     llm: "No",
+    how: ["Loads each page three times in Chrome", "Takes the median TTFB, FCP, LCP, CLS and transfer size", "Runs a DOM accessibility check and compares with the previous run"],
+    tools: ["Playwright (Chrome)", "Performance API"],
   },
   {
     id: "forge",
@@ -73,6 +87,8 @@ export const maintenanceAgents: MaintenanceAgent[] = [
     file: "scripts/agents/forge.mjs",
     runner: "astra",
     llm: "No",
+    how: ["Collects SCOUT's verified proposals and dead curated links", "Packages them into one branch and pull request", "Escalates a check that has failed three runs in a row"],
+    tools: ["HTTP fetch", "git (agent/* branches)", "GitHub Pull Requests and Issues API"],
   },
   {
     id: "prism",
@@ -83,6 +99,8 @@ export const maintenanceAgents: MaintenanceAgent[] = [
     file: "scripts/agents/prism.mjs",
     runner: "astra",
     llm: "Optional: one capped Claude request a week when ANTHROPIC_API_KEY is set (not set today)",
+    how: ["Screenshots the configured screens", "Measures each against the approved Design A reference and audits layout", "Ranks candidates and writes implementation prompts as GitHub issues"],
+    tools: ["Playwright (Chrome)", "Pixel region diff", "GitHub Issues API", "Claude API only if a key is set (not set)"],
   },
   {
     id: "scribe",
@@ -93,6 +111,8 @@ export const maintenanceAgents: MaintenanceAgent[] = [
     file: "scripts/agents/scribe.mjs",
     runner: "astra",
     llm: "No",
+    how: ["Takes every agent's returned result", "Writes the sanitized run record and the Actions run summary"],
+    tools: ["JSON and Markdown writers"],
   },
   {
     id: "nova",
@@ -103,6 +123,8 @@ export const maintenanceAgents: MaintenanceAgent[] = [
     file: "scripts/agents/nova.mjs",
     runner: "astra",
     llm: "No",
+    how: ["Loads pages in Chrome with motion on", "Samples frames, text, crops and animation timing", "Turns measurements over thresholds into findings for ATLAS and PRISM"],
+    tools: ["Playwright (Chrome)", "PerformanceObserver (long animation frames)", "Canvas pixel sampling"],
   },
   {
     id: "atlas",
@@ -113,6 +135,8 @@ export const maintenanceAgents: MaintenanceAgent[] = [
     file: "scripts/agents/atlas.mjs",
     runner: "mend",
     llm: "No",
+    how: ["Groups findings by detector", "Scores priority and assigns a tier P0–P3 and an owner", "Decides: propose, verify only, defer, escalate, report or skip"],
+    tools: ["Pure function (no network, no writes)"],
   },
   {
     id: "mend",
@@ -123,6 +147,8 @@ export const maintenanceAgents: MaintenanceAgent[] = [
     file: "scripts/agents/mend/run.mjs",
     runner: "mend",
     llm: "No",
+    how: ["Runs every detector against the live site", "Applies one typed repair on a clean checkout", "A separate read-only job re-runs lint, types, tests, build and detectors", "Opens a draft PR only if every rule holds"],
+    tools: ["git", "npm (lint, typecheck, tests, build)", "Next.js production server", "GitHub Pull Requests API"],
   },
   {
     id: "echo",
@@ -133,6 +159,8 @@ export const maintenanceAgents: MaintenanceAgent[] = [
     file: "scripts/agents/echo.mjs",
     runner: "mend",
     llm: "No",
+    how: ["Receives each stage's output", "Appends one ledger entry, including stopped runs, to the agent-data branch"],
+    tools: ["JSON ledger on the agent-data branch"],
   },
 ];
 
