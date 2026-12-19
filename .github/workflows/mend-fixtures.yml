@@ -1,0 +1,74 @@
+# Controlled repair testing for MEND. Each scenario serves a throwaway build of main with known harmless defects
+# (scripts/agents/mend/fixtures.mjs) and runs the real pipeline stages offline: no issue, no push, no PR, nothing
+# published. The job fails if MEND does not reach the scenario's expected decision and outcome.
+name: MEND fixtures
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/autonomous-engineering]
+    paths: ["scripts/agents/mend/**", "scripts/agents/atlas.mjs", "scripts/agents/echo.mjs", ".github/workflows/mend-fixtures.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [site-url, noopener, crawl-basics, duplicate, retry-bound, escalation, regression]
+    env:
+      S: ${{ matrix.scenario }}
+      OFFLINE: --out mend --offline true --repo ${{ github.repository }} --prs mend/fixture-prs.json --history mend/fixture-history.json
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: agent, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { ref: main, path: target, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm, cache-dependency-path: target/package-lock.json }
+      - name: Add the scenario's defects (local commit in the throwaway checkout)
+        run: node agent/scripts/agents/mend/fixtures.mjs setup "$S" target mend
+      - run: npm ci --no-audit --no-fund
+        working-directory: target
+      - name: Build and serve the defective site (no NEXT_PUBLIC_SITE_URL, like production)
+        working-directory: target
+        run: |
+          NEXT_PUBLIC_SITE_URL= npx next build > ../mend/fixture-build.log 2>&1 || (tail -40 ../mend/fixture-build.log; exit 1)
+          NEXT_PUBLIC_SITE_URL= npx next start -p 3300 > ../mend/fixture-server.log 2>&1 &
+          npx --yes wait-on@8 -t 60000 http://localhost:3300/
+      - name: 1-5 detect, evidence, tasks, priority, owner, decision
+        id: detect
+        run: node agent/scripts/agents/mend/run.mjs detect $OFFLINE --base http://localhost:3300 --pages "$(cat mend/pages.txt)"
+      - name: "Task and escalation (offline: recorded, no issue opened)"
+        run: node agent/scripts/agents/mend/run.mjs task $OFFLINE
+      - run: fuser -k 3300/tcp || true
+      - name: 6 isolated repair
+        if: steps.detect.outputs.found == 'true'
+        run: node agent/scripts/agents/mend/run.mjs repair --target target --out mend
+      - name: Back to the defective tree, then apply only the patch (as the separate verify job does)
+        if: steps.detect.outputs.found == 'true'
+        run: |
+          git -C target reset -q --hard && git -C target clean -fdq
+          if [ -s mend/repair.patch ]; then git -C target apply "$PWD/mend/repair.patch"; fi
+          git -C target status --short
+      - name: 7 independent verification (lint, types, tests, build, re-detect)
+        if: steps.detect.outputs.found == 'true'
+        run: node agent/scripts/agents/mend/run.mjs verify --target target --out mend --port 3301 --pages "$(cat mend/pages.txt)"
+      - name: 8-11 before/after, policy, proposal (offline)
+        if: steps.detect.outputs.found == 'true'
+        run: node agent/scripts/agents/mend/run.mjs propose --target target $OFFLINE
+      - name: 12 ECHO record (not published)
+        if: always()
+        run: node agent/scripts/agents/mend/run.mjs record --out mend --trigger fixture
+      - name: Check the expected outcome
+        if: always()
+        run: |
+          node agent/scripts/agents/mend/fixtures.mjs check "$S" mend | tee mend/check.log
+          { echo "### MEND fixture: $S"; echo '```json'; cat mend/fixture-result.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "mend-fixture-${{ matrix.scenario }}", path: mend/, retention-days: 14 }

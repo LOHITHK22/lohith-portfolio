@@ -223,6 +223,35 @@ export function buildRecommendations(ev, t) {
       acceptance: ["The narrated-demo test in tests/e2e/tap-targets.spec.ts passes with its test.fail() line removed (enforced).", "PRISM's demo-playing and demo-paused audits report 0 small tap targets at 390 and 820 px (informational)."],
     });
 
+  // NOVA: visual checks in motion (video clarity and crop, edge shimmer, key-text readability, phone crops,
+  // heading consistency, overflow, animation). One recommendation per kind, evidence from every screen.
+  const NOVA_KIND = {
+    "nova-video-clarity": { title: "Serve the intro video at a resolution that is not visibly upscaled", priority: 62, files: ["scripts/assets/build-intro.py", "components/cinematic/introMedia.ts"], change: "Encode and serve a variant whose native pixels cover the displayed size, or limit how far it is scaled; do not sharpen or alter the footage." },
+    "nova-video-shimmer": { title: "Reduce edge shimmer around the subject in the intro video", priority: 45, files: ["scripts/assets/build-intro.py"], change: "Stabilise the matte temporally (see the intro lab's stability metric) and rebuild the film." },
+    "nova-mobile-crop": { title: "Keep key content inside the phone screen", priority: 68, files: [], change: "Adjust the crop or layout so the listed content is fully visible at 390 px." },
+    "nova-typography": { title: "Make key text meet the size and contrast thresholds", priority: 60, files: [], change: "Raise the size or contrast of the listed text without changing the type family." },
+    "nova-consistency": { title: "Unify heading typography across pages", priority: 35, files: ["app/design-system.css"], change: "Use the design system's heading family on every page." },
+    "nova-layout": { title: "Remove horizontal overflow", priority: 70, files: [], change: "Find the element wider than the viewport and constrain it." },
+    "nova-intro-playback": { title: "Make the intro film load and play to the end", priority: 80, files: ["components/cinematic/CinematicIntro.tsx", "components/cinematic/introMedia.ts"], change: "Fix the source, size or duration NOVA reports; keep the poster and still fallbacks." },
+    "nova-intro-poster": { title: "Show the intro poster before the first video frame", priority: 55, files: ["components/cinematic/CinematicIntro.tsx"], change: "Make sure the poster image is loaded and painted before playback starts." },
+    "nova-intro-timing": { title: "Re-sync the name reveal with the film", priority: 50, files: ["components/cinematic/introMedia.ts"], change: "Align INTRO.beats with the measured video-clock times." },
+    "nova-intro-layering": { title: "Keep LOHITH behind the subject", priority: 75, files: ["scripts/assets/build-intro.py"], change: "Rebuild the film so the subject's matte covers the letters; never alter his features." },
+    "nova-intro-transition": { title: "Remove the blank hand-off between the film and the selector", priority: 65, files: ["components/cinematic/CinematicIntro.tsx"], change: "Overlap the film's exit with the selector's entrance." },
+    "nova-intro-reduced-motion": { title: "Skip the film entirely for reduced motion", priority: 70, files: ["lib/experiencePreference.ts"], change: "The pre-paint gate must hide the intro and never request the video." },
+    "nova-animation": { title: "Shorten long animation frames during load", priority: 50, files: [], change: "Profile the first seconds and split or defer the work behind frames over 100 ms." },
+  };
+  const novaBy = {};
+  for (const f of ev.nova ?? []) (novaBy[f.detector] ??= []).push(f);
+  for (const [kind, fs] of Object.entries(novaBy)) {
+    const k = NOVA_KIND[kind];
+    if (!k) continue;
+    add({
+      id: `nova-${kind.replace(/^nova-/, "")}`, impact: "Visitors see a softer, cropped or harder-to-read page than the design intends.", category: "visual", priority: k.priority, title: k.title,
+      problem: "NOVA measured this in a real browser with motion allowed.", evidence: fs.slice(0, 8).map((f) => `${f.page} @ ${f.where}: ${f.value}`),
+      files: k.files, changes: [k.change], acceptance: ["The next NOVA run reports no finding of this kind.", "Faces and footage are not retouched, warped or replaced."],
+    });
+  }
+
   const p = ev.pulse;
   for (const m of p?.measurements ?? []) {
     if ((m.lcp ?? 0) > t.lcpMs || (m.transferKB ?? 0) > t.transferKB || (m.cls ?? 0) > t.cls)
@@ -457,6 +486,7 @@ export async function runPrism({ config, now, history, outDir, capture, captureS
     code: scanCode(ROOT, t),
     sentinel: { failures: (sentinel?.findings ?? []).filter((f) => /^\[sentinel\]/.test(f.title)) },
     pulse: pulse ? { measurements: (pulse.measurements ?? []).map(({ a11y, ...m }) => m), regressions: pulse.regressions ?? [] } : null,
+    nova: agentsThisRun.find((a) => a.agent === "NOVA")?.detectorFindings ?? [],
     sync: { repos: (sync?.repos ?? []).map((r) => ({ repo: r.repo, notable: (r.commits ?? []).filter((c) => /^(feat|fix|perf)|\b(add|implement)/i.test(c.message)) })) },
   };
 
