@@ -7,7 +7,7 @@ import { evaluateNova } from "../nova.mjs";
 import { compareMeasurements, pulseFindings } from "../pulse.mjs";
 
 const SITE = "https://lohithkovuri.store";
-const F = (detector, page = "/", where = "x") => ({ detector, page, where, value: "v" });
+const F = (detector, page = "/", where = "x", value = "v", extra = {}) => ({ detector, page, where, value, ...extra });
 
 test("detectors: new-tab links without rel, h1 count, robots/sitemap status", () => {
   assert.equal(linkRelFindings('<a href="https://x" target="_blank">x</a><a target="_blank" rel="noreferrer">y</a>').length, 1);
@@ -127,14 +127,25 @@ test("NOVA intro: a healthy film passes; each defect is reported and routed by A
 
 import { SCENARIOS } from "../mend/fixtures.mjs";
 
-test("MEND fixtures: ATLAS reaches each scenario's expected decision from its open PRs and history", () => {
-  // The defects each served fixture build has (main's real ones plus the injected ones).
-  const onMain = [F("absolute-url-host", "/", "og:url"), F("crawl-basics", "/robots.txt", "status"), F("heading-structure", "/recruiter", "h1")];
-  const extra = { noopener: [F("external-link-noopener", "/", "a")], regression: [F("external-link-noopener", "/", "a")], escalation: [F("sentinel-failure", "/fixture-missing-page", "status")] };
+test("MEND fixtures: ATLAS reaches each scenario's expected decision from its open PRs, branches and history", () => {
+  // What each served fixture build shows (main is healthy; these are the injected defects). Scenarios decided
+  // later in the pipeline (emergency stop, missing history, verification failures) are covered by the CI run.
+  const url = F("absolute-url-host", "/", "og:url"), crawl = F("crawl-basics", "/robots.txt", "status"), rel = F("external-link-noopener", "/projects/pipelinemedic-ai", "a");
+  const shown = {
+    "site-url": [url], noopener: [url, rel], "crawl-basics": [crawl], duplicate: [url], "fixed-on-branch": [url], "retry-bound": [url, crawl],
+    "internal-link": [F("broken-internal-link", "/recruiter", "/Recruiter", "HTTP 404", { expected: "/recruiter" })],
+    "internal-link-ambiguous": [F("broken-internal-link", "/recruiter", "/fixture-no-such-page", "HTTP 404", { ambiguous: "no listed route matches" })],
+    "sitemap-dead": [F("sitemap-invalid-entry", "/sitemap.xml", "/fixture-retired-page", "HTTP 404")],
+    "decorative-alt": [F("decorative-image-alt", "/recruiter", "/favicon.ico", "<img>")], "missing-alt-unknown": [F("image-missing-alt", "/recruiter", "/favicon.ico", "<img>")],
+    escalation: [F("sentinel-failure", "/fixture-missing-page", "status", "HTTP 404")], regression: [rel],
+    "stale-commit": [url], "empty-evidence": [url], "unauthorized-file": [url],
+  };
   for (const [name, sc] of Object.entries(SCENARIOS)) {
-    const p = plan([...onMain, ...(extra[name] ?? [])], {
+    if (!shown[name]) continue;
+    const p = plan(shown[name], {
       openPrs: sc.prs,
-      attempts: (id, repair) => rejectedAttempts(sc.history, id, repair),
+      branches: sc.branches ?? [],
+      attempts: (id, repair) => rejectedAttempts(sc.history === "missing" ? { entries: [] } : sc.history, id, repair),
       maxAttempts: 2,
       touchesOf: (id) => REPAIRS.find((r) => r.id === id)?.touches ?? null,
     });

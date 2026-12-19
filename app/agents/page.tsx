@@ -4,7 +4,7 @@ import { SubpageNav } from "@/components/SubpageNav";
 import { Footer } from "@/components/Footer";
 import { AgentMap } from "@/components/agents/AgentMap";
 import { agentControl, maintenanceAgents } from "@/data/maintenanceAgents";
-import { getActivity, getPrism, getImprovements, getScheduleStatus, scheduleState, REVALIDATE_SECONDS, type AgentRun, type AgentStatus, type LedgerEntry, type PrismState, type RunRecord, type ScheduleStatus } from "@/lib/agentData";
+import { getActivity, getPrism, getImprovements, getTasks, engineeringMetrics, getScheduleStatus, scheduleState, REVALIDATE_SECONDS, type AgentRun, type AgentStatus, type LedgerEntry, type PrismState, type RunRecord, type ScheduleStatus } from "@/lib/agentData";
 import "./ops.css";
 
 export const revalidate = REVALIDATE_SECONDS;
@@ -107,8 +107,10 @@ function evidenceFor(id: string, name: string, runs: RunRecord[], ledger: Ledger
 }
 
 export default async function AgentsPage() {
-  const [{ runs, error, source, updatedAt, fetchedAt }, prism, improvements, schedule] = await Promise.all([getActivity(), getPrism(), getImprovements(), getScheduleStatus()]);
+  const [{ runs, error, source, updatedAt, fetchedAt }, prism, improvements, schedule, taskData] = await Promise.all([getActivity(), getPrism(), getImprovements(), getScheduleStatus(), getTasks()]);
   const ledger = improvements.entries;
+  const eng = engineeringMetrics(ledger, taskData.tasks, improvements.prStates);
+  const pct = (x: number | null) => (x === null ? "n/a" : `${Math.round(x * 100)}%`);
   const prismCost = prism.index?.lastRun?.llm?.costUsd ?? null;
   const astraSchedule = schedule.items.find((x) => x.workflow === "portfolio-agents.yml");
   const mendSchedule = schedule.items.find((x) => x.workflow === "mend.yml");
@@ -156,7 +158,7 @@ export default async function AgentsPage() {
   ].sort((a, b) => b.at.localeCompare(a.at));
 
   // Severity as ATLAS assigned it in the latest repair-pipeline run (run findings carry no severity of their own).
-  const tiers = ["P0", "P1", "P2", "P3"].map((t) => ({ t, n: (ledger[0]?.discovered ?? []).filter((d) => d.tier === t).length }));
+  const tiers = ["P0", "P1", "P2", "P3", "P4"].map((t) => ({ t, n: (ledger[0]?.discovered ?? []).filter((d) => d.tier === t).length }));
   const tierMax = Math.max(1, ...tiers.map((x) => x.n));
 
   return (
@@ -238,6 +240,65 @@ export default async function AgentsPage() {
             <h2 id="h-arch">How the agents work together</h2>
             <p className="sub">Select an agent to see what it receives and what it passes on. The connections are the ones in the code.</p>
             <AgentMap agents={maintenanceAgents.map((a) => ({ id: a.id, name: a.name, role: a.role, does: a.does }))} />
+          </section>
+
+          <section className="ops-section" aria-labelledby="h-eng" data-testid="engineering-activity">
+            <p className="ops-label">Engineering activity</p>
+            <h2 id="h-eng">Detect, repair, verify, propose</h2>
+            <p className="sub">
+              Counts from the repair pipeline&apos;s records (operational runs only{improvements.nonOperational ? `; ${improvements.nonOperational} test or demonstration run(s) are excluded` : ""}). A rate shows
+              &ldquo;n/a&rdquo; until there is something to divide. Merging and deploying always need a human.
+            </p>
+            <dl className="ops-metrics">
+              {[
+                ["Monitoring runs", String(runs.length), "eng-runs"],
+                ["Last successful monitoring", lastMonitoringOk ? utc(lastMonitoringOk.startedAt) : "None", "eng-last-ok"],
+                ["Open engineering tasks", taskData.error ? "unavailable" : String(eng.openTasks), "eng-open"],
+                ["Repairs attempted", String(eng.attempted), "eng-attempted"],
+                ["Verified repairs", String(eng.verified), "eng-verified"],
+                ["Rejected repairs", String(eng.rejected), "eng-rejected"],
+                ["Draft pull requests", String(eng.draftPrs), "eng-prs"],
+                ["Waiting for a human", String(eng.pendingApproval), "eng-pending"],
+                ["Repair success rate", pct(eng.successRate), "eng-success"],
+                ["Average repair run", eng.avgDurationMs === null ? "n/a" : `${Math.round(eng.avgDurationMs / 60000)} min`, "eng-duration"],
+                ["False-positive rate", pct(eng.falsePositiveRate), "eng-fp"],
+                ["Model cost (pipeline)", `$${eng.costUsd.toFixed(2)}`, "eng-cost"],
+              ].map(([k, v, id]) => (
+                <div key={id}>
+                  <dt>{k}</dt>
+                  <dd data-testid={id}>{v}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="ops-fresh">Tasks last written {taskData.updatedAt ? utc(taskData.updatedAt) : "never"} · data read {utc(fetchedAt)}</p>
+            {taskData.tasks.length ? (
+              <ol className="ops-tasks">
+                {taskData.tasks.slice(0, 8).map((t) => (
+                  <li key={t.id} data-testid="eng-task" data-disposition={t.disposition}>
+                    <details>
+                      <summary>
+                        <b>{t.priority}</b> {t.defect} · {t.disposition}
+                        {t.proposedChange ? ` · repair ${t.proposedChange.repair}` : ""}
+                      </summary>
+                      <p className="sub">
+                        Detected by {t.source} at {t.evidence.length} location(s){t.evidence[0] ? `, e.g. ${t.evidence[0].page} (${t.evidence[0].where})` : ""}. Attempts: {t.retries}.
+                      </p>
+                      <ol className="ops-steps">
+                        {t.stages.map((st, i) => (
+                          <li key={i}>
+                            <span>{st.stage}</span> {st.status} <time dateTime={st.at}>{utc(st.at)}</time>
+                          </li>
+                        ))}
+                      </ol>
+                    </details>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="sub" data-testid="eng-empty">
+                {taskData.error ? `Engineering tasks could not be loaded (${taskData.error}).` : "No engineering tasks recorded yet: the repair pipeline has not published a typed task."}
+              </p>
+            )}
           </section>
 
           <section className="ops-section ops-two" aria-label="Execution timeline and findings by severity">

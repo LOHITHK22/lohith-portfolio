@@ -162,6 +162,10 @@ test.describe(`/agents (${SCENARIO})`, () => {
       await expect(status).toHaveAttribute("data-state", "unknown");
       await expect(status).toContainText("no scheduled run has happened yet");
       for (const id of ["sentinel", "mend", "nova"]) await expect(card(id).getByTestId("last-success")).toHaveText("None recorded");
+      // Engineering activity: honest empty state, no invented rates.
+      await expect(page.getByTestId("eng-empty")).toHaveText(/No engineering tasks recorded yet/);
+      for (const id of ["eng-success", "eng-fp", "eng-duration"]) await expect(page.getByTestId(id)).toHaveText("n/a");
+      await expect(page.getByTestId("eng-attempted")).toHaveText("0");
     }
 
     if (SCENARIO === "error") {
@@ -169,6 +173,8 @@ test.describe(`/agents (${SCENARIO})`, () => {
       await expect(page.getByText(/pipeline history could not be loaded \(HTTP 500\)/)).toBeVisible();
       await expect(page.getByText(/Schedule status could not be read from GitHub right now \(GitHub API 403\); it is not assumed/)).toBeVisible();
       await expect(status).toHaveCount(0); // never claims on or off without data
+      await expect(page.getByTestId("eng-open")).toHaveText("unavailable");
+      await expect(page.getByTestId("eng-empty")).toHaveText(/could not be loaded \(HTTP 500\)/);
       await expect(page.locator("main")).not.toContainText(/run daily/);
     }
 
@@ -191,6 +197,14 @@ test.describe(`/agents (${SCENARIO})`, () => {
       await expect(proposed).toContainText("before → after: 2 resolved, 0 remaining, 0 new");
       await expect(card("mend").getByTestId("agent-status")).toHaveText("Rejected");
       await expect(card("mend").getByTestId("failure")).toHaveText("verification check failed: production build");
+      // Engineering activity: counts from the two ledger entries and the task store.
+      const eng: Record<string, string> = { "eng-attempted": "2", "eng-verified": "1", "eng-rejected": "1", "eng-prs": "1", "eng-pending": "1", "eng-success": "50%", "eng-fp": "n/a", "eng-cost": "$0.00", "eng-open": "0" };
+      for (const [id, v] of Object.entries(eng)) await expect(page.getByTestId(id), id).toHaveText(v);
+      const task = page.getByTestId("eng-task");
+      await expect(task).toHaveCount(1);
+      await task.locator("summary").click();
+      await expect(task).toContainText("verify failed");
+      await expect(task).toContainText("Attempts: 0");
     }
 
     if (SCENARIO === "real") {

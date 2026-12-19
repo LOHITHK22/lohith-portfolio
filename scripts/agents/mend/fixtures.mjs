@@ -3,65 +3,124 @@
 // open-PR list and ECHO history the scenario needs, and states the outcome MEND must reach.
 //   node fixtures.mjs setup <scenario> <target> <outDir>    prepare the checkout and the inputs
 //   node fixtures.mjs check <scenario> <outDir>             compare what MEND did with the expectation
-// main already has two real defects: the localhost fallback in app/layout.tsx and no robots/sitemap.
+// main is healthy, so every scenario injects its defect into the throwaway checkout.
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 
-const LAYOUT_PR = { number: 9101, headRefName: "fixture/other-layout-work", files: ["app/layout.tsx"] };
+const LAYOUT_PR = { number: 9101, headRefName: "fixture/other-layout-work", files: ["lib/site.ts", "app/layout.tsx"] };
 const CRAWL_PR = { number: 9102, headRefName: "fixture/other-crawl-work", files: ["app/robots.ts", "app/sitemap.ts"] };
-const rejected = (n) => ({ id: `fixture-${n}`, at: "2026-12-01T00:00:00Z", trigger: "fixture", selected: { id: "absolute-url-host", repair: "site-url-production-fallback", action: "propose" }, implementation: { repair: "site-url-production-fallback", files: ["app/layout.tsx"], changedLines: 1 }, outcome: "rejected", reasons: ["fixture: earlier rejection"], errors: [] });
+const rejected = (n) => ({ id: `fixture-${n}`, at: "2026-12-01T00:00:00Z", trigger: "fixture", selected: { id: "absolute-url-host", repair: "site-url-production-fallback", action: "propose" }, implementation: { repair: "site-url-production-fallback", files: ["lib/site.ts"], changedLines: 1 }, outcome: "rejected", reasons: ["fixture: earlier rejection"], errors: [] });
 const PAGES = "/,/recruiter,/event,/projects/pipelinemedic-ai";
 
-// Strip rel from the hero's new-tab links: a defect the external-link-noopener repair must restore.
-const stripRel = (t) => {
-  const f = path.join(t, "components/Hero.tsx");
+const edit = (t, file, fn) => {
+  const f = path.join(t, file);
   const src = fs.readFileSync(f, "utf8");
-  const out = src.replaceAll('target="_blank" rel="noopener noreferrer"', 'target="_blank"');
-  if (out === src) throw new Error("fixture: no hero link to strip rel from");
+  const out = fn(src);
+  if (out === src) throw new Error(`fixture: nothing to change in ${file}`);
   fs.writeFileSync(f, out);
 };
+// Main is healthy (Phase 4.9), so every defect below is injected into the throwaway checkout only.
+const siteUrlDefect = (t) => edit(t, "lib/site.ts", (s) => s.replace(/process\.env\.NEXT_PUBLIC_SITE_URL \|\| \([^;]+\);/, 'process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";'));
+const crawlDefect = (t) => ["app/robots.ts", "app/sitemap.ts"].forEach((f) => fs.rmSync(path.join(t, f)));
+const stripRel = (t) => edit(t, "app/projects/[id]/page.tsx", (s) => s.replaceAll('target="_blank" rel="noopener noreferrer"', 'target="_blank"'));
+const onRecruiter = (t, jsx) => edit(t, "components/recruiter/RecruiterProfile.tsx", (s) => s.replace(/\n(\s*)<\/main>/, `\n$1  ${jsx}\n$1</main>`));
+const both = (...fns) => (t) => fns.forEach((f) => f(t));
 
 export const SCENARIOS = {
   "site-url": {
-    about: "Wrong-origin URLs (real defect on main): detect, P1 task, propose, verify, before/after.",
-    prs: [], history: { entries: [] },
-    expect: { selected: "absolute-url-host", action: "propose", outcome: "approved-not-pushed", resolved: true, repairFiles: ["app/layout.tsx"] },
+    about: "Wrong-origin URLs (injected localhost fallback): detect, P1 task, propose, verify, before/after.",
+    inject: siteUrlDefect, prs: [], history: { entries: [] },
+    expect: { selected: "absolute-url-host", action: "propose", outcome: "approved-not-pushed", resolved: true, repairFiles: ["lib/site.ts"], verifier: true },
   },
   noopener: {
-    about: "New-tab links without rel (injected): the other two tasks are deferred to open PRs, so ATLAS picks this one.",
-    inject: stripRel, prs: [LAYOUT_PR, CRAWL_PR], history: { entries: [] },
-    expect: { selected: "external-link-noopener", action: "propose", outcome: "approved-not-pushed", resolved: true, repairFiles: ["components/Hero.tsx"], decisions: { "absolute-url-host": "defer", "crawl-basics": "defer" } },
+    about: "New-tab links without rel (injected): the URL task is deferred to an open PR, so ATLAS picks this one.",
+    inject: both(siteUrlDefect, stripRel), prs: [LAYOUT_PR], history: { entries: [] },
+    expect: { selected: "external-link-noopener", action: "propose", outcome: "approved-not-pushed", resolved: true, repairFiles: ["app/projects/[id]/page.tsx"], decisions: { "absolute-url-host": "defer" }, verifier: true },
   },
   "crawl-basics": {
-    about: "robots.txt and sitemap.xml missing (real defect on main): the repair creates both files.",
-    prs: [LAYOUT_PR], history: { entries: [] },
-    expect: { selected: "crawl-basics", action: "propose", outcome: "approved-not-pushed", resolved: true, repairFiles: ["app/robots.ts", "app/sitemap.ts"], decisions: { "absolute-url-host": "defer" } },
+    about: "robots.txt and sitemap.xml removed (injected): the repair recreates both files.",
+    inject: crawlDefect, prs: [], history: { entries: [] },
+    expect: { selected: "crawl-basics", action: "propose", outcome: "approved-not-pushed", resolved: true, repairFiles: ["app/robots.ts", "app/sitemap.ts"], verifier: true },
+  },
+  "internal-link": {
+    about: "An internal link with the wrong case (/Recruiter) on /recruiter: exactly one sitemap route matches, so MEND repairs it.",
+    inject: (t) => onRecruiter(t, '<a href="/Recruiter" className="sr-only">Fixture link</a>'), prs: [], history: { entries: [] },
+    expect: { selected: "broken-internal-link", action: "propose", outcome: "approved-not-pushed", resolved: true, repairFiles: ["components/recruiter/RecruiterProfile.tsx"], verifier: true },
+  },
+  "internal-link-ambiguous": {
+    about: "A link to a page that does not exist: no verified destination, so it is escalated (P1) and nothing is repaired.",
+    inject: (t) => onRecruiter(t, '<a href="/fixture-no-such-page" className="sr-only">Fixture link</a>'), prs: [], history: { entries: [] },
+    expect: { selected: null, outcome: "nothing-to-repair", decisions: { "broken-internal-link:ambiguous": "escalate" }, escalated: ["broken-internal-link:ambiguous"] },
+  },
+  "sitemap-dead": {
+    about: "The sitemap lists a literal route that does not exist: the entry is removed from app/sitemap.ts.",
+    inject: (t) => edit(t, "app/sitemap.ts", (s) => s.replace('"/agents",', '"/agents", "/fixture-retired-page",')), prs: [], history: { entries: [] },
+    expect: { selected: "sitemap-invalid-entry", action: "propose", outcome: "approved-not-pushed", resolved: true, repairFiles: ["app/sitemap.ts"], verifier: true },
+  },
+  "decorative-alt": {
+    about: 'An image the code marks aria-hidden but without alt: MEND adds alt="".',
+    inject: (t) => onRecruiter(t, '<img src="/favicon.ico" aria-hidden="true" width={1} height={1} />'), prs: [], history: { entries: [] },
+    expect: { selected: "decorative-image-alt", action: "propose", outcome: "approved-not-pushed", resolved: true, repairFiles: ["components/recruiter/RecruiterProfile.tsx"], verifier: true },
+  },
+  "missing-alt-unknown": {
+    about: "An image without alt whose meaning is unknown: reported for a human, never repaired (the text would be invented).",
+    inject: (t) => onRecruiter(t, '<img src="/favicon.ico" width={1} height={1} />'), prs: [], history: { entries: [] },
+    expect: { selected: null, outcome: "nothing-to-repair", decisions: { "image-missing-alt": "report" } },
   },
   duplicate: {
     about: "An open agent PR already proposes the repair: verify it, open nothing new.",
-    prs: [{ number: 22, headRefName: "agent/mend-site-url-production-fallback-2026-12-17", files: ["app/layout.tsx"] }], history: { entries: [] },
+    inject: siteUrlDefect, prs: [{ number: 22, headRefName: "agent/mend-site-url-production-fallback-2026-12-17", files: ["app/layout.tsx"] }], history: { entries: [] },
     expect: { selected: "absolute-url-host", action: "verify-only", outcome: "verified-not-proposed", resolved: true, noProposal: true },
+  },
+  "fixed-on-branch": {
+    about: "A branch already carries the repair but has no PR: defer to it instead of producing a competing fix.",
+    inject: siteUrlDefect, prs: [], history: { entries: [] }, branches: ["agent/mend-site-url-production-fallback-2026-12-10"],
+    expect: { selected: null, outcome: "nothing-to-repair", decisions: { "absolute-url-host": "defer" } },
   },
   "retry-bound": {
     about: "The same repair was rejected twice before: skip it, move to the next task.",
-    prs: [], history: { entries: [rejected(1), rejected(2)] },
+    inject: both(siteUrlDefect, crawlDefect), prs: [], history: { entries: [rejected(1), rejected(2)] },
     expect: { selected: "crawl-basics", action: "propose", outcome: "approved-not-pushed", decisions: { "absolute-url-host": "skip" } },
   },
   escalation: {
-    about: "A page that does not load (P0, no typed repair) and a heading defect with no repair: escalate and report; nothing is repaired.",
-    prs: [LAYOUT_PR, CRAWL_PR], history: { entries: [] }, pages: `${PAGES},/fixture-missing-page`,
-    expect: { selected: null, outcome: "nothing-to-repair", decisions: { "sentinel-failure": "escalate", "heading-structure": "report" }, escalated: ["sentinel-failure"] },
+    about: "A page that does not load (P0, no typed repair): escalate; nothing is repaired.",
+    prs: [], history: { entries: [] }, pages: `${PAGES},/fixture-missing-page`,
+    expect: { selected: null, outcome: "nothing-to-repair", decisions: { "sentinel-failure": "escalate" }, escalated: ["sentinel-failure"] },
   },
   regression: {
     about: "A valid repair on a tree whose test suite fails: verification fails, the repair is rejected with the reason recorded.",
     inject: (t) => {
       stripRel(t);
-      // A failing test in the tree's own suite: the build still works, but verification must reject the repair.
       fs.writeFileSync(path.join(t, "scripts/agents/tests/fixture-regression.test.mjs"), 'import test from "node:test";\nimport assert from "node:assert/strict";\ntest("fixture: an existing check that fails", () => assert.equal(1, 2));\n');
     },
-    prs: [LAYOUT_PR, CRAWL_PR], history: { entries: [] },
-    expect: { selected: "external-link-noopener", action: "propose", outcome: "rejected", reasonMatch: "verification check failed: agent unit tests" },
+    prs: [], history: { entries: [] },
+    expect: { selected: "external-link-noopener", action: "propose", outcome: "rejected", reasonMatch: "required check failed: agent unit tests" },
+  },
+  "emergency-stop": {
+    about: "AUTONOMY_EMERGENCY_STOP=true: detection still runs, no task is repaired or proposed.",
+    inject: siteUrlDefect, prs: [], history: { entries: [] }, env: { AUTONOMY_EMERGENCY_STOP: "true" },
+    expect: { selected: null, outcome: "nothing-to-repair", decisions: { "absolute-url-host": "blocked" } },
+  },
+  "history-missing": {
+    about: "The execution history cannot be loaded: verify only, never publish (fail closed).",
+    inject: siteUrlDefect, prs: [], history: "missing",
+    expect: { selected: "absolute-url-host", action: "verify-only", outcome: "verified-not-proposed", noProposal: true },
+  },
+  "stale-commit": {
+    about: "main moves between repair and verification: the verifier rejects results that refer to another commit.",
+    inject: siteUrlDefect, prs: [], history: { entries: [] }, advance: true,
+    expect: { selected: "absolute-url-host", action: "propose", outcome: "rejected", reasonMatch: "verification ran on" },
+  },
+  "empty-evidence": {
+    about: "The verify job's results are empty: an empty checks object is a rejection, never a pass.",
+    inject: siteUrlDefect, prs: [], history: { entries: [] }, emptyChecks: true,
+    expect: { selected: "absolute-url-host", action: "propose", outcome: "rejected", reasonMatch: "empty checks object" },
+  },
+  "unauthorized-file": {
+    about: "The patch also changes package.json (protected): security scan and verifier reject it.",
+    inject: siteUrlDefect, prs: [], history: { entries: [] }, tamper: "package.json",
+    expect: { selected: "absolute-url-host", action: "propose", outcome: "rejected", reasonMatch: "protected file changed: package.json" },
   },
 };
 
@@ -82,7 +141,12 @@ if (!cmd) {
     git("commit", "-q", "-m", `fixture: ${name}`); // local only: the checkout has no push credentials
   }
   fs.writeFileSync(path.join(out, "fixture-prs.json"), JSON.stringify(sc.prs, null, 2));
-  fs.writeFileSync(path.join(out, "fixture-history.json"), JSON.stringify(sc.history, null, 2));
+  fs.writeFileSync(path.join(out, "fixture-history.json"), JSON.stringify(sc.history === "missing" ? { entries: [] } : sc.history, null, 2));
+  fs.writeFileSync(path.join(out, "fixture-branches.json"), JSON.stringify(sc.branches ?? [], null, 2));
+  fs.writeFileSync(path.join(out, "fixture-issues.json"), "[]");
+  fs.writeFileSync(path.join(out, "fixture-pr-states.json"), "{}");
+  // Shell flags for the workflow: history source, emergency stop, and the tamper steps.
+  fs.writeFileSync(path.join(out, "flags.env"), [`HISTORY=${sc.history === "missing" ? "missing" : "mend/fixture-history.json"}`, `AUTONOMY_EMERGENCY_STOP=${sc.env?.AUTONOMY_EMERGENCY_STOP ?? "false"}`, `ADVANCE=${sc.advance ? 1 : 0}`, `EMPTY_CHECKS=${sc.emptyChecks ? 1 : 0}`, `TAMPER=${sc.tamper ?? ""}`].join("\n") + "\n");
   fs.writeFileSync(path.join(out, "pages.txt"), sc.pages ?? PAGES);
   fs.writeFileSync(path.join(out, "scenario.json"), JSON.stringify({ name, about: sc.about, expect: sc.expect }, null, 2));
   console.log(`${name}: ${sc.about}`);
@@ -108,6 +172,11 @@ if (!cmd) {
     if (e.noProposal) must(!proposal, "a proposal was written although the work is already in an open PR");
     if (e.outcome === "approved-not-pushed") must(proposal?.offline && proposal.wouldPush?.startsWith("agent/mend-"), "no offline proposal for an agent/mend-* branch");
     if (e.reasonMatch) must(entry.reasons.some((r) => r.includes(e.reasonMatch)), `reasons ${JSON.stringify(entry.reasons)} lack "${e.reasonMatch}"`);
+    if (e.verifier) must(entry.verifier?.pass === true && entry.gate?.allowed === true, `independent verifier ${JSON.stringify(entry.verifier)} / gate ${JSON.stringify(entry.gate)}`);
+    if (e.outcome === "rejected") must(entry.verifier?.pass === false || entry.reasons.length > 0, "a rejection without reasons");
+    // Typed tasks: every task meets the contract and carries its stage timeline.
+    must(Array.isArray(entry.tasks) && entry.tasks.length === plan.tasks.length, "ledger lacks the typed tasks");
+    for (const t of entry.tasks ?? []) must(t.stages.some((x) => x.stage === "plan"), `task ${t.id} has no plan stage`);
     for (const id of e.escalated ?? []) must(task?.escalations?.some((x) => x.id === id && x.wouldOpen), `${id} was not escalated`);
     // ECHO: every stage that ran is in the entry.
     must(entry.discovered.length === plan.tasks.length, "ledger lacks discovered tasks");

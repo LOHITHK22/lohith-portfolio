@@ -1,0 +1,64 @@
+# Post-deploy verification of the live site (kept from the Phase 4.9 launch). Manual only: reads the site,
+# builds nothing, deploys nothing, writes nothing, uses no secrets. Run it after every production release:
+#   gh workflow run production-verify.yml -f part=all      (site checks, screenshots, recordings, Lighthouse)
+#   gh workflow run production-verify.yml -f part=agents   (dashboard checks and a PRISM reference candidate)
+name: Production verification
+
+on:
+  workflow_dispatch:
+    inputs:
+      part:
+        description: "all | agents"
+        type: choice
+        options: [all, agents]
+        default: all
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SITE: https://lohithkovuri.store
+      PART: ${{ inputs.part }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install ffmpeg
+      - name: Browser checks (intro, renditions, Skip/Replay, experiences, resume, links, QR, pages)
+        run: node scripts/verify-production.mjs "$SITE" out/verify
+      - name: Agent dashboard and PRISM reference candidate (reads only)
+        if: always()
+        run: node scripts/verify-agents-prism.mjs "$SITE" out/agents-prism
+      - name: Screenshots
+        if: always() && env.PART != 'agents'
+        run: node scripts/capture-v2.mjs "$SITE" out/screenshots || echo "::warning::capture had failures"
+      - name: Recordings
+        if: always() && env.PART != 'agents'
+        run: node scripts/record-review.mjs "$SITE" out/recordings 01-intro-4k-3840x2160 02-intro-mobile-390x844@3x 03-intro-to-selector-transition-1920 04-recruiter-1920 05-developer-1920 06-visitor-1920 08-phone-experiences-390x844@3x 10-selector-phone-390x844@3x 11-intro-desktop-1440x900 || echo "::warning::recording had failures"
+      - name: Lighthouse on production (median of 3)
+        if: always() && env.PART != 'agents'
+        run: |
+          mkdir -p out/lighthouse
+          for p in home recruiter developer visitor explorer; do
+            url="$SITE/$p"; [ "$p" = home ] && url="$SITE/"
+            for ff in mobile desktop; do
+              preset=""; [ "$ff" = desktop ] && preset="--preset=desktop"
+              for i in 1 2 3; do
+                CHROME_PATH=$(command -v google-chrome) npx --yes lighthouse@12 "$url" $preset --quiet \
+                  --chrome-flags="--headless=new --no-sandbox" --output=json --output-path="out/lighthouse/$p-$ff-run$i.json" || echo "lighthouse failed $p $ff $i"
+              done
+            done
+          done
+          node scripts/ci/lighthouse-summary.mjs out/lighthouse | tee -a "$GITHUB_STEP_SUMMARY" || true
+      - name: Dashboard recording
+        if: always()
+        run: node scripts/record-review.mjs "$SITE" out/recordings 09-agent-dashboard-1920 || echo "::warning::recording failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: production-verification, path: out/, retention-days: 90 }

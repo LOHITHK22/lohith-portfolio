@@ -6,8 +6,8 @@ name: MEND fixtures
 on:
   workflow_dispatch:
   push:
-    branches: [feat/autonomous-engineering]
-    paths: ["scripts/agents/mend/**", "scripts/agents/atlas.mjs", "scripts/agents/echo.mjs", ".github/workflows/mend-fixtures.yml"]
+    branches: [feat/autonomous-portfolio-engineering-v5]
+    paths: ["scripts/agents/mend/**", "scripts/agents/atlas.mjs", "scripts/agents/echo.mjs", "scripts/agents/tasks.mjs", "scripts/agents/policy.mjs", "scripts/agents/verifier.mjs", ".github/workflows/mend-fixtures.yml"]
 
 permissions:
   contents: read
@@ -19,10 +19,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scenario: [site-url, noopener, crawl-basics, duplicate, retry-bound, escalation, regression]
+        scenario: [site-url, noopener, crawl-basics, internal-link, internal-link-ambiguous, sitemap-dead, decorative-alt, missing-alt-unknown, duplicate, fixed-on-branch, retry-bound, escalation, regression, emergency-stop, history-missing, stale-commit, empty-evidence, unauthorized-file]
     env:
       S: ${{ matrix.scenario }}
-      OFFLINE: --out mend --offline true --repo ${{ github.repository }} --prs mend/fixture-prs.json --history mend/fixture-history.json
+      FIX: --out mend --offline true --repo ${{ github.repository }} --prs mend/fixture-prs.json --branches mend/fixture-branches.json --issues mend/fixture-issues.json --pr-states mend/fixture-pr-states.json
     steps:
       - uses: actions/checkout@v4
         with: { path: agent, persist-credentials: false }
@@ -31,7 +31,13 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20, cache: npm, cache-dependency-path: target/package-lock.json }
       - name: Add the scenario's defects (local commit in the throwaway checkout)
-        run: node agent/scripts/agents/mend/fixtures.mjs setup "$S" target mend
+        run: node agent/scripts/agents/mend/fixtures.mjs setup "$S" target mend && cat mend/flags.env >> "$GITHUB_ENV"
+      - name: Secrets stay out of reach (no token in the environment, no credentials in either checkout)
+        run: |
+          if env | grep -qE '^(GITHUB_TOKEN|GH_TOKEN|ANTHROPIC_API_KEY|CLAUDE_CODE_OAUTH_TOKEN)='; then echo "a credential is in the environment"; exit 1; fi
+          test -z "$(git -C target config --get-regexp '^http\..*extraheader' || true)"
+          test -z "$(git -C agent config --get-regexp '^http\..*extraheader' || true)"
+          echo "no credentials available to the repair and verify steps"
       - run: npm ci --no-audit --no-fund
         working-directory: target
       - name: Build and serve the defective site (no NEXT_PUBLIC_SITE_URL, like production)
@@ -42,25 +48,31 @@ jobs:
           npx --yes wait-on@8 -t 60000 http://localhost:3300/
       - name: 1-5 detect, evidence, tasks, priority, owner, decision
         id: detect
-        run: node agent/scripts/agents/mend/run.mjs detect $OFFLINE --base http://localhost:3300 --pages "$(cat mend/pages.txt)"
+        run: node agent/scripts/agents/mend/run.mjs detect $FIX --history "$HISTORY" --target target --base http://localhost:3300 --pages "$(cat mend/pages.txt)"
       - name: "Task and escalation (offline: recorded, no issue opened)"
-        run: node agent/scripts/agents/mend/run.mjs task $OFFLINE
+        run: node agent/scripts/agents/mend/run.mjs task $FIX
       - run: fuser -k 3300/tcp || true
       - name: 6 isolated repair
         if: steps.detect.outputs.found == 'true'
         run: node agent/scripts/agents/mend/run.mjs repair --target target --out mend
+      - name: "Tamper case: the patch also changes a protected file"
+        if: steps.detect.outputs.found == 'true' && env.TAMPER != ''
+        run: echo "" >> "target/$TAMPER" && git -C target diff > mend/repair.patch && git -C target diff --stat
       - name: Back to the defective tree, then apply only the patch (as the separate verify job does)
         if: steps.detect.outputs.found == 'true'
         run: |
           git -C target reset -q --hard && git -C target clean -fdq
+          if [ "$ADVANCE" = 1 ]; then git -C target -c user.name=fixture -c user.email=fixture@localhost commit -q --allow-empty -m "fixture: main moved on"; fi
           if [ -s mend/repair.patch ]; then git -C target apply "$PWD/mend/repair.patch"; fi
           git -C target status --short
       - name: 7 independent verification (lint, types, tests, build, re-detect)
         if: steps.detect.outputs.found == 'true'
-        run: node agent/scripts/agents/mend/run.mjs verify --target target --out mend --port 3301 --pages "$(cat mend/pages.txt)"
+        run: |
+          node agent/scripts/agents/mend/run.mjs verify --target target --out mend --port 3301 --pages "$(cat mend/pages.txt)"
+          if [ "$EMPTY_CHECKS" = 1 ]; then node -e 'const f="mend/verify.json";const v=JSON.parse(require("fs").readFileSync(f));v.checks={};require("fs").writeFileSync(f,JSON.stringify(v))'; fi
       - name: 8-11 before/after, policy, proposal (offline)
         if: steps.detect.outputs.found == 'true'
-        run: node agent/scripts/agents/mend/run.mjs propose --target target $OFFLINE
+        run: node agent/scripts/agents/mend/run.mjs propose --target target $FIX --history "$HISTORY"
       - name: 12 ECHO record (not published)
         if: always()
         run: node agent/scripts/agents/mend/run.mjs record --out mend --trigger fixture

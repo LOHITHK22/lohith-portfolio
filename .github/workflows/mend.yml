@@ -23,6 +23,9 @@ concurrency:
 
 env:
   RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+  # Emergency stop: set the repository variable AUTONOMY_EMERGENCY_STOP=true (or agents/config.json
+  # autonomy.emergencyStop). Detection still runs; nothing is repaired, pushed or proposed.
+  AUTONOMY_EMERGENCY_STOP: ${{ vars.AUTONOMY_EMERGENCY_STOP }}
 
 jobs:
   detect:
@@ -30,8 +33,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      contents: read
+      contents: read # also lists agent/mend-* branches (a repair already parked on a branch)
       pull-requests: read # ATLAS checks open PRs so it never duplicates or competes with work under review
+      issues: read # and open issues, so an escalation is never filed twice
     outputs:
       found: ${{ steps.detect.outputs.found }}
       escalate: ${{ steps.detect.outputs.escalate }}

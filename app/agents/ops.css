@@ -135,3 +135,13 @@
 .ops-bad { color: var(--o-bad); }
 .ops code { font-family: var(--font-jetbrains-mono), monospace; font-size: 0.8rem; color: var(--o-silver); }
 @media (prefers-reduced-motion: reduce) { .ops * { transition: none !important; } }
+
+/* Engineering activity (Phase 5.0) */
+.ops-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 1px; margin-top: 1.25rem; background: var(--o-line); border: 1px solid var(--o-line); }
+.ops-metrics > div { background: var(--o-panel); padding: .9rem 1rem; min-width: 0; }
+.ops-metrics dt { font-size: 12px; letter-spacing: .04em; color: var(--o-fg-2); }
+.ops-metrics dd { margin: .35rem 0 0; font-size: 1.15rem; font-weight: 600; color: var(--o-fg); overflow-wrap: anywhere; }
+.ops-tasks { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: .5rem; }
+.ops-tasks summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.ops-steps { margin: .5rem 0 0; padding-left: 1.2rem; font-size: .85rem; color: var(--o-fg-2); }
+.ops-steps span { color: var(--o-fg); }
