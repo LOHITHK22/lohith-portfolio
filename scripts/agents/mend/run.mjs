@@ -265,7 +265,9 @@ const stages = {
     const repair = REPAIRS.find((r) => r.id === selected?.repair);
     const all = sh("git", ["ls-files"], { cwd: target }).split("\n").filter(Boolean);
     const files = all.filter((f) => repair?.allowedFiles.test(f)).map((f) => ({ path: f, text: fs.readFileSync(path.join(target, f), "utf8") }));
-    const blocked = gate({ policy: POLICY, action: "repair", task: null, history: { entries: [] }, historyLoaded: p.historyLoaded !== false, openPrs: p.openPrs ?? [] });
+    // Preparing a patch in isolation needs level 2 and no emergency stop; history and the PR list gate only
+    // publication (propose), so verify-only work still gets verified when they are unavailable.
+    const blocked = gate({ policy: POLICY, action: "repair", task: null, history: { entries: [] }, historyLoaded: true, openPrs: p.openPrs ?? [] });
     const edits = repair && blocked.allowed && findings.some((f) => f.detector === repair.detector) ? planRepair(repair, files, site, all, findings).filter((e) => !isProtected(e.path)) : [];
     for (const e of edits) fs.writeFileSync(path.join(target, e.path), e.after);
     const created = edits.filter((e) => e.created).map((e) => e.path);

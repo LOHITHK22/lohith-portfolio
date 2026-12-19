@@ -79,6 +79,7 @@ jobs:
       - name: Check the expected outcome
         if: always()
         run: |
+          set -o pipefail # tee must not hide a failed expectation
           node agent/scripts/agents/mend/fixtures.mjs check "$S" mend | tee mend/check.log
           { echo "### MEND fixture: $S"; echo '```json'; cat mend/fixture-result.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4

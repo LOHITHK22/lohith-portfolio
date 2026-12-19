@@ -181,7 +181,8 @@ if (!cmd) {
     // ECHO: every stage that ran is in the entry.
     must(entry.discovered.length === plan.tasks.length, "ledger lacks discovered tasks");
     if (repair) must(entry.implementation?.repair === repair.repair, "ledger lacks the implementation");
-    if (read("verify.json")) must(entry.verification && Object.keys(entry.verification.checks).length > 0, "ledger lacks verification checks");
+    // (empty-evidence empties the checks on purpose; its reasonMatch asserts the rejection instead)
+    if (read("verify.json") && !sc.emptyChecks) must(entry.verification && Object.keys(entry.verification.checks).length > 0, "ledger lacks verification checks");
     if (evaln?.comparison) must(entry.comparison, "ledger lacks the before/after comparison");
   }
   const report = { scenario: name, about: sc.about, pass: fails.length === 0, failures: fails, outcome: entry?.outcome, selected: plan?.selected, tasks: plan?.tasks.map((t) => `${t.tier} ${t.id} -> ${t.owner}: ${t.decision.action}`), reasons: entry?.reasons, comparison: evaln?.comparison ?? null, checks: entry?.verification?.checks ?? null };
