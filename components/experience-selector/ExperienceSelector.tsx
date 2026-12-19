@@ -48,11 +48,11 @@ function DeveloperArt() {
             </li>
           ))}
         </ol>
+        <pre className="portal__code">
+          <span className="portal__code-path">{EXCERPT.path}</span>
+          {"\n" + EXCERPT_LINES.join("\n")}
+        </pre>
       </div>
-      <pre className="portal__code" data-depth="1">
-        <span className="portal__code-path">{EXCERPT.path}</span>
-        {"\n" + EXCERPT_LINES.join("\n")}
-      </pre>
     </div>
   );
 }
