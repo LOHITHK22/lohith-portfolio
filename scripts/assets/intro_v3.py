@@ -157,6 +157,9 @@ def refine(m, f, scale):
 
 # Portrait: his feet at 77% of the height, so KOVURI and the roles fit below him on tall phones.
 FEET = 0.77
+# Desktop (Phase 4.8): head at 8%, feet at 74% of the height, so KOVURI and the roles sit below his shoes
+# (at 100% the shoes reached the bottom edge and KOVURI covered them). The footage is scaled down, never up.
+DESK_HEAD, DESK_FEET = 0.08, 0.74
 
 
 class Ctx:
@@ -173,31 +176,43 @@ class Ctx:
         self.key = np.array(d["key"], np.float32)
         self.xs, self.ys = np.arange(self.W, dtype=np.float32), np.arange(self.H, dtype=np.float32)
         s = self.scale
-        if self.layout == "desktop":
+        # Enhance-mode comparisons (no mattes given): the footage fills the frame, as in Phase 4.7.
+        self.placed = raw is not None or self.layout != "desktop"
+        if not self.placed:
             self.ox = self.oy = 0
             ww, wt = 1180 * s, 150 * s
         else:
-            # Portrait: the footage at 1.15x on a native 1080x1920 studio, centred on him, feet at 77% height:
-            # headroom for the Skip button, both shoulders in frame, room below for KOVURI and the roles.
+            # The footage placed on a native studio, centred on him. Portrait: 1.15x, feet at 77% (headroom for
+            # Skip, both shoulders in frame). Desktop: scaled so head and feet land at DESK_HEAD and DESK_FEET.
             cxs = [float((raw[i].sum(0) * np.arange(raw.shape[2])).sum() / max(raw[i].sum(), 1)) + bi.MATTE_BOX[0] for i in range(0, N, 6)]
             feet = [int(np.nonzero((raw[i] > 128).sum(1) > 3)[0].max()) for i in range(0, N, 6)]
             heads = [int(np.nonzero((raw[i] > 128).sum(1) > 3)[0].min()) for i in range(0, N, 6)]
+            src_h = float(np.median(feet)) - float(np.median(heads))
+            feet_at = FEET if self.layout == "portrait" else DESK_FEET
+            if self.layout == "desktop":
+                s = self.scale = round((DESK_FEET - DESK_HEAD) * self.H / src_h, 4)
+                assert s <= self.W / 1920 + 1e-6, "the desktop subject would be upscaled beyond the rendition's own scale"
             self.ox = int(round(self.W / 2 - float(np.median(cxs)) * s))
-            self.oy = int(round(FEET * self.H - float(np.median(feet)) * s))
+            self.oy = int(round(feet_at * self.H - float(np.median(feet)) * s))
             head_top = float(np.median(heads)) * s + self.oy
-            subj_h = (float(np.median(feet)) - float(np.median(heads))) * s
-            # 780 px: phones taller than 9:16 crop the film's sides (cover); at 20:9 the letters still fit.
-            ww = 780
-            _, _, _, (t0, t1) = bi.wordmark(self.W, self.H, ww, 0)
-            # LOHITH behind his head: only the narrow head and neck cross it, so the name stays readable.
-            wt = int(head_top + 0.07 * subj_h - 0.55 * (t1 - t0))
-            self.layout_info = {"head_top_px": round(head_top), "feet_px": round(FEET * self.H), "subject_height_px": round(subj_h)}
+            subj_h = src_h * s
+            if self.layout == "portrait":
+                # 780 px: phones taller than 9:16 crop the film's sides (cover); at 20:9 the letters still fit.
+                ww = 780
+                _, _, _, (t0, t1) = bi.wordmark(self.W, self.H, ww, 0)
+                # LOHITH behind his head: only the narrow head and neck cross it, so the name stays readable.
+                wt = int(head_top + 0.07 * subj_h - 0.55 * (t1 - t0))
+            else:
+                # Same letters as before (1180 px at 1080p), their top just below his hairline, as in Phase 4.7.
+                ww, wt = 1180 * self.W / 1920, int(head_top + 0.07 * subj_h)
+            self.layout_info = {"head_top_px": round(head_top), "feet_px": round(feet_at * self.H), "subject_height_px": round(subj_h),
+                                "width": self.W, "height": self.H}
         self.rgb, self.a, self.glow, (self.ty0, self.ty1) = i4.letters(d, self.W, int(ww), int(wt), s)
         self.cen = None
 
     def place(self, f_scaled, m_scaled, bgl):
-        """Portrait: paste the scaled footage and matte into the canvas (footage elsewhere = its own background)."""
-        if self.layout == "desktop":
+        """Paste the scaled footage and matte into the studio canvas, its own background faded out at the edges."""
+        if not self.placed:
             return f_scaled.astype(np.float32), m_scaled
         f = np.empty((self.H, self.W, 3), np.float32)
         f[:] = bgl
@@ -209,12 +224,20 @@ class Ctx:
         m[y0:y1, x0:x1] = m_scaled[y0 - self.oy:y1 - self.oy, x0 - self.ox:x1 - self.ox]
         # Fade the footage's own background into the studio over its top and bottom edges (no visible seam);
         # the matte keeps him untouched.
-        r = np.ones(self.H, np.float32)
-        ramp = 160  # the footage block is slightly lighter than the studio: a short blend still shows a band
-        k = np.clip(np.arange(self.H, dtype=np.float32) - y0, 0, ramp) / ramp
-        k = np.minimum(k, np.clip(y1 - 1 - np.arange(self.H, dtype=np.float32), 0, ramp) / ramp)
-        r[y0:y1] = (k * k * (3 - 2 * k))[y0:y1]
-        w = (m + (1 - m) * r[:, None])[..., None]
+        # The footage block is slightly lighter than the studio: a short blend still shows a band (160 px at 1920).
+        ramp = int(round(160 * max(self.W, self.H) / 1920))
+
+        def edge(n, a, b):
+            k = np.clip(np.arange(n, dtype=np.float32) - a, 0, ramp) / ramp
+            k = np.minimum(k, np.clip(b - 1 - np.arange(n, dtype=np.float32), 0, ramp) / ramp)
+            r = np.zeros(n, np.float32)
+            r[a:b] = (k * k * (3 - 2 * k))[a:b]
+            return r
+
+        ry = edge(self.H, y0, y1)
+        # Sides only where the footage is narrower than the canvas (desktop); portrait crops its sides.
+        rx = edge(self.W, x0, x1) if (x0 > 0 or x1 < self.W) else np.ones(self.W, np.float32)
+        w = (m + (1 - m) * (ry[:, None] * rx[None, :]))[..., None]
         f = f * w + bgl * (1 - w)
         return f, m
 
@@ -370,7 +393,7 @@ def render(cut, name, mattes, out, scaler, method, matte):
     del frames
     ctx = Ctx(cut, name, tl, matte=matte, raw=raw)
     s = ctx.scale
-    size = (ctx.W, ctx.H) if ctx.layout == "desktop" else (int(round(1920 * s / 2) * 2), int(round(1080 * s / 2) * 2))
+    size = (ctx.W, ctx.H) if not ctx.placed else (int(round(1920 * s / 2) * 2), int(round(1080 * s / 2) * 2))
     master = out / f"{cut}-{name}.mkv"
     enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{ctx.W}x{ctx.H}", "-r", str(FPS), "-i", "-",
                             "-c:v", "ffv1", "-level", "3", "-threads", "4", "-pix_fmt", "bgr0", str(master)], stdin=subprocess.PIPE)
@@ -394,8 +417,10 @@ def render(cut, name, mattes, out, scaler, method, matte):
             print(f"{cut}-{name} frame {k}/{len(seq)} ({time.time() - t0:.0f} s)", flush=True)
     enc.stdin.close(); enc.wait()
     cutf.unlink()
-    if ctx.layout == "portrait":
-        tl["portrait_layout"] = ctx.layout_info
+    if ctx.placed:
+        tl["layout"] = ctx.layout_info
+        if ctx.layout == "portrait":
+            tl["portrait_layout"] = ctx.layout_info
     il.W, il.H = 1920, 1080
     tl["encodes"] = {}
     for e in ENCODES[name]:
@@ -449,6 +474,8 @@ def pack(renders, cut):
             posters[key].append({"src": f"/images/intro/v3/{fn}", "width": wdt})
     data = {"cut": cut, "durationS": tl["duration_s"], "beats": tl["beats"], "contactS": tl["contact_s"],
             "portraitLayout": json.loads(next(renders.glob(f"**/{cut}-portrait.json")).read_text()).get("portrait_layout"),
+            # Same fractions at every desktop size (head and feet at DESK_HEAD / DESK_FEET of the height).
+            "desktopLayout": json.loads(next(renders.glob(f"**/{cut}-1080.json")).read_text()).get("layout"),
             "renditions": rends, "posters": posters}
     (ROOT / "components/cinematic/introFilm.json").write_text(json.dumps(data, indent=1) + "\n")
     print(json.dumps(data, indent=1))
