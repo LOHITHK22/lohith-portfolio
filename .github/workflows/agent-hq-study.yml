@@ -1,0 +1,32 @@
+# Phase 4.8 investigation: is the Agent HQ DOM growth a leak, delayed cleanup or expected rendering?
+# Three independent runners, 30 visits each, counts per visit now and after settling (tests/e2e/agent-hq-study.spec.ts).
+name: Agent HQ memory study
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/autonomous-engineering]
+    paths: [.github/workflows/agent-hq-study.yml, tests/e2e/agent-hq-study.spec.ts]
+
+permissions:
+  contents: read
+
+jobs:
+  study:
+    strategy:
+      fail-fast: false
+      matrix: { attempt: [1, 2, 3] }
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npx playwright test tests/e2e/agent-hq-study.spec.ts --project=desktop-chrome --reporter=line
+        env: { AGENT_HQ_STUDY: "1" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "agent-hq-study-${{ matrix.attempt }}", path: test-results/agent-hq-study.json, retention-days: 30 }
