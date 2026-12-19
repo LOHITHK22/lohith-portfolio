@@ -13,7 +13,7 @@ import { ROOT } from "./lib.mjs";
 export const INTRO_INIT = () => {
   const S = (window.__intro = { loaf: [], beats: {}, frames: [], firstFrame: null, playingAt: null, posterAtPlay: null, endedAt: null, selectorAt: null, maxGapMs: null, occlusion: null, errors: [] });
   try {
-    new PerformanceObserver((l) => l.getEntries().forEach((e) => S.loaf.push(Math.round(e.duration)))).observe({ type: "long-animation-frame", buffered: true });
+    new PerformanceObserver((l) => l.getEntries().forEach((e) => S.loaf.push({ d: Math.round(e.duration), t: Math.round(e.startTime) }))).observe({ type: "long-animation-frame", buffered: true });
   } catch {}
   const visible = (el) => {
     if (!el) return false;
@@ -119,7 +119,11 @@ export const INTRO_RESULT = () => {
     media: S.media ?? null, mode: S.mode ?? "video", errors: S.errors,
     firstFrameMs: S.firstFrame, posterAtPlay: S.posterAtPlay,
     beats: S.beats, presentedFrames: f.length, quality: S.quality ?? null, stalls, worstFrameGapMs: worstGap,
-    longFrames: { over50: S.loaf.filter((d) => d > 50).length, over100: S.loaf.filter((d) => d > 100).length, worstMs: Math.max(0, ...S.loaf) },
+    longFrames: {
+      over50: S.loaf.filter((x) => x.d > 50).length, over100: S.loaf.filter((x) => x.d > 100).length, worstMs: Math.max(0, ...S.loaf.map((x) => x.d)),
+      // Where the frames over 100 ms fall: before the film plays (page load), while it plays, or after it ends.
+      over100At: S.loaf.filter((x) => x.d > 100).map((x) => ({ ms: x.d, phase: S.playingAt == null || x.t < S.playingAt ? "load" : S.endedAt == null || x.t < S.endedAt ? "film" : "after" })),
+    },
     transition: S.endedAt ? { endedToSelectorMs: S.selectorAt ? S.selectorAt - S.endedAt : null, maxBlankGapMs: S.maxGapMs } : null,
     occlusion: S.occlusion,
   };
