@@ -1,6 +1,429 @@
 {
   "runs": [
     {
+      "id": "gh-50502534306-1",
+      "startedAt": "2026-12-19T15:19:03.409Z",
+      "finishedAt": "2026-12-19T15:20:15.755Z",
+      "trigger": "schedule",
+      "runUrl": "https://github.com/LOHITHK22/lohith-portfolio/actions/runs/50502534306",
+      "commit": "1c3e013",
+      "mode": "review",
+      "dryRun": false,
+      "status": "success",
+      "pr": {
+        "action": "blocked",
+        "reason": "GitHub POST /repos/LOHITHK22/lohith-portfolio/pulls → 403: GitHub Actions is not permitted to create or approve pull requests.",
+        "url": "https://github.com/LOHITHK22/lohith-portfolio/compare/main...agent/resources-2026-12-19?expand=1"
+      },
+      "budget": {
+        "used": 48,
+        "max": 120
+      },
+      "agents": [
+        {
+          "agent": "NOVA",
+          "status": "success",
+          "summary": "6 screen(s) checked in motion; video: /@1440x900@1x 1920x1080 x0.83, /@1920x1080@1x 1920x1080 x1, /@390x844@3x 1080x1920 x1.32; 3 finding(s).",
+          "startedAt": "2026-12-19T15:19:48.356Z",
+          "finishedAt": "2026-12-19T15:20:12.427Z",
+          "findings": [
+            {
+              "title": "/ @ 390x844@3x: /video/intro-v3/b-portrait-av1-crf30.webm: edge shimmer 14.3 (max 6)",
+              "detail": "nova-video-shimmer"
+            },
+            {
+              "title": "/ @ 390x844@3x: \"APPLIED AIDATA ENGINEERINGAUTONOMOUS SYS\" 13.12px (min 14)",
+              "detail": "nova-typography"
+            },
+            {
+              "title": "/recruiter @ 1920x1080@1x: \"Professional impact\" 12.8px (min 14)",
+              "detail": "nova-typography"
+            }
+          ],
+          "errors": []
+        },
+        {
+          "agent": "ATLAS",
+          "status": "success",
+          "summary": "2 task(s) from 3 finding(s): P2 nova-typography -> NOVA (report); P3 nova-video-shimmer -> NOVA (report).",
+          "findings": [
+            {
+              "title": "P2 Key text below readability thresholds -> NOVA",
+              "detail": "2 instance(s); report: no typed repair; recorded for NOVA"
+            },
+            {
+              "title": "P3 Edge shimmer in the intro video -> NOVA",
+              "detail": "1 instance(s); report: no typed repair; recorded for NOVA"
+            }
+          ],
+          "errors": []
+        },
+        {
+          "agent": "ASTRA",
+          "status": "success",
+          "summary": "Coordinated 7 agent(s); trigger schedule; 48/120 outbound requests used.",
+          "startedAt": "2026-12-19T15:19:03.409Z",
+          "finishedAt": "2026-12-19T15:20:15.755Z",
+          "findings": [],
+          "errors": []
+        },
+        {
+          "agent": "SCOUT",
+          "status": "success",
+          "summary": "12/12 sources read; 5 new resource(s) verified and staged for review.",
+          "startedAt": "2026-12-19T15:19:04.215Z",
+          "finishedAt": "2026-12-19T15:19:12.159Z",
+          "findings": [
+            {
+              "title": "Can Weight-Space Programming Replace GRPO for LLM Post-Training?",
+              "url": "https://arxiv.org/abs/2612.25872v1",
+              "detail": "arXiv · LLM agent evaluation · 2026-12-16 · agents"
+            },
+            {
+              "title": "Alambic: Open Medical Rerankers",
+              "url": "https://arxiv.org/abs/2612.26959v1",
+              "detail": "arXiv · retrieval-augmented generation · 2026-12-16 · rag"
+            },
+            {
+              "title": "MCP Python SDK v2.4.0 - New OAuth client, Skills, extensions API, and middleware",
+              "url": "https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.4.0",
+              "detail": "MCP Python SDK releases · 2026-12-19 · mcp"
+            },
+            {
+              "title": "Mapping the AI Evaluation Ecosystem: Expertise, Access and Openness",
+              "url": "https://huggingface.co/blog/mapping-evaluation-ecosystem",
+              "detail": "Hugging Face blog · 2026-12-17 · evaluation"
+            },
+            {
+              "title": "Apache Airflow providers/2026-12-18",
+              "url": "https://github.com/apache/airflow/releases/tag/providers%2F2026-12-18",
+              "detail": "Apache Airflow releases · 2026-12-19 · data-engineering"
+            }
+          ],
+          "errors": [],
+          "sources": [
+            {
+              "id": "mcp-spec",
+              "status": "ok",
+              "items": 9,
+              "kept": 0
+            },
+            {
+              "id": "mcp-python-sdk",
+              "status": "ok",
+              "items": 10,
+              "kept": 1
+            },
+            {
+              "id": "mcp-typescript-sdk",
+              "status": "ok",
+              "items": 10,
+              "kept": 2
+            },
+            {
+              "id": "hf-blog",
+              "status": "ok",
+              "items": 100,
+              "kept": 2
+            },
+            {
+              "id": "openai-news",
+              "status": "ok",
+              "items": 1481,
+              "kept": 2
+            },
+            {
+              "id": "arxiv-rag",
+              "status": "ok",
+              "items": 15,
+              "kept": 1
+            },
+            {
+              "id": "arxiv-agent-eval",
+              "status": "ok",
+              "items": 15,
+              "kept": 1
+            },
+            {
+              "id": "ragas",
+              "status": "ok",
+              "items": 10,
+              "kept": 0
+            },
+            {
+              "id": "langgraph",
+              "status": "ok",
+              "items": 10,
+              "kept": 2
+            },
+            {
+              "id": "airflow",
+              "status": "ok",
+              "items": 10,
+              "kept": 1
+            },
+            {
+              "id": "iceberg",
+              "status": "ok",
+              "items": 10,
+              "kept": 0
+            },
+            {
+              "id": "duckdb",
+              "status": "ok",
+              "items": 10,
+              "kept": 0
+            }
+          ]
+        },
+        {
+          "agent": "SYNC",
+          "status": "success",
+          "summary": "5 repo(s) checked since 2026-12-18 16:05 UTC: 20 commit(s), 1 item(s) worth review.",
+          "startedAt": "2026-12-19T15:19:12.159Z",
+          "finishedAt": "2026-12-19T15:19:16.123Z",
+          "findings": [
+            {
+              "title": "LOHITHK22/lohith-portfolio: 14 notable commit(s)",
+              "url": "https://github.com/LOHITHK22/lohith-portfolio/commit/79502d625323992bb5a9161f509bcd27e5e8620d",
+              "detail": "79502d6 feat(nova): report whether long animation frames fall in page load, the film or after it · 597cb18 fix(selector): phone overrides for the card art come after the base rules · 5e15bf2 fix(selector): Developer graph starts higher so the excerpt clears the label at 1440x900 · latest CI: in_progress"
+            }
+          ],
+          "errors": [],
+          "repos": [
+            {
+              "repo": "LOHITHK22/PipelineMedic-AI",
+              "status": "ok",
+              "commits": 0,
+              "release": null,
+              "ci": null
+            },
+            {
+              "repo": "LOHITHK22/vendorops-ai",
+              "status": "ok",
+              "commits": 0,
+              "release": null,
+              "ci": {
+                "name": "VendorOps AI CI",
+                "conclusion": "success",
+                "url": "https://github.com/LOHITHK22/vendorops-ai/actions/runs/25149226363",
+                "sha": "ec34e67"
+              }
+            },
+            {
+              "repo": "LOHITHK22/meeting-intelligence-agent",
+              "status": "ok",
+              "commits": 0,
+              "release": null,
+              "ci": null
+            },
+            {
+              "repo": "LOHITHK22/RAG-Powered-Document-Chatbot",
+              "status": "ok",
+              "commits": 0,
+              "release": null,
+              "ci": null
+            },
+            {
+              "repo": "LOHITHK22/lohith-portfolio",
+              "status": "ok",
+              "commits": 20,
+              "release": null,
+              "ci": {
+                "name": "Portfolio agents",
+                "conclusion": "in_progress",
+                "url": "https://github.com/LOHITHK22/lohith-portfolio/actions/runs/50502534306",
+                "sha": "1c3e013"
+              }
+            }
+          ]
+        },
+        {
+          "agent": "SENTINEL",
+          "status": "success",
+          "summary": "9/9 live pages passed, 2/2 links OK; build/tests: lint success, typecheck success, agent unit tests success, build success, e2e tests success.",
+          "startedAt": "2026-12-19T15:19:16.123Z",
+          "finishedAt": "2026-12-19T15:19:21.947Z",
+          "findings": [],
+          "errors": [],
+          "checks": [
+            {
+              "path": "/",
+              "ok": true,
+              "ms": 208
+            },
+            {
+              "path": "/event",
+              "ok": true,
+              "ms": 104
+            },
+            {
+              "path": "/recruiter",
+              "ok": true,
+              "ms": 107
+            },
+            {
+              "path": "/agents",
+              "ok": true,
+              "ms": 75
+            },
+            {
+              "path": "/resources",
+              "ok": true,
+              "ms": 130
+            },
+            {
+              "path": "/projects/pipelinemedic-ai",
+              "ok": true,
+              "ms": 101
+            },
+            {
+              "path": "/Lohith_Kovuri_Resume.pdf",
+              "ok": true,
+              "ms": 104
+            },
+            {
+              "path": "/event/emergency.html",
+              "ok": true,
+              "ms": 178
+            },
+            {
+              "path": "/sw.js",
+              "ok": true,
+              "ms": 78
+            }
+          ],
+          "ci": {
+            "steps": {
+              "lint": "success",
+              "typecheck": "success",
+              "agent unit tests": "success",
+              "build": "success",
+              "e2e tests": "success"
+            },
+            "runUrl": "https://github.com/LOHITHK22/lohith-portfolio/actions/runs/50502534306"
+          },
+          "smoke": [
+            {
+              "name": "homepage renders headline and the experience selector",
+              "ok": true
+            },
+            {
+              "name": "AI team overlay opens",
+              "ok": true
+            },
+            {
+              "name": "Event Mode landing shows start button",
+              "ok": true
+            },
+            {
+              "name": "no uncaught page errors",
+              "ok": true
+            }
+          ],
+          "issues": []
+        },
+        {
+          "agent": "PULSE",
+          "status": "success",
+          "summary": "/ LCP 260 ms, TTFB 97 ms, JS 208 KB, first video frame 369 ms (286 KB video), 1 stall(s); /recruiter LCP 240 ms, TTFB 88 ms, JS 182 KB, 1 stall(s); /event LCP 372 ms, TTFB 95 ms, JS 185 KB, 1 stall(s). 0 regression(s) vs previous run. 0 automated a11y finding(s).",
+          "startedAt": "2026-12-19T15:19:21.947Z",
+          "finishedAt": "2026-12-19T15:19:48.356Z",
+          "findings": [],
+          "errors": [],
+          "measurements": [
+            {
+              "page": "/",
+              "samples": 3,
+              "ttfb": 97,
+              "fcp": 260,
+              "lcp": 260,
+              "cls": 0,
+              "load": 325,
+              "transferKB": 676,
+              "jsKB": 208,
+              "mediaKB": 286,
+              "requests": 37,
+              "heapMB": 5,
+              "stalls": 1,
+              "videoFirstFrame": 369,
+              "a11y": []
+            },
+            {
+              "page": "/recruiter",
+              "samples": 3,
+              "ttfb": 88,
+              "fcp": 240,
+              "lcp": 240,
+              "cls": 0,
+              "load": 254,
+              "transferKB": 315,
+              "jsKB": 182,
+              "mediaKB": 0,
+              "requests": 25,
+              "heapMB": 5,
+              "stalls": 1,
+              "videoFirstFrame": null,
+              "a11y": []
+            },
+            {
+              "page": "/event",
+              "samples": 3,
+              "ttfb": 95,
+              "fcp": 372,
+              "lcp": 372,
+              "cls": 0.001,
+              "load": 330,
+              "transferKB": 391,
+              "jsKB": 185,
+              "mediaKB": 0,
+              "requests": 25,
+              "heapMB": 4,
+              "stalls": 1,
+              "videoFirstFrame": null,
+              "a11y": []
+            }
+          ]
+        },
+        {
+          "agent": "FORGE",
+          "status": "success",
+          "summary": "Prepared a resource-library change: +5 proposed, −0 dead link(s). Branch pushed; PR creation is disabled in repo settings (link recorded).",
+          "startedAt": "2026-12-19T15:20:12.427Z",
+          "finishedAt": "2026-12-19T15:20:14.965Z",
+          "findings": [
+            {
+              "title": "Proposal branch ready (open PR manually)",
+              "url": "https://github.com/LOHITHK22/lohith-portfolio/compare/main...agent/resources-2026-12-19?expand=1",
+              "detail": "review and merge to publish"
+            }
+          ],
+          "errors": [],
+          "issues": []
+        },
+        {
+          "agent": "PRISM",
+          "status": "skipped",
+          "summary": "Not selected for this run.",
+          "startedAt": "2026-12-19T15:19:03.409Z",
+          "finishedAt": "2026-12-19T15:19:03.409Z",
+          "findings": [],
+          "errors": [],
+          "recommendations": [],
+          "llm": null
+        },
+        {
+          "agent": "SCRIBE",
+          "status": "success",
+          "summary": "Recorded run gh-50502534306-1.",
+          "startedAt": "2026-12-19T15:20:15.755Z",
+          "finishedAt": "2026-12-19T15:20:15.755Z",
+          "findings": [],
+          "errors": []
+        }
+      ]
+    },
+    {
       "id": "gh-50331320192-1",
       "startedAt": "2026-12-18T16:05:20.479Z",
       "finishedAt": "2026-12-18T16:06:20.932Z",
@@ -1238,5 +1661,5 @@
       ]
     }
   ],
-  "updatedAt": "2026-12-18T16:06:20.932Z"
+  "updatedAt": "2026-12-19T15:20:15.755Z"
 }

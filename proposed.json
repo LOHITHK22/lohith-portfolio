@@ -1,6 +1,36 @@
 {
   "items": [
     {
+      "id": "https://arxiv.org/abs/2612.25872",
+      "title": "Can Weight-Space Programming Replace GRPO for LLM Post-Training?",
+      "url": "https://arxiv.org/abs/2612.25872v1",
+      "proposedAt": "2026-12-19T15:19:03.409Z"
+    },
+    {
+      "id": "https://arxiv.org/abs/2612.26959",
+      "title": "Alambic: Open Medical Rerankers",
+      "url": "https://arxiv.org/abs/2612.26959v1",
+      "proposedAt": "2026-12-19T15:19:03.409Z"
+    },
+    {
+      "id": "https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.4.0",
+      "title": "MCP Python SDK v2.4.0 - New OAuth client, Skills, extensions API, and middleware",
+      "url": "https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.4.0",
+      "proposedAt": "2026-12-19T15:19:03.409Z"
+    },
+    {
+      "id": "https://huggingface.co/blog/mapping-evaluation-ecosystem",
+      "title": "Mapping the AI Evaluation Ecosystem: Expertise, Access and Openness",
+      "url": "https://huggingface.co/blog/mapping-evaluation-ecosystem",
+      "proposedAt": "2026-12-19T15:19:03.409Z"
+    },
+    {
+      "id": "https://github.com/apache/airflow/releases/tag/providers%2F2026-12-18",
+      "title": "Apache Airflow providers/2026-12-18",
+      "url": "https://github.com/apache/airflow/releases/tag/providers%2F2026-12-18",
+      "proposedAt": "2026-12-19T15:19:03.409Z"
+    },
+    {
       "id": "https://arxiv.org/abs/2612.27611",
       "title": "Uncovering the Agentic Cost of Low-Rank Compression",
       "url": "https://arxiv.org/abs/2612.27611v1",
