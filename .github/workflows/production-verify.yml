@@ -16,6 +16,7 @@ jobs:
     timeout-minutes: 60
     env:
       SITE: https://lohithkovuri.store
+      PART: agents  # second pass (after #23): the dashboard, its recording and the PRISM candidate
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
@@ -25,14 +26,17 @@ jobs:
       - run: npx playwright install ffmpeg
       - name: Browser checks (intro, renditions, Skip/Replay, experiences, resume, links, QR, pages)
         run: node scripts/verify-production.mjs "$SITE" out/verify
-      - name: Screenshots
+      - name: Agent dashboard and PRISM reference candidate (reads only)
         if: always()
+        run: node scripts/verify-agents-prism.mjs "$SITE" out/agents-prism
+      - name: Screenshots
+        if: always() && env.PART != 'agents'
         run: node scripts/capture-v2.mjs "$SITE" out/screenshots || echo "::warning::capture had failures"
       - name: Recordings
-        if: always()
+        if: always() && env.PART != 'agents'
         run: node scripts/record-review.mjs "$SITE" out/recordings 01-intro-4k-3840x2160 02-intro-mobile-390x844@3x 03-intro-to-selector-transition-1920 04-recruiter-1920 05-developer-1920 06-visitor-1920 08-phone-experiences-390x844@3x 10-selector-phone-390x844@3x 11-intro-desktop-1440x900 || echo "::warning::recording had failures"
       - name: Lighthouse on production (median of 3)
-        if: always()
+        if: always() && env.PART != 'agents'
         run: |
           mkdir -p out/lighthouse
           for p in home recruiter developer visitor explorer; do
@@ -46,6 +50,9 @@ jobs:
             done
           done
           node scripts/ci/lighthouse-summary.mjs out/lighthouse | tee -a "$GITHUB_STEP_SUMMARY" || true
+      - name: Dashboard recording
+        if: always()
+        run: node scripts/record-review.mjs "$SITE" out/recordings 09-agent-dashboard-1920 || echo "::warning::recording failed"
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: production-verification, path: out/, retention-days: 90 }
