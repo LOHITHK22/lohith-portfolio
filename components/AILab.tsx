@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { motion } from "framer-motion";
 import {
   Activity,
   Bot,
@@ -22,7 +21,7 @@ import {
 } from "lucide-react";
 import { track } from "@/lib/analytics";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
-import { fadeUpVariants } from "@/lib/motion";
+import { PIPELINEMEDIC_GRAPH } from "@/data/codeExcerpts";
 
 const REPO = "https://github.com/LOHITHK22/PipelineMedic-AI";
 const repoFile = (path: string) => `${REPO}/blob/HEAD/${path}`;
@@ -94,7 +93,7 @@ function useStepDelay() {
 
 /* ------------------------------ demos ------------------------------ */
 
-const GRAPH_NODES = ["Detect", "Diagnose (LLM)", "Plan", "Policy", "Execute", "Validate", "Resolve"];
+const GRAPH_NODES = PIPELINEMEDIC_GRAPH;
 
 function OrchestrationDemo() {
   const delay = useStepDelay();
@@ -508,9 +507,9 @@ function ObservabilityDemo() {
         </DemoButtons>
         <ul className="mt-2 space-y-1 font-mono text-xs">
           {AUDIT_EVENTS.slice(0, shown).map((e, i) => (
-            <motion.li key={i} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} className="text-emerald-300">
+            <li key={i} className="log-in text-emerald-300">
               {e}
-            </motion.li>
+            </li>
           ))}
         </ul>
       </div>
@@ -702,14 +701,13 @@ const CONCEPTS: Concept[] = [
 ];
 
 export function AILab() {
-  const reducedMotion = useReducedMotion();
   const [activeId, setActiveId] = useState(CONCEPTS[0].id);
   const active = CONCEPTS.find((c) => c.id === activeId)!;
   const { Demo } = active;
 
   return (
     <section id="ai-lab" className="section-shell py-16 sm:py-24">
-      <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-80px" }} variants={fadeUpVariants(reducedMotion)}>
+      <div>
         <p className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.3em] text-teal">
           <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
           03 · AI Lab
@@ -722,7 +720,7 @@ export function AILab() {
         <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-amber-300/25 bg-amber-300/[0.06] px-3 py-1 text-[11px] text-amber-200/90">
           Simulated: these run in your browser. No live models, pipelines, or agents are called.
         </p>
-      </motion.div>
+      </div>
 
       <div className="mt-8 grid gap-4 lg:grid-cols-[15rem_1fr]">
         <div

@@ -1,0 +1,93 @@
+# Premium intro renditions (Phase 4.5): source audit, non-generative scaler comparison, and per-rendition
+# lossless masters with a codec ladder (H.264, HEVC, VP9, AV1) measured by SSIM/PSNR (VMAF if the
+# distribution's ffmpeg has it) and against the original footage. Review only: nothing is committed,
+# deployed or written to public/. Read-only token, no secrets, Ubuntu packages only.
+name: intro 4k
+
+on:
+  push:
+    branches: [feat/cinematic-portfolio-v2]
+    paths:
+      - "scripts/assets/intro_4k.py"
+      - ".github/workflows/intro-4k.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read # mattes from the asset build's artifacts
+
+concurrency:
+  group: intro-4k-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      scaler: ${{ steps.scalers.outputs.best }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - &tools
+        name: Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          ffmpeg -hide_banner -version | head -1
+          ffmpeg -hide_banner -encoders | grep -E "libx264|libx265|libvpx-vp9|libsvtav1" || true
+          pip install -q "fonttools[woff]>=4.50" pillow numpy opencv-python-headless
+      - &mattes
+        name: Mattes from the latest successful asset build (BiRefNet, not recomputed)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow asset-build.yml --branch feat/cinematic-portfolio-v2 --status success -L 1 --json databaseId -q '.[0].databaseId')
+          echo "asset build run: $id"
+          gh run download "$id" -R "$GITHUB_REPOSITORY" -p 'matte-*' -D build/parts
+          mkdir -p build/mattes && find build/parts -name '*.png' -exec cp {} build/mattes/ \;
+          echo "mattes: $(ls build/mattes | wc -l)"
+      - run: python scripts/assets/intro_4k.py audit --out build/4k/audit
+      - id: scalers
+        run: |
+          python scripts/assets/intro_4k.py scalers --out build/4k/audit
+          echo "best=$(python -c "import json;print(json.load(open('build/4k/audit/scalers.json'))['best'])")" >> "$GITHUB_OUTPUT"
+      - run: python scripts/assets/intro_4k.py current --out build/4k/audit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: intro-4k-audit
+          retention-days: 90
+          path: build/4k/audit/
+
+  render:
+    needs: audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { design: a, rendition: "2160", codecs: "h264,hevc,vp9,av1" }
+          - { design: a, rendition: "1440", codecs: "h264,hevc,vp9,av1" }
+          - { design: a, rendition: "1080", codecs: "h264,hevc,vp9,av1" }
+          - { design: a, rendition: portrait, codecs: "h264,hevc,vp9,av1" }
+          - { design: b, rendition: "2160", codecs: "h264,av1" }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - *tools
+      - *mattes
+      - name: Render ${{ matrix.design }}-${{ matrix.rendition }}, encode, measure
+        run: python scripts/assets/intro_4k.py render --design ${{ matrix.design }} --rendition ${{ matrix.rendition }} --codecs ${{ matrix.codecs }} --scaler ${{ needs.audit.outputs.scaler }} --out build/4k/out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: intro-4k-${{ matrix.design }}-${{ matrix.rendition }}
+          retention-days: 90
+          path: build/4k/out/

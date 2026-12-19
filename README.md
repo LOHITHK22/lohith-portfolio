@@ -1,11 +1,13 @@
 # Lohith Kovuri — Portfolio
 
-A production-ready, mobile-first Next.js portfolio built for career fairs: recruiters scan a QR code
-printed on a shirt and land on a page designed to answer "who is this candidate, what do they know, what
-have they built, how do I contact them" in under 30 seconds on a phone.
+A cinematic, audience-aware Next.js portfolio. `/` opens with a short CSS-only intro (portrait in front of a
+LOHITH wordmark, skippable, never for reduced-motion or returning visitors) and asks "Who's visiting today?".
+Four experiences follow: **/recruiter** (ivory, static, printable), **/developer** (engineering workspace),
+**/visitor** (story chapters and a time dial) and **/explorer** (the AI Lab, AI team, demos). Career-fair QR
+codes (`/?careerfair=true`) redirect to `/recruiter`. See `docs/DESIGN_SYSTEM.md` and `docs/DEPLOYMENT_READINESS.md`.
 
 Built with Next.js 14 (App Router), TypeScript, Tailwind CSS, Framer Motion, lucide-react, and
-`@vercel/analytics`. All content lives in `data/*.ts`, sourced from `CONTENT_BRIEF.md`.
+`@vercel/analytics`. All content lives in `data/*.ts`, sourced from the resume PDF and public repositories.
 
 ## Tech stack
 
@@ -16,14 +18,16 @@ Built with Next.js 14 (App Router), TypeScript, Tailwind CSS, Framer Motion, luc
 - **lucide-react** — icon set
 - **@vercel/analytics** — cookie-free, privacy-conscious event tracking (see `lib/analytics.ts`)
 
-No 3D/WebGL library is used — the hero background is pure CSS + SVG to keep the bundle light.
+No 3D/WebGL library is used — the intro stage is pure CSS layered over a real alpha-matted portrait.
 
 ## Project structure
 
 ```
 app/                    Routes (App Router)
-  page.tsx              Home page — assembles all sections, reads ?careerfair=true
-  recruiter/page.tsx     /recruiter — the 30-second recruiter summary
+  page.tsx              / — cinematic intro + experience selector (static)
+  recruiter/ developer/ visitor/ explorer/   the four experiences
+  design-system.css      v2 tokens, stage and intro animation
+  sitemap.ts robots.ts   SEO
   layout.tsx             Root layout, fonts, metadata, skip link, <Analytics />
   opengraph-image.tsx    Generated OG/social share image (next/og)
   icon.svg                Favicon
@@ -31,7 +35,7 @@ app/                    Routes (App Router)
 
 components/             Presentation only — no hardcoded copy, all data comes from data/
 data/                    Typed content — the single source of truth (sourced from the resume + public repos)
-lib/                     analytics.ts, vcard.ts, motion.ts, utils.ts
+lib/                     analytics.ts, motion.ts, knowledge.ts (Ask Lohith local search), github.ts, experiencePreference.ts
 hooks/                   useReducedMotion.ts, useAudioNarration.ts, useSpeechSynthesis.ts
 app/projects/[id]/       Case-study pages (content in data/caseStudies.ts)
 scripts/
@@ -166,15 +170,16 @@ evaluation, human approval, pipeline monitoring, observability, testing), each l
 PipelineMedic AI file it's based on and labelled as simulated. `/projects/[id]` pages add an interactive
 architecture explorer, engineering decisions, evidence links, and stated limitations.
 
-## Recruiter Mode
+## Experiences and the intro
 
-Reachable in one tap from the nav bar and the hero CTAs, or directly at `/recruiter`. Shows every field from
-the brief's "30-second summary" in one dense, fast-loading view: current status, degrees, targeting, top
-skills, top 3 projects, certifications, location, and Resume/LinkedIn/GitHub/Email CTAs. Press `Escape` or
-tap the close (×) button to return to the full site.
+- Choice is stored in `localStorage` (`lk.experience.v1`) only while "Remember my choice" is ticked.
+- `/?intro=replay` replays the intro; `/?intro=skip` suppresses it; any non-`/` entry never shows it.
+- **Ask Lohith** (all experiences) uses `/api/ask` when `OPENAI_API_KEY` is set, otherwise a local search of
+  `data/*.ts` (`lib/knowledge.ts`), labelled as such. `Ctrl/Cmd+K` opens the command menu.
 
 ## Content
 
-All facts, numbers, links, and copy live in `data/*.ts` and are sourced exclusively from
-`CONTENT_BRIEF.md`. To update content later (a new role, a corrected metric, a new project), edit the
+All facts, numbers, links, and copy live in `data/*.ts` and are sourced from the resume
+and public repos (`CONTENT_BRIEF.md` is out of date). Impact numbers in `data/achievements.ts` are checked
+against the experience bullets at build time. To update content later (a new role, a corrected metric, a new project), edit the
 relevant file under `data/` — no component/UI code needs to change.

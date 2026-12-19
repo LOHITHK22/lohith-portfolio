@@ -59,7 +59,7 @@ export function AgentAvatar({
             />
           </>
         )}
-        {agent.glyph}
+        <span aria-hidden="true">{agent.glyph}</span>
       </span>
       {showName && (
         <span

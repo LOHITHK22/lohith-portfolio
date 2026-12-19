@@ -174,7 +174,7 @@ export default async function AgentsPage() {
             <p className="tech">
               Everything below is read from their run records; nothing is shown that a run did not produce. All are deterministic Node.js scripts; PRISM can
               ask Claude to refine its prompts under a hard monthly cap, only when an API key is configured. They are separate from the{" "}
-              <Link href="/#ai-team" className="ops-link">narrated presentation characters</Link>. Source:{" "}
+              <Link href="/explorer#ai-team" className="ops-link">narrated presentation characters</Link> in the AI Lab. Source:{" "}
               <a href={`${REPO}/tree/main/scripts/agents`} className="ops-link" target="_blank" rel="noopener noreferrer">scripts/agents</a>.
             </p>
 

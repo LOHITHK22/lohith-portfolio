@@ -60,10 +60,10 @@ async function startFromButton(page: Page) {
 }
 
 test.describe("Agent HQ: Meet the team introduction", () => {
-  test("the homepage's Meet the team opens Agent HQ with the introduction intent, which then starts by itself", async ({ page }) => {
+  test("the AI Lab's Meet the team opens Agent HQ with the introduction intent, which then starts by itself", async ({ page }) => {
     const errors = consoleErrors(page);
     await instrument(page);
-    await page.goto("/");
+    await page.goto("/explorer");
     const link = page.locator('a[href="/agent-hq?intro=1"]:visible').first();
     await expect(link).toContainText("Meet the team");
     await link.click();
@@ -85,7 +85,7 @@ test.describe("Agent HQ: Meet the team introduction", () => {
   });
 
   test("the team section's Meet the team also starts the introduction", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/explorer");
     await page.getByRole("link", { name: `Meet the team · ${INTRO_FULL_LABEL}` }).click();
     await page.waitForURL(/\/agent-hq/);
     await expect(root(page)).toHaveAttribute("data-intro-agent", "astra");
@@ -295,7 +295,7 @@ test.describe("Agent HQ: Meet the team introduction", () => {
     // Even with autoplay blocked there is nothing to block: no clip is started at all.
     await instrument(page, { blockAutoplay: true });
     const errors = consoleErrors(page);
-    await page.goto("/");
+    await page.goto("/explorer");
     await page.getByRole("link", { name: `Quick tour · captions only, ${INTRO_QUICK_LABEL}` }).click();
     await page.waitForURL(/\/agent-hq/);
     await expect(root(page)).toHaveAttribute("data-intro-agent", "astra");

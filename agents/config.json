@@ -76,7 +76,7 @@
 
   "sentinel": {
     "pages": [
-      { "path": "/", "expect": ["Lohith", "Launch AI Experience", "PipelineMedic"] },
+      { "path": "/", "expect": ["Lohith", "visiting today", "PipelineMedic"] },
       { "path": "/event", "expect": ["Start 45-Second AI Experience"] },
       { "path": "/recruiter", "expect": ["Lohith"] },
       { "path": "/agents", "expect": ["Agent Activity Center"] },

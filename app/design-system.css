@@ -1,0 +1,469 @@
+/*
+ * Cinematic portfolio v2: design tokens and the shared cinematic styles.
+ * Tokens are plain CSS custom properties so server components, client components and Tailwind
+ * (tailwind.config.ts maps the `cine-*` colors to these) all read the same values.
+ * Documented in docs/DESIGN_SYSTEM.md.
+ */
+:root {
+  /* Color: cinematic theme */
+  --c-bg: #050505;
+  --c-bg-2: #0c0c0c;
+  --c-bg-3: #151412;
+  --c-fg: #f4f1ea;
+  --c-fg-2: #a5a5a5; /* 8.4:1 on --c-bg */
+  --c-fg-3: #8a8782; /* 5.6:1 on --c-bg, small print only */
+  --c-accent: #ff4d24;
+  --c-accent-deep: #a32610;
+  --c-accent-hi: #ff7849;
+  --c-line: rgba(244, 241, 234, 0.12);
+
+  /* Color: recruiter (editorial ivory) */
+  --r-bg: #f6f3ec;
+  --r-bg-2: #ece7dc;
+  --r-fg: #121110;
+  --r-fg-2: #4d4a45; /* 8.0:1 on --r-bg */
+  --r-accent: #b3300f; /* deep accent for text on ivory, 5.9:1 */
+  --r-line: rgba(18, 17, 16, 0.14);
+
+  /* Color: developer (graphite workspace) */
+  --d-bg: #0d0f10;
+  --d-bg-2: #14171a;
+  --d-bg-3: #1b1f23;
+  --d-fg: #e6e8e6;
+  --d-fg-2: #9aa3a6;
+  --d-green: #7ee2a8;
+  --d-amber: #f5b14c;
+  --d-line: rgba(230, 232, 230, 0.1);
+
+  /* Type: Anton (display), Inter (body), JetBrains Mono (technical) */
+  --f-display: var(--font-anton), "Arial Narrow", Impact, sans-serif;
+  --f-body: var(--font-inter), "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
+  --f-mono: var(--font-jetbrains-mono), "JetBrains Mono Fallback", ui-monospace, monospace;
+
+  /* Fluid type scale */
+  --t-xs: clamp(0.75rem, 0.72rem + 0.1vw, 0.8rem);
+  --t-sm: clamp(0.875rem, 0.85rem + 0.12vw, 0.95rem);
+  --t-md: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+  --t-lg: clamp(1.2rem, 1.1rem + 0.5vw, 1.5rem);
+  --t-xl: clamp(1.6rem, 1.3rem + 1.4vw, 2.5rem);
+  --t-2xl: clamp(2.2rem, 1.6rem + 3vw, 4.5rem);
+  --t-3xl: clamp(3rem, 2rem + 6vw, 8rem);
+  --t-hero: clamp(5.5rem, 1rem + 22vw, 24rem);
+
+  /* Spacing scale (4px base) and widths */
+  --s-1: 0.25rem; --s-2: 0.5rem; --s-3: 0.75rem; --s-4: 1rem; --s-6: 1.5rem;
+  --s-8: 2rem; --s-12: 3rem; --s-16: 4rem; --s-24: 6rem; --s-32: 8rem;
+  --w-text: 68ch;
+  --w-content: 72rem;
+  --w-wide: 88rem;
+  --gutter: clamp(1.25rem, 4vw, 3rem);
+
+  /* Motion tokens */
+  --m-fast: 160ms;
+  --m-base: 320ms;
+  --m-slow: 700ms;
+  --m-scene: 1100ms;
+  --m-stagger: 80ms;
+  --e-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --e-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --e-cine: cubic-bezier(0.22, 0.61, 0.12, 1);
+  --hover-lift: -2px;
+  --focus-ring: 0 0 0 2px var(--c-bg), 0 0 0 4px var(--c-accent-hi);
+}
+
+/* Very wide screens at 100% (a 4K monitor without scaling): everything sized in rem grows with the width,
+   16 px at 2560 CSS px to 24 px at 3840, so the layout does not sit in a narrow column. A larger browser
+   default still wins (max with 100%). */
+@media (min-width: 2560px) { html { font-size: max(100%, 0.625vw); } }
+
+/* ---------- shared primitives ---------- */
+.f-display { font-family: var(--f-display); font-weight: 400; letter-spacing: 0.01em; line-height: 0.88; text-transform: uppercase; }
+.f-mono { font-family: var(--f-mono); }
+.eyebrow { font-family: var(--f-mono); font-size: var(--t-xs); letter-spacing: 0.22em; text-transform: uppercase; }
+.shell { width: 100%; max-width: var(--w-content); margin-inline: auto; padding-inline: var(--gutter); }
+.shell-wide { width: 100%; max-width: var(--w-wide); margin-inline: auto; padding-inline: var(--gutter); }
+.cine-focus:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* Film grain: one tiny SVG noise tile, stepped so it shimmers without per-frame work. */
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: -50%;
+  pointer-events: none;
+  opacity: 0.09;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  animation: grain 0.9s steps(4) infinite;
+  mix-blend-mode: overlay;
+}
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-3%, 2%); }
+  50% { transform: translate(2%, -3%); }
+  75% { transform: translate(-1%, 3%); }
+  100% { transform: translate(0, 0); }
+}
+
+/* ---------- Scene one: the cinematic composition ---------- */
+.stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--c-bg);
+  color: var(--c-fg);
+  --lx: 50%;
+  --ly: 38%;
+}
+/* Warm key light; follows the pointer on desktop (--lx/--ly set by the intro controller). */
+.stage__light {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(38% 46% at var(--lx) var(--ly), rgba(255, 120, 73, 0.34), rgba(163, 38, 16, 0.12) 45%, transparent 72%),
+    radial-gradient(60% 40% at 50% 100%, rgba(163, 38, 16, 0.22), transparent 70%);
+  transition: background-position var(--m-slow) var(--e-out);
+}
+
+/* Intro film (components/cinematic/CinematicIntro.tsx). The video carries the picture, light and the LOHITH
+   wordmark (baked behind the subject by scripts/assets/build-intro.py), so the page adds no filters, blurs or
+   blend modes on top of it: nothing for the compositor to redo every frame. */
+.intro { position: fixed; inset: 0; z-index: 80; transform-origin: 0 0; }
+/* Leaving: the text and controls go first; the picture settles into the home band (CinematicIntro flyToBand). */
+.intro.is-leaving { pointer-events: none; }
+.intro.is-leaving :is(.film__second, .intro__skip, .film__vignette) { opacity: 0; transition: opacity 0.25s var(--e-out); }
+.intro.is-fading { opacity: 0; transition: opacity 0.6s var(--e-in-out); }
+html[data-intro="skip"] .intro { display: none; }
+.film { background: #050505; color: var(--c-fg); overflow: hidden; }
+.film__frame img, .film__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.film__frame--end img { z-index: 1; animation: in-fade 0.6s var(--e-out) both; }
+/* After a Skip, cut to the last frame instead of dissolving into it: a dissolve between two poses showed him
+   twice at once (Phase 4.7 review recording). The video stays underneath until the still has decoded. */
+.intro[data-skipped] .film__frame--end img { animation: none; }
+.film__video { opacity: 0; }
+.film[data-playing] .film__video { opacity: 1; }
+.film__vignette { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(120% 95% at 50% 40%, transparent 60%, rgba(0, 0, 0, 0.7) 100%); }
+.film__second {
+  position: absolute; z-index: 3; inset: auto 0 0 0; display: flex; flex-direction: column; align-items: center; gap: clamp(0.7rem, 1.6vh, 1.1rem);
+  padding: 5rem max(1rem, env(safe-area-inset-left)) max(clamp(1.75rem, 6vh, 4.5rem), env(safe-area-inset-bottom)); text-align: center;
+  background: linear-gradient(to top, rgba(5, 5, 5, 0.82) 35%, transparent);
+}
+/* Landscape: the film puts his feet at 74% of its height (introFilm.json desktopLayout); KOVURI and the roles
+   are sized to the frame so the block stays in the band below his shoes at every width, 1280 to 3840. */
+@media (min-aspect-ratio: 1/1) {
+  .film__second { padding-top: 2.5rem; padding-bottom: clamp(1.25rem, 4.5vh, 4.5rem); background: linear-gradient(to top, rgba(5, 5, 5, 0.7) 30%, transparent); }
+  .film__second .film__kovuri { font-size: clamp(2.4rem, min(5vw, 8.4vh), 12rem); }
+  .film__second .film__roles { font-size: clamp(0.82rem, min(1.05vw, 1.85vh), 2.6rem); }
+}
+/* Portrait: the block sits lower, in the room the composition leaves below his feet (77% of the frame). */
+@media (max-aspect-ratio: 1/1) {
+  .film__second { padding-top: 3rem; padding-bottom: max(clamp(1rem, 3vh, 2.5rem), env(safe-area-inset-bottom)); }
+}
+.film__kovuri {
+  font-family: var(--f-display); font-size: clamp(2.4rem, 1.4rem + 3.6vw, 5rem); line-height: 1; letter-spacing: 0.38em; margin-right: -0.38em; color: #eef0f2;
+  opacity: 0; transform: translateY(14px); transition: opacity 0.9s var(--e-out), transform 0.9s var(--e-out);
+}
+/* Readable on phones: at least 13 px, near-white on the dark gradient, one area of focus per line when narrow. */
+.film__roles {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.8rem;
+  font-family: var(--f-mono); font-size: clamp(0.82rem, 0.7rem + 0.45vw, 1.15rem); font-weight: 500; letter-spacing: 0.22em; color: #d9dcdf;
+}
+.film__roles span { opacity: 0; transform: translateY(10px); transition: opacity 0.7s var(--e-out), transform 0.7s var(--e-out); }
+.film__roles span::before { content: ""; display: inline-block; width: 5px; height: 5px; margin-right: 0.7rem; background: #b9bec4; transform: rotate(45deg); vertical-align: middle; }
+.film__roles span:nth-child(2) { transition-delay: 0.15s; }
+.film__roles span:nth-child(3) { transition-delay: 0.3s; }
+@media (max-width: 520px) { .film__roles { flex-direction: column; align-items: center; gap: 0.45rem; } }
+/* KOVURI as his hand comes down from the sunglasses, the roles after it: set from the video clock. */
+.film:is([data-beat="kovuri"], [data-beat="roles"]) .film__kovuri,
+.film[data-beat="roles"] .film__roles span { opacity: 1; transform: none; }
+@keyframes in-fade { from { opacity: 0; } to { opacity: 1; } }
+.intro__skip {
+  position: absolute; z-index: 10; top: max(1rem, env(safe-area-inset-top)); right: max(1rem, env(safe-area-inset-right));
+  display: inline-flex; align-items: center; gap: 0.4em;
+  min-height: 44px; padding: 0 1.1rem; border-radius: 999px; border: 1px solid var(--c-line);
+  background: rgba(5, 5, 5, 0.6); color: var(--c-fg); font-family: var(--f-mono); font-size: var(--t-xs);
+  letter-spacing: 0.18em; text-transform: uppercase;
+}
+.intro__skip:hover { border-color: var(--c-accent-hi); }
+/* No keyboard hint on touch-only devices. */
+@media (hover: none) and (pointer: coarse) { .intro__esc { display: none; } }
+/* After the intro: the heading, the three portals and the rest rise in under the settling picture. */
+html[data-reveal] .reveal-in { animation: reveal-rise 0.6s var(--e-out) both; animation-delay: calc(0.2s + var(--i, 0) * 70ms); }
+@keyframes reveal-rise { from { opacity: 0; transform: translateY(14px); } }
+
+/* Home band: the film's last frame at full width, positioned to keep LOHITH and his face in view. The image keeps
+   its own size (no object-fit), so the intro can land on it exactly (CinematicIntro flyToBand). */
+.home-band { --band-h: clamp(13rem, 28svh, 18rem); position: relative; display: block; overflow: hidden; height: var(--band-h); background: #050505; }
+.home-band img { position: absolute; left: 0; width: 100%; height: auto; max-width: none;
+  top: clamp(calc(var(--band-h) - 177.78vw), calc(var(--band-h) / 2 - var(--face-y, 0.3) * 177.78vw), 0px); }
+@media (min-aspect-ratio: 1/1) {
+  .home-band { --band-h: clamp(15rem, 34svh, 24rem); }
+  /* Phase 4.7 film: his hair starts about 7% down the frame; start the band just above it (never past the bottom). */
+  .home-band img { top: max(calc(var(--band-h) - 56.25vw), -2.5vw); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-reveal] .reveal-in { animation: none; }
+  .grain::after { animation: none !important; }
+}
+
+/* ---------- Scene two: experience selection ---------- */
+/* Exactly three primary portals. Phones: three full-width rows (text left, art right), all visible
+   under the heading. Tablets: three columns. Desktop: three balanced panels across the full shell; the
+   hovered or focused one widens a little, the others keep their title and copy readable. */
+.portals { display: grid; gap: 0.6rem; }
+@media (min-width: 640px) { .portals { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1024px) {
+  .portals { display: flex; width: 100%; height: clamp(18rem, 40svh, 27rem); gap: 0.9rem; }
+  /* Equal widths always: hover lifts the light and moves the art, it never resizes a card. */
+  .portal { flex: 1 1 0; min-width: 0; transition: border-color var(--m-base), transform var(--m-base) var(--e-out); }
+}
+.portal {
+  --mx: 0; --my: 0;
+  position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end;
+  min-height: 15rem; border-radius: 4px; text-decoration: none;
+  border: 1px solid var(--c-line); color: var(--c-fg);
+  container-type: inline-size;
+}
+.portal:hover, .portal[data-on] { border-color: rgba(214, 218, 222, 0.5); }
+.portal:active { transform: scale(0.99); }
+.portal__art { transition: transform var(--m-slow) var(--e-out); }
+.portal[data-on] .portal__art { transform: scale(1.025); }
+.portal--recruiter:hover, .portal--recruiter[data-on] { border-color: rgba(26, 23, 20, 0.45); }
+.portal:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.portal__art { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+/* Parallax: deeper layers move further with the pointer. */
+.portal__art [data-depth] { transition: transform var(--m-slow) var(--e-out); }
+.portal__art [data-depth="1"] { transform: translate3d(calc(var(--mx) * -4px), calc(var(--my) * -3px), 0); }
+.portal__art [data-depth="2"] { transform: translate3d(calc(var(--mx) * 8px), calc(var(--my) * 6px), 0); }
+.portal__art [data-depth="3"] { transform: translate3d(calc(var(--mx) * 14px), calc(var(--my) * 10px), 0) rotate(-2deg); }
+.portal:not([data-on]) { --mx: 0; --my: 0; }
+
+/* Text block: sits on a scrim so it stays readable over any art. */
+.portal__text {
+  position: relative; display: flex; flex-direction: column; gap: 0.35rem;
+  padding: clamp(0.9rem, 1.6vw, 1.5rem); padding-top: 2.5rem;
+  background: linear-gradient(to top, rgba(5, 5, 5, 0.92) 30%, rgba(5, 5, 5, 0.6) 70%, transparent);
+}
+.portal--recruiter .portal__text { background: linear-gradient(to top, rgba(251, 248, 241, 0.97) 35%, rgba(251, 248, 241, 0.7) 75%, transparent); }
+.portal__num { font-family: var(--f-mono); font-size: var(--t-xs); letter-spacing: 0.2em; color: var(--c-fg-2); }
+.portal__title {
+  font-family: var(--f-display); text-transform: uppercase; line-height: 0.95; letter-spacing: 0.015em; white-space: nowrap;
+  font-size: min(clamp(1.7rem, 0.9rem + 1.9vw, 3rem), 11.5cqi);
+}
+.portal__desc { max-width: 30ch; font-size: var(--t-sm); line-height: 1.45; color: var(--c-fg-2); }
+.portal__cta {
+  margin-top: 0.4rem; display: inline-flex; align-items: center; gap: 0.5rem;
+  font-family: var(--f-mono); font-size: var(--t-xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--c-accent-hi);
+}
+.portal__cta svg { transition: transform var(--m-base) var(--e-out); }
+.portal[data-on] .portal__cta svg, .portal:hover .portal__cta svg { transform: translateX(4px); }
+/* Small cards (2x2 on phones): title + CTA only; the description is in the accessible name anyway. */
+@container (max-width: 15rem) {
+  .portal__desc, .portal__tag { display: none; }
+  .portal__cta { font-size: 0.68rem; letter-spacing: 0.04em; }
+}
+
+@media (max-width: 639px) {
+  .portal { min-height: clamp(7.5rem, 16svh, 9rem); justify-content: center; }
+  .portal__num { display: none; }
+  .portal__text { max-width: 70%; padding: 0.9rem 1rem; background: linear-gradient(to right, rgba(5, 5, 5, 0.94) 60%, rgba(5, 5, 5, 0.5) 85%, transparent); }
+  .portal--recruiter .portal__text { background: linear-gradient(to right, rgba(251, 248, 241, 0.97) 60%, rgba(251, 248, 241, 0.6) 85%, transparent); }
+  .portal__title { font-size: min(1.75rem, 9.5vw); }
+  .portal__desc { font-size: 0.8rem; line-height: 1.35; }
+  .portal__cta { margin-top: 0.15rem; white-space: nowrap; font-size: 0.7rem; letter-spacing: 0.08em; }
+  .portal__print { right: 7%; top: 14%; width: 23%; }
+  .portal__tag { display: none; }
+}
+
+/* Selecting a portal: a curtain in the destination's colour opens from the point of the click, then the
+   page changes. Plain navigation without JavaScript or with reduced motion. */
+.portal-curtain {
+  position: fixed; inset: 0; z-index: 90; pointer-events: none;
+  clip-path: circle(0% at var(--x, 50%) var(--y, 50%));
+  animation: curtain 560ms var(--e-cine) forwards;
+}
+.portal-curtain--recruiter { background: #fbf8f1; }
+.portal-curtain--developer { background: #0a0c0d; }
+.portal-curtain--visitor { background: radial-gradient(80% 60% at var(--x, 50%) var(--y, 50%), #3a1c10, #070605 70%); }
+@keyframes curtain { to { clip-path: circle(150% at var(--x, 50%) var(--y, 50%)); } }
+
+/* 01 Recruiter: ivory editorial page with the real photograph as a tilted print. */
+.portal--recruiter { color: var(--r-fg); border-color: rgba(0, 0, 0, 0.12); }
+.portal--recruiter .portal__num, .portal--recruiter .portal__desc { color: var(--r-fg-2); }
+.portal--recruiter .portal__cta { color: var(--r-accent); }
+.portal--developer .portal__cta { color: #e3e6e9; }
+/* The text sits on its own dark fade, so the code above it never runs under the headline (phones hide the code). */
+@media (min-width: 640px) { .portal--developer .portal__text { background: linear-gradient(to top, #0b0d0f 55%, rgba(11, 13, 15, 0.85) 80%, transparent); } }
+.portal--visitor .portal__cta { color: #ffc49a; }
+.portal__art--recruiter { background: linear-gradient(160deg, #fbf8f1 0%, #ece5d6 100%); }
+.portal__rule { position: absolute; left: 8%; right: 8%; top: 12%; height: 1px; background: rgba(26, 23, 20, 0.25); box-shadow: 0 10px 0 rgba(26, 23, 20, 0.12), 0 20px 0 rgba(26, 23, 20, 0.08); }
+.portal__print {
+  position: absolute; right: 10%; top: 18%; width: 38%; aspect-ratio: 4 / 5; overflow: hidden;
+  border: 6px solid #fff; box-shadow: 0 18px 30px -12px rgba(26, 23, 20, 0.45); filter: grayscale(0.85) contrast(1.05);
+}
+.portal__print { transform: rotate(-2deg); }
+.portal__tag {
+  position: absolute; left: 8%; top: 24%; padding: 0.25rem 0.5rem; border: 1px solid rgba(26, 23, 20, 0.3);
+  font-family: var(--f-mono); font-size: 0.65rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--r-fg-2);
+}
+
+/* 02 Developer: graphite and silver; a legible data flow above a verbatim excerpt of the source. */
+.portal__art--developer {
+  background:
+    linear-gradient(rgba(214, 218, 222, 0.045) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, rgba(214, 218, 222, 0.045) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(180deg, #16191c, #0b0d0f);
+}
+/* PipelineMedic's incident graph: real steps as chips; the two LLM steps in silver, the rest deterministic code. */
+.portal__graph { position: absolute; left: 7%; right: 7%; top: 3%; font-family: var(--f-mono); }
+.portal__graph-title { display: block; margin-bottom: 0.55rem; font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: #8e969c; }
+.portal__graph ol { display: flex; flex-wrap: wrap; gap: 0.4rem 0.3rem; margin: 0; padding: 0; list-style: none; }
+.portal__graph li {
+  display: inline-flex; align-items: baseline; gap: 0.35rem; padding: 0.22rem 0.5rem; border: 1px solid rgba(214, 218, 222, 0.32);
+  border-radius: 3px; background: rgba(10, 12, 14, 0.9); font-size: 11.5px; color: #e3e6e9;
+}
+.portal__graph li em { font-style: normal; font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; color: #7f878d; }
+.portal__graph li[data-llm] { border-color: rgba(230, 233, 236, 0.75); background: linear-gradient(180deg, #2a2e32, #16191c); }
+.portal__graph li[data-llm] em { color: #d6dade; }
+.portal__graph li:not(:last-child)::after { content: "→"; margin-left: 0.2rem; color: #6d757b; }
+.portal__code {
+  /* In the graph's flow, so it always starts right under the chips however they wrap. */
+  max-height: 4.6em; margin: 0.5rem 0 0; padding: 0.5rem 0.75rem; overflow: hidden; white-space: pre;
+  font-family: var(--f-mono); font-size: 10.5px; line-height: 1.5; color: #b9c0c6; border-left: 1px solid rgba(214, 218, 222, 0.35);
+  background: rgba(8, 9, 10, 0.55);
+}
+.portal__code-path { color: #8e969c; }
+/* Short windows: the card is too short for diagram, excerpt and text together (31 px overlap at 1280x720). */
+@media (max-height: 819px) { .portal__code { display: none; } }
+
+/* 03 Visitor: warm, low cinematic light over the journey's real milestones (no sun, no horizon). */
+.portal__art--visitor { background: linear-gradient(160deg, #2a170e 0%, #120a07 55%, #080605 100%); }
+.portal__light { position: absolute; inset: -20% -10% auto auto; width: 75%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(255, 176, 120, 0.18), transparent 62%); }
+.portal__journey { position: absolute; left: 8%; right: 8%; top: 9%; margin: 0; padding: 0; list-style: none; display: grid; gap: 0.15rem; border-left: 1px solid rgba(255, 206, 170, 0.35); }
+.portal__journey li { display: grid; grid-template-columns: 3.4em minmax(0, 1fr); gap: 0.6rem; padding: 0.3rem 0 0.3rem 0.8rem; font-size: 12px; line-height: 1.3; color: #f1e3d8; }
+.portal__year { font-family: var(--f-mono); color: #ffc49a; }
+.portal__step { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 640px) { .portal__journey { right: 44%; } }
+/* A still from the real walking footage, as a warm print (mirrors the Recruiter photograph). */
+.portal__still {
+  position: absolute; right: 8%; top: 7%; width: 32%; aspect-ratio: 3 / 4; overflow: hidden;
+  border: 5px solid #f2e4d8; box-shadow: 0 18px 30px -12px rgba(0, 0, 0, 0.7); filter: sepia(0.25) saturate(1.1);
+}
+.portal__art [data-depth="3"].portal__still { transform: translate3d(calc(var(--mx) * 14px), calc(var(--my) * 10px), 0) rotate(2deg); }
+.portal__still span {
+  position: absolute; inset: auto 0 0 0; padding: 0.2rem 0.4rem; background: rgba(18, 10, 7, 0.8);
+  font-family: var(--f-mono); font-size: 10px; letter-spacing: 0.08em; color: #ffc49a; text-align: center;
+}
+/* Phones. After the base rules above, which would otherwise win at equal specificity. */
+@media (max-width: 639px) {
+  .portal__code, .portal__graph-title, .portal__journey { display: none; }
+  /* Phones: the graph as a short column on the right (detect, the LLM diagnosis, policy, validate). */
+  .portal__art .portal__graph { left: auto; right: 4%; top: 50%; transform: translateY(-50%); width: auto; }
+  .portal__graph ol { flex-direction: column; align-items: flex-end; gap: 0.3rem; }
+  .portal__graph li { font-size: 11px; }
+  .portal__graph li:nth-child(3), .portal__graph li:nth-child(5), .portal__graph li:nth-child(7) { display: none; }
+  .portal__graph li::after { display: none; }
+  .portal__still { right: 7%; top: 12%; width: 24%; }
+}
+
+
+/* Small entrance fades for re-rendered content (architecture steps, audit-trail lines). */
+.step-in { animation: step-in 0.2s var(--e-out) both; }
+.log-in { animation: log-in 0.25s var(--e-out) both; }
+@keyframes step-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes log-in { from { opacity: 0; transform: translateX(-6px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .step-in, .log-in { animation: none; }
+  .flow-dots { animation: none; }
+  .portal, .portal__art, .portal__art [data-depth] { transition: none; }
+  .portal[data-on] .portal__art { transform: none; }
+  .portal__art [data-depth] { transform: none; }
+}
+
+/* ---------- Visitor: time dial ---------- */
+/* The hand settles with a slight overshoot, like a weighted mechanism. */
+.dial-hand { transition: transform 900ms cubic-bezier(0.34, 1.45, 0.5, 1); transform-origin: 200px 200px; }
+.dial-ghost { transform-origin: 200px 200px; transform: rotate(var(--ghost, 0deg)); opacity: 0; transition: opacity var(--m-base); }
+svg:hover > .dial-ghost { opacity: 1; }
+.dial-gear { transform-box: fill-box; transform-origin: center; }
+.dial-gear--a { animation: gear-spin 48s linear infinite; }
+.dial-gear--b { animation: gear-spin 30s linear infinite reverse; }
+@keyframes gear-spin { to { transform: rotate(360deg); } }
+.dial-sweep { transform-origin: 200px 200px; animation: gear-spin 12s linear infinite; }
+.dial-tip { transform-box: fill-box; transform-origin: center; animation: tip-pulse 2.4s var(--e-in-out) infinite; }
+@keyframes tip-pulse { 0%, 100% { transform: scale(0.8); opacity: 0.3; } 50% { transform: scale(1.15); opacity: 0.8; } }
+@media (prefers-reduced-motion: reduce) {
+  .dial-hand { transition: none; }
+  .dial-gear, .dial-sweep, .dial-tip { animation: none; }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff !important; color: #000 !important; }
+}
+
+
+/* Older AI Lab sections reused on /explorer: same components, remapped into the v2 palette and type.
+   Only this scope changes; /event and /agent-hq keep their teal look. */
+.v2-lab {
+  --teal: 255 120 73; --teal-soft: 255 154 118; --teal-glow: 255 196 170;
+  --accent-cyan: 255 120 73; --accent-violet: 255 77 36;
+  --base-950: 5 5 5; --base-900: 12 12 12; --base-850: 16 15 14; --base-800: 21 20 18;
+  --base-700: 31 29 27; --base-600: 46 43 40; --base-500: 70 66 61;
+  --font-hero: var(--f-display); --font-display: var(--f-display);
+}
+.v2-lab .font-hero, .v2-lab .font-display { font-weight: 400; letter-spacing: 0; text-transform: uppercase; }
+/* Small grey labels in those sections: slate-500/600 fail 4.5:1 on the warm black; use the v2 muted text. */
+.v2-lab .text-slate-500, .v2-lab .text-slate-600 { color: var(--c-fg-2); } /* fg-2: still 4.5:1 inside the dimmed (opacity 0.8) upcoming card */
+
+/* Developer: incident rail. A line from the first stage to the last, filled up to the current one (--p, 0..1). */
+.incident-rail { --pad: 0.75rem; padding-inline: var(--pad); }
+@media (min-width: 640px) { .incident-rail { --pad: 1.25rem; } }
+.incident-rail::before, .incident-rail::after {
+  content: ""; position: absolute; top: calc(1.25rem + 14px); height: 1px; pointer-events: none;
+  left: calc(var(--pad) + (100% - 2 * var(--pad)) / 14);
+}
+.incident-rail::before { right: calc(var(--pad) + (100% - 2 * var(--pad)) / 14); background: var(--d-line); }
+.incident-rail::after {
+  width: calc((100% - 2 * var(--pad)) * 6 / 7 * var(--p)); background: var(--d-green);
+  transition: width var(--m-slow) var(--e-out);
+}
+@media (prefers-reduced-motion: reduce) { .incident-rail::after { transition: none; } }
+
+/* Explorer: the older AI Lab sections use the same content width and gutters as the v2 sections around them. */
+.v2-lab .section-shell, .v2-lab #ai-team > .max-w-7xl { max-width: var(--w-wide); padding-inline: var(--gutter); }
+
+/* ---------- Visitor: chapters ---------- */
+/* Each chapter has its own light and texture; a huge outlined numeral sits behind the text. The scene
+   layer drifts as the chapter scrolls past (scroll-driven animation, decorative only, no JS). */
+.chapter__scene { position: absolute; inset: -12% 0; z-index: 0; pointer-events: none; }
+.chapter__num {
+  position: absolute; z-index: 0; right: -0.04em; top: 0.1em; pointer-events: none; user-select: none;
+  font-family: var(--f-display); font-size: clamp(9rem, 6rem + 18vw, 26rem); line-height: 0.8;
+  color: transparent; -webkit-text-stroke: 1px rgba(244, 241, 234, 0.09);
+}
+.chapter--start .chapter__scene { background: radial-gradient(70% 50% at 15% 100%, rgba(255, 154, 118, 0.18), transparent 70%), linear-gradient(180deg, transparent 60%, rgba(255, 120, 73, 0.06)); }
+.chapter--payments .chapter__scene {
+  background:
+    repeating-linear-gradient(180deg, rgba(244, 241, 234, 0.035) 0 1px, transparent 1px 34px),
+    linear-gradient(90deg, transparent 0 62%, rgba(255, 120, 73, 0.05) 62% 62.2%, transparent 62.2%),
+    radial-gradient(50% 60% at 85% 30%, rgba(255, 120, 73, 0.12), transparent 70%);
+}
+.chapter--masters .chapter__scene {
+  background:
+    repeating-radial-gradient(circle at 80% 40%, rgba(244, 241, 234, 0.04) 0 1px, transparent 1px 46px),
+    radial-gradient(40% 50% at 80% 40%, rgba(222, 232, 240, 0.08), transparent 70%);
+}
+.chapter--building .chapter__scene {
+  background:
+    linear-gradient(rgba(255, 120, 73, 0.05) 1px, transparent 1px) 0 0 / 56px 56px,
+    linear-gradient(90deg, rgba(255, 120, 73, 0.05) 1px, transparent 1px) 0 0 / 56px 56px,
+    radial-gradient(50% 40% at 50% 0%, rgba(255, 77, 36, 0.12), transparent 70%);
+  -webkit-mask-image: linear-gradient(180deg, #000, transparent 70%); mask-image: linear-gradient(180deg, #000, transparent 70%);
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .chapter__scene { animation: chapter-drift linear both; animation-timeline: view(); }
+    .chapter__num { animation: chapter-num linear both; animation-timeline: view(); }
+  }
+}
+@keyframes chapter-drift { from { transform: translateY(-6%); } to { transform: translateY(6%); } }
+@keyframes chapter-num { from { transform: translateY(18%); } to { transform: translateY(-18%); } }

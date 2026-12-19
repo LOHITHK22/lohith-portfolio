@@ -1,0 +1,122 @@
+# Phase 4.7 intro film (Design A refined): clean-up evaluation, three cuts, renditions, encodes.
+# Builds files only: nothing is committed or deployed from here. Read-only token, no secrets, Ubuntu packages.
+name: intro v3
+
+on:
+  push:
+    branches: [feat/cinematic-portfolio-v2]
+    paths:
+      - "scripts/assets/intro_v3.py"
+      - ".github/workflows/intro-v3.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read # mattes from the asset build's artifacts
+
+concurrency:
+  group: intro-v3-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # enhance: only the clean-up evaluation. render: evaluation plus every cut and rendition, then the pack.
+  # Chosen from the evaluation (run 50387953693): no clean-up showed a visible gain without smoothing or new
+  # extremes, and the guided matte let LOHITH show through the shoulder edge. Untouched footage, plain matte.
+  STAGE: render
+  ENHANCE: none
+  MATTE: plain
+
+jobs:
+  enhance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      stage: ${{ steps.stage.outputs.stage }}
+    steps:
+      - id: stage
+        run: echo "stage=$STAGE" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - &tools
+        name: Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          ffmpeg -hide_banner -version | head -1
+          pip install -q "fonttools[woff]>=4.50" pillow numpy opencv-python-headless
+      - &mattes
+        name: Mattes from the latest successful asset build (BiRefNet, not recomputed)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow asset-build.yml --branch feat/cinematic-portfolio-v2 --status success -L 1 --json databaseId -q '.[0].databaseId')
+          gh run download "$id" -R "$GITHUB_REPOSITORY" -p 'matte-*' -D build/parts
+          mkdir -p build/mattes && find build/parts -name '*.png' -exec cp {} build/mattes/ \;
+          echo "mattes: $(ls build/mattes | wc -l) from asset build $id"
+      - run: python scripts/assets/intro_v3.py enhance --out build/v3/enhance
+      - uses: actions/upload-artifact@v4
+        with:
+          name: intro-v3-enhance
+          retention-days: 90
+          path: build/v3/enhance/
+
+  render:
+    if: ${{ always() && needs.enhance.outputs.stage == 'render' }}
+    needs: enhance
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { cut: b, rendition: "2160" }
+          - { cut: b, rendition: "1440" }
+          - { cut: b, rendition: "1080" }
+          - { cut: b, rendition: portrait }
+          - { cut: a, rendition: "2160" }
+          - { cut: a, rendition: portrait }
+          - { cut: c, rendition: "2160" }
+          - { cut: c, rendition: portrait }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - *tools
+      - *mattes
+      - run: python scripts/assets/intro_v3.py render --cut ${{ matrix.cut }} --rendition ${{ matrix.rendition }} --enhance "$ENHANCE" --matte "$MATTE" --out build/v3/out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: intro-v3-${{ matrix.cut }}-${{ matrix.rendition }}
+          retention-days: 90
+          path: build/v3/out/
+
+  pack:
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -q pillow numpy opencv-python-headless
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: intro-v3-b-*
+          path: build/v3
+      - run: |
+          python scripts/assets/intro_v3.py pack --cut b --renders build/v3
+          mkdir -p build/pack && cp -r public/video/intro-v3 public/images/intro/v3 components/cinematic/introFilm.json build/pack/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: intro-v3-pack
+          retention-days: 90
+          path: build/pack/
