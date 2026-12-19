@@ -49,7 +49,8 @@ for (const [label, opts, expect] of [
   await page.getByRole("button", { name: /skip intro/i }).click();
   const shown = await page.getByRole("heading", { name: /visiting today/i }).waitFor({ timeout: 3000 }).then(() => true).catch(() => false);
   check("Skip shows the selector", shown, `${Date.now() - t0} ms`);
-  await page.getByRole("button", { name: /replay intro/i }).click();
+  await page.getByRole("link", { name: /replay intro/i }).click();
+  await page.waitForURL(/intro=replay/, { timeout: 10000 }).catch(() => {});
   const replay = await page.waitForFunction(() => { const v = document.querySelector("video"); return v && v.currentTime > 0.3; }, null, { timeout: 10000 }).then(() => true).catch(() => false);
   check("Replay plays the intro again", replay);
   await c.close();
