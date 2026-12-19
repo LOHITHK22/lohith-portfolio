@@ -71,6 +71,11 @@
   --focus-ring: 0 0 0 2px var(--c-bg), 0 0 0 4px var(--c-accent-hi);
 }
 
+/* Very wide screens at 100% (a 4K monitor without scaling): everything sized in rem grows with the width,
+   16 px at 2560 CSS px to 24 px at 3840, so the layout does not sit in a narrow column. A larger browser
+   default still wins (max with 100%). */
+@media (min-width: 2560px) { html { font-size: max(100%, 0.625vw); } }
+
 /* ---------- shared primitives ---------- */
 .f-display { font-family: var(--f-display); font-weight: 400; letter-spacing: 0.01em; line-height: 0.88; text-transform: uppercase; }
 .f-mono { font-family: var(--f-mono); }
@@ -139,6 +144,13 @@ html[data-intro="skip"] .intro { display: none; }
   position: absolute; z-index: 3; inset: auto 0 0 0; display: flex; flex-direction: column; align-items: center; gap: clamp(0.7rem, 1.6vh, 1.1rem);
   padding: 5rem max(1rem, env(safe-area-inset-left)) max(clamp(1.75rem, 6vh, 4.5rem), env(safe-area-inset-bottom)); text-align: center;
   background: linear-gradient(to top, rgba(5, 5, 5, 0.82) 35%, transparent);
+}
+/* Landscape: the film puts his feet at 74% of its height (introFilm.json desktopLayout); KOVURI and the roles
+   are sized to the frame so the block stays in the band below his shoes at every width, 1280 to 3840. */
+@media (min-aspect-ratio: 1/1) {
+  .film__second { padding-top: 2.5rem; padding-bottom: clamp(1.25rem, 4.5vh, 4.5rem); background: linear-gradient(to top, rgba(5, 5, 5, 0.7) 30%, transparent); }
+  .film__second .film__kovuri { font-size: clamp(2.4rem, min(5vw, 8.4vh), 12rem); }
+  .film__second .film__roles { font-size: clamp(0.82rem, min(1.05vw, 1.85vh), 2.6rem); }
 }
 /* Portrait: the block sits lower, in the room the composition leaves below his feet (77% of the frame). */
 @media (max-aspect-ratio: 1/1) {
@@ -256,10 +268,14 @@ html[data-reveal] .reveal-in { animation: reveal-rise 0.6s var(--e-out) both; an
   .portal__title { font-size: min(1.75rem, 9.5vw); }
   .portal__desc { font-size: 0.8rem; line-height: 1.35; }
   .portal__cta { margin-top: 0.15rem; white-space: nowrap; font-size: 0.7rem; letter-spacing: 0.08em; }
-  .portal__diagram { left: auto; right: 2%; top: 8%; width: 40%; height: 84%; }
-  .portal__code { display: none; }
-  .portal__journey { left: auto; right: 4%; top: 10%; width: 34%; }
-  .portal__journey li:nth-child(-n + 2) { display: none; }
+  .portal__code, .portal__graph-title, .portal__journey { display: none; }
+  /* Phones: the graph as a short column on the right (detect, the LLM diagnosis, policy, validate). */
+  .portal__art .portal__graph { left: auto; right: 4%; top: 50%; transform: translateY(-50%); width: auto; }
+  .portal__graph ol { flex-direction: column; align-items: flex-end; gap: 0.3rem; }
+  .portal__graph li { font-size: 11px; }
+  .portal__graph li:nth-child(3), .portal__graph li:nth-child(5), .portal__graph li:nth-child(7) { display: none; }
+  .portal__graph li::after { display: none; }
+  .portal__still { right: 7%; top: 12%; width: 24%; }
   .portal__print { right: 7%; top: 14%; width: 23%; }
   .portal__tag { display: none; }
 }
@@ -303,14 +319,20 @@ html[data-reveal] .reveal-in { animation: reveal-rise 0.6s var(--e-out) both; an
     linear-gradient(90deg, rgba(214, 218, 222, 0.045) 1px, transparent 1px) 0 0 / 24px 24px,
     linear-gradient(180deg, #16191c, #0b0d0f);
 }
-.portal__diagram { position: absolute; left: 6%; top: 4%; width: 88%; height: 30%; overflow: visible; }
-.flow-node { fill: rgba(12, 14, 16, 0.92); stroke: rgba(214, 218, 222, 0.5); stroke-width: 1; }
-.flow-label { fill: #e3e6e9; font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.02em; }
-.flow-line { fill: none; stroke: rgba(214, 218, 222, 0.28); stroke-width: 1; }
-.flow-dots { fill: none; stroke: #d6dade; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 1 13; animation: flow 1.6s linear infinite; }
-@keyframes flow { to { stroke-dashoffset: -28; } }
+/* PipelineMedic's incident graph: real steps as chips; the two LLM steps in silver, the rest deterministic code. */
+.portal__graph { position: absolute; left: 7%; right: 7%; top: 6%; font-family: var(--f-mono); }
+.portal__graph-title { display: block; margin-bottom: 0.55rem; font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: #8e969c; }
+.portal__graph ol { display: flex; flex-wrap: wrap; gap: 0.4rem 0.3rem; margin: 0; padding: 0; list-style: none; }
+.portal__graph li {
+  display: inline-flex; align-items: baseline; gap: 0.35rem; padding: 0.22rem 0.5rem; border: 1px solid rgba(214, 218, 222, 0.32);
+  border-radius: 3px; background: rgba(10, 12, 14, 0.9); font-size: 11.5px; color: #e3e6e9;
+}
+.portal__graph li em { font-style: normal; font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; color: #7f878d; }
+.portal__graph li[data-llm] { border-color: rgba(230, 233, 236, 0.75); background: linear-gradient(180deg, #2a2e32, #16191c); }
+.portal__graph li[data-llm] em { color: #d6dade; }
+.portal__graph li:not(:last-child)::after { content: "→"; margin-left: 0.2rem; color: #6d757b; }
 .portal__code {
-  position: absolute; left: 7%; right: 7%; top: 37%; max-height: 4.6em; margin: 0; padding: 0.5rem 0.75rem; overflow: hidden; white-space: pre;
+  position: absolute; left: 7%; right: 7%; top: 42%; max-height: 4.6em; margin: 0; padding: 0.5rem 0.75rem; overflow: hidden; white-space: pre;
   font-family: var(--f-mono); font-size: 10.5px; line-height: 1.5; color: #b9c0c6; border-left: 1px solid rgba(214, 218, 222, 0.35);
   background: rgba(8, 9, 10, 0.55);
 }
@@ -325,6 +347,17 @@ html[data-reveal] .reveal-in { animation: reveal-rise 0.6s var(--e-out) both; an
 .portal__journey li { display: grid; grid-template-columns: 3.4em minmax(0, 1fr); gap: 0.6rem; padding: 0.3rem 0 0.3rem 0.8rem; font-size: 12px; line-height: 1.3; color: #f1e3d8; }
 .portal__year { font-family: var(--f-mono); color: #ffc49a; }
 .portal__step { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 640px) { .portal__journey { right: 44%; } }
+/* A still from the real walking footage, as a warm print (mirrors the Recruiter photograph). */
+.portal__still {
+  position: absolute; right: 8%; top: 7%; width: 32%; aspect-ratio: 3 / 4; overflow: hidden;
+  border: 5px solid #f2e4d8; box-shadow: 0 18px 30px -12px rgba(0, 0, 0, 0.7); filter: sepia(0.25) saturate(1.1);
+}
+.portal__art [data-depth="3"].portal__still { transform: translate3d(calc(var(--mx) * 14px), calc(var(--my) * 10px), 0) rotate(2deg); }
+.portal__still span {
+  position: absolute; inset: auto 0 0 0; padding: 0.2rem 0.4rem; background: rgba(18, 10, 7, 0.8);
+  font-family: var(--f-mono); font-size: 10px; letter-spacing: 0.08em; color: #ffc49a; text-align: center;
+}
 
 
 /* Small entrance fades for re-rendered content (architecture steps, audit-trail lines). */

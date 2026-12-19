@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { track } from "@/lib/analytics";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { PIPELINEMEDIC_GRAPH } from "@/data/codeExcerpts";
 
 const REPO = "https://github.com/LOHITHK22/PipelineMedic-AI";
 const repoFile = (path: string) => `${REPO}/blob/HEAD/${path}`;
@@ -92,7 +93,7 @@ function useStepDelay() {
 
 /* ------------------------------ demos ------------------------------ */
 
-const GRAPH_NODES = ["Detect", "Diagnose (LLM)", "Plan", "Policy", "Execute", "Validate", "Resolve"];
+const GRAPH_NODES = PIPELINEMEDIC_GRAPH;
 
 function OrchestrationDemo() {
   const delay = useStepDelay();

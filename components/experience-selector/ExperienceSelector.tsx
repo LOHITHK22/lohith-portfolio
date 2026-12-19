@@ -8,7 +8,8 @@ import { ArrowRight } from "lucide-react";
 import { allExperienceModes, experienceModes, type ExperienceId } from "@/data/experiences";
 import { profile } from "@/data/profile";
 import { milestones } from "@/data/timeline";
-import { pipelineMedicExcerpts } from "@/data/codeExcerpts";
+import { PIPELINEMEDIC_GRAPH, PIPELINEMEDIC_LLM_STEPS, pipelineMedicExcerpts } from "@/data/codeExcerpts";
+import film from "@/components/cinematic/introFilm.json";
 import { getPreference, rememberEnabled, savePreference, setRemember } from "@/lib/experiencePreference";
 
 /*
@@ -30,35 +31,24 @@ function RecruiterArt() {
   );
 }
 
-// A PipelineMedic-style data flow in graphite and silver, beside a verbatim excerpt of its source.
-const DEV_NODES = [
-  { x: 14, y: 14, t: "Kafka" },
-  { x: 110, y: 14, t: "Python" },
-  { x: 14, y: 74, t: "Pipelines" },
-  { x: 110, y: 74, t: "AI agents" },
-  { x: 62, y: 134, t: "MCP tools" },
-] as const;
-const DEV_FLOWS = ["M90 28h20", "M148 42v32", "M52 74V42", "M148 102 L120 134", "M80 134 L52 102"];
+// PipelineMedic's real incident graph as legible chips (LLM steps marked), beside a verbatim excerpt of its source.
 // The first lines of a real excerpt (data/codeExcerpts.ts, pinned to a commit of the public repository).
 const EXCERPT = pipelineMedicExcerpts[0];
 const EXCERPT_LINES = EXCERPT.code.split("\n").filter((l) => !l.startsWith("#")).slice(0, 4);
 function DeveloperArt() {
   return (
     <div className="portal__art portal__art--developer" aria-hidden="true">
-      <svg className="portal__diagram" data-depth="2" viewBox="0 0 200 172" preserveAspectRatio="xMidYMin meet">
-        {DEV_FLOWS.map((d, i) => (
-          <g key={d}>
-            <path d={d} className="flow-line" />
-            <path d={d} className="flow-dots" style={{ animationDelay: `${i * 0.3}s` }} />
-          </g>
-        ))}
-        {DEV_NODES.map((n) => (
-          <g key={n.t}>
-            <rect x={n.x} y={n.y} width="76" height="28" rx="3" className="flow-node" />
-            <text x={n.x + 38} y={n.y + 18} textAnchor="middle" className="flow-label">{n.t}</text>
-          </g>
-        ))}
-      </svg>
+      <div className="portal__graph" data-depth="2">
+        <span className="portal__graph-title">PipelineMedic AI · incident graph</span>
+        <ol>
+          {PIPELINEMEDIC_GRAPH.map((n) => (
+            <li key={n} data-llm={PIPELINEMEDIC_LLM_STEPS.has(n) || undefined}>
+              {n.replace(" (LLM)", "")}
+              <em>{PIPELINEMEDIC_LLM_STEPS.has(n) ? "LLM" : "code"}</em>
+            </li>
+          ))}
+        </ol>
+      </div>
       <pre className="portal__code" data-depth="1">
         <span className="portal__code-path">{EXCERPT.path}</span>
         {"\n" + EXCERPT_LINES.join("\n")}
@@ -67,7 +57,8 @@ function DeveloperArt() {
   );
 }
 
-// The journey as a strip of real milestones (data/timeline.ts): year and title, warm light, no imagery invented.
+// The journey: a still from the real walking footage as a warm print, over the real milestones (data/timeline.ts).
+const WALK_STILL = film.posters.portraitFirst[0].src;
 function VisitorArt() {
   const items = milestones.slice(-4);
   return (
@@ -81,6 +72,10 @@ function VisitorArt() {
           </li>
         ))}
       </ol>
+      <div className="portal__still" data-depth="3">
+        <Image src={WALK_STILL} alt="" fill sizes="(min-width:1024px) 12vw, 26vw" className="object-cover object-[50%_35%]" />
+        <span>{items[0].year} → {items[items.length - 1].year}</span>
+      </div>
     </div>
   );
 }

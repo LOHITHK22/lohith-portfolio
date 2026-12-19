@@ -9,7 +9,16 @@
  "portraitLayout": {
   "head_top_px": 359,
   "feet_px": 1478,
-  "subject_height_px": 1119
+  "subject_height_px": 1119,
+  "width": 1080,
+  "height": 1920
+ },
+ "desktopLayout": {
+  "head_top_px": 87,
+  "feet_px": 799,
+  "subject_height_px": 713,
+  "width": 1920,
+  "height": 1080
  },
  "renditions": [
   {

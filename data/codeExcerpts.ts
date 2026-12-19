@@ -5,6 +5,11 @@ import { PIPELINEMEDIC_COMMIT } from "@/lib/incidentCommander/policy";
 const blob = (path: string, from: number, to: number) =>
   `https://github.com/LOHITHK22/PipelineMedic-AI/blob/${PIPELINEMEDIC_COMMIT}/${path}#L${from}-L${to}`;
 
+// PipelineMedic's fixed incident graph (shown in the AI Lab and on the Developer portal). The LLM only diagnoses
+// and plans; detection, policy, execution, validation and rollback are deterministic code.
+export const PIPELINEMEDIC_GRAPH = ["Detect", "Diagnose (LLM)", "Plan", "Policy", "Execute", "Validate", "Resolve"];
+export const PIPELINEMEDIC_LLM_STEPS = new Set(["Diagnose (LLM)", "Plan"]);
+
 export type CodeExcerpt = { id: string; title: string; why: string; path: string; lang: string; href: string; code: string };
 
 export const pipelineMedicExcerpts: CodeExcerpt[] = [

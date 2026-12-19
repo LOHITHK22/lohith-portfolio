@@ -129,6 +129,25 @@ test.describe("intro", () => {
     });
   }
 
+  // Desktop and 4K (Phase 4.8): KOVURI used to cover his shoes. The film's own numbers place his feet on screen
+  // (object-fit: cover); KOVURI starts clearly below them and the roles end on screen.
+  for (const [w, h] of [[1280, 720], [1440, 900], [1920, 1080], [2560, 1440], [3840, 2160]]) {
+    test(`desktop intro: KOVURI and the roles sit below his shoes at ${w}x${h}`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto("/");
+      await expect(intro(page)).toBeVisible();
+      const layout = film.desktopLayout as { feet_px: number; head_top_px: number; width: number; height: number };
+      const scale = Math.max(w / layout.width, h / layout.height);
+      const feet = (h - layout.height * scale) / 2 + layout.feet_px * scale;
+      const kovuri = (await page.locator(".film__kovuri").boundingBox())!;
+      const roles = (await page.locator(".film__roles").boundingBox())!;
+      expect(kovuri.y - feet, `KOVURI top ${kovuri.y} vs shoes ${feet}`).toBeGreaterThanOrEqual(0.03 * h);
+      expect(roles.y + roles.height).toBeLessThanOrEqual(h);
+      // Sized to the frame: KOVURI is about a twentieth of the width on large screens, not a fixed 80 px.
+      expect(kovuri.height).toBeGreaterThanOrEqual(Math.min(0.045 * w, 0.075 * h));
+    });
+  }
+
   test("reduced-motion visitors get the static composition, not the intro", async ({ browser }) => {
     const ctx = await browser.newContext({ reducedMotion: "reduce" });
     const page = await ctx.newPage();
