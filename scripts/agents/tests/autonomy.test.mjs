@@ -116,7 +116,7 @@ test("verifier: scope, protected files, size limits and credentials in the diff"
   assert.match(verifyRepair({ ...goodVerify, patch: "" }).reasons.join(), /changes nothing/);
   const big = "diff --git a/lib/site.ts b/lib/site.ts\n" + Array.from({ length: 120 }, (_, i) => `+line ${i}`).join("\n");
   assert.match(verifyRepair({ ...goodVerify, patch: big }).reasons.join(), /changed lines/);
-  assert.match(verifyRepair({ ...goodVerify, patch: PATCH.replace("+b", "+const k = 'sk-abcdefghijklmnopqrstuvwxyz123456'") }).reasons.join(), /credential/);
+  assert.match(verifyRepair({ ...goodVerify, patch: PATCH.replace("+b", `+const k = '${"sk" + "-" + "x".repeat(32)}'`) }).reasons.join(), /credential/);
   assert.equal(scanSecrets(["const url = 'https://example.com'"]), 0);
   assert.deepEqual(parsePatch(PATCH).files, ["lib/site.ts"]);
 });
