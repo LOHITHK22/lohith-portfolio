@@ -45,6 +45,25 @@ test.describe(`/agents (${SCENARIO})`, () => {
     expect(errors).toEqual([]);
   });
 
+  test("architecture map shows real connections; agent details expand @mobile", async ({ page }) => {
+    await open(page);
+    const map = page.getByRole("group", { name: /Agent architecture/ });
+    await map.getByRole("button", { name: /^SENTINEL/ }).click();
+    await expect(map.getByRole("button", { name: /^SENTINEL/ })).toHaveAttribute("aria-pressed", "true");
+    const detail = page.locator(".ops-map__detail");
+    await expect(detail).toContainText("Receives");
+    await expect(detail).toContainText("ATLAS (reproduced failures)");
+    await expect(detail).toContainText("Owner review (issue)");
+    // Related agents are marked, unrelated ones are not.
+    await expect(map.getByRole("button", { name: /^ATLAS/ })).toHaveAttribute("data-related", "true");
+    await expect(map.getByRole("button", { name: /^SYNC/ })).not.toHaveAttribute("data-related", "true");
+    const card = page.getByTestId("agent-mend");
+    await card.getByText("How MEND works").click();
+    await expect(card.getByText("Tools", { exact: true })).toBeVisible();
+    await expect(card.getByText("Cannot", { exact: true })).toBeVisible();
+    await expect(card).toContainText("npm (lint, typecheck, tests, build)");
+  });
+
   test("navigation between agent pages @mobile", async ({ page }) => {
     await open(page);
     const nav = page.getByRole("navigation", { name: "Site" });
