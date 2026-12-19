@@ -112,7 +112,33 @@ await scenario("08-phone-experiences-390x844@3x", PHONE, async (page) => {
 await scenario("09-agent-dashboard-1920", FHD, async (page) => {
   await page.goto(`${BASE}/agents`, { waitUntil: "networkidle" });
   await page.waitForTimeout(2000);
+  // The architecture map and an agent's details, where this build has them (Phase 4.8 dashboard).
+  const map = page.getByRole("group", { name: /Agent architecture/ });
+  if (await map.count()) {
+    await map.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1200);
+    for (const n of ["SENTINEL", "ATLAS", "MEND"]) {
+      await map.getByRole("button", { name: new RegExp(`^${n}`) }).click();
+      await page.waitForTimeout(1800);
+    }
+    const card = page.getByTestId("agent-mend");
+    await card.scrollIntoViewIfNeeded();
+    await card.getByText("How MEND works").click();
+    await page.waitForTimeout(2500);
+    await page.evaluate(() => window.scrollTo(0, 0));
+  }
   await readThrough(page, 1200);
+});
+
+await scenario("10-selector-phone-390x844@3x", PHONE, async (page) => {
+  await page.goto(`${BASE}/?intro=skip`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(1500);
+  await readThrough(page, 900);
+});
+
+await scenario("11-intro-desktop-1440x900", { viewport: { width: 1440, height: 900 } }, async (page) => {
+  await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(9000);
 });
 
 await browser.close();

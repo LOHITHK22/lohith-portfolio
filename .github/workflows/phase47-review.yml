@@ -30,8 +30,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { label: phase-4.5-approved, ref: 387b466e5339e390d3e9f1a7e21e87e7cee6d0da }  # main is the pre-redesign site with no intro
-          - { label: phase-4.7, ref: "" }
+          - { label: phase-4.7-approved, ref: 71c5fd8e84401364a4b2c58b0a13c772947cd289 }  # the build approved in Phase 4.7
+          - { label: phase-4.8, ref: "" }
     steps:
       - uses: actions/checkout@v4
         with: { path: tools, persist-credentials: false }
@@ -103,7 +103,8 @@ jobs:
           npx --yes wait-on@8 -t 60000 http://localhost:3100/recruiter
           node scripts/record-review.mjs http://localhost:3100 out/recordings \
             01-intro-4k-3840x2160 02-intro-mobile-390x844@3x 03-intro-to-selector-transition-1920 \
-            04-recruiter-1920 05-developer-1920 06-visitor-1920 07-ai-lab-1920 08-phone-experiences-390x844@3x
+            04-recruiter-1920 05-developer-1920 06-visitor-1920 07-ai-lab-1920 08-phone-experiences-390x844@3x \
+            09-agent-dashboard-1920 10-selector-phone-390x844@3x 11-intro-desktop-1440x900
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -166,8 +167,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
       # NOVA and PRISM exactly as they are on the agents branch: their configuration and the PRISM reference
-      # are read, never changed. NOVA's intro expectations describe the approved 10.07 s film, so duration and
-      # size findings against the new film are expected; the other detectors are what to read.
+      # are read, never changed. NOVA expects the approved cut B film (Phase 4.8).
       - uses: actions/checkout@v4
         with: { ref: feat/autonomous-engineering, path: agent, persist-credentials: false }
       - name: NOVA (intro) and PRISM compare (live site before, this build after)
