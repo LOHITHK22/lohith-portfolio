@@ -217,6 +217,21 @@ test.describe("experience selection", () => {
     await expect(page).toHaveURL(/\/recruiter$/);
   });
 
+  test("phone selector cards: the art stays clear of the text and inside the card", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/?intro=skip");
+    // The journey list, graph title and code excerpt do not fit beside the text on a phone.
+    for (const sel of [".portal__journey", ".portal__graph-title", ".portal__code"]) await expect(page.locator(sel)).toBeHidden();
+    const card = (await page.locator(".portal--developer").boundingBox())!;
+    const text = (await page.locator(".portal--developer .portal__text").boundingBox())!;
+    for (const chip of await page.locator(".portal--developer .portal__graph li:visible").all()) {
+      const b = (await chip.boundingBox())!;
+      expect(b.y, "chip inside the card").toBeGreaterThanOrEqual(card.y);
+      expect(b.y + b.height, "chip inside the card").toBeLessThanOrEqual(card.y + card.height);
+      expect(b.x, "chip right of the text").toBeGreaterThanOrEqual(text.x + text.width - 40);
+    }
+  });
+
   for (const [w, h] of [[1280, 720], [1440, 900], [1920, 1080]]) {
     test(`the developer card's code excerpt never overlaps its label and headline at ${w}x${h}`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: h });
