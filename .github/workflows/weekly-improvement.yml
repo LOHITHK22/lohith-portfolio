@@ -6,6 +6,9 @@ name: Weekly improvement analysis
 
 on:
   workflow_dispatch:
+  push: # verification of this workflow on its feature branch (read-only)
+    branches: [feat/autonomous-portfolio-engineering-v5]
+    paths: ["scripts/agents/improve.mjs", ".github/workflows/weekly-improvement.yml"]
   schedule:
     - cron: "17 8 * * 1" # Mondays 08:17 UTC
 

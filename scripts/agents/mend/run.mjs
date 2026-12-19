@@ -182,7 +182,7 @@ const stages = {
   async detect() {
     const findings = await scan(BASE, SITE);
     const at = new Date().toISOString();
-    write("detect.json", { site: SITE, pages: PAGES, at, findings });
+    write("detect.json", { site: SITE, base: BASE, pages: PAGES, at, findings });
     const prs = openPrs();
     const { history, loaded } = await loadHistory();
     const states = prStates(history);
@@ -375,7 +375,7 @@ const stages = {
     const evidence = [
       "## Evidence",
       "",
-      `**Detected** on ${detect.site} at ${detect.at}: ${detect.findings.length} finding(s) across ${new Set(detect.findings.map((f) => f.detector)).size} detector(s).`,
+      `**Detected** on ${detect.base && detect.base !== detect.site ? `${detect.base} (a test build; published origin expected: ${detect.site})` : detect.site} at ${detect.at}: ${detect.findings.length} finding(s) across ${new Set(detect.findings.map((f) => f.detector)).size} detector(s).`,
       "",
       "| Detector | Page | Where | Value |",
       "|---|---|---|---|",
