@@ -42,12 +42,24 @@ export const INTRO_INIT = () => {
     const d = cx.getImageData(0, 0, W, H).data;
     const bright = (x, y) => { const i = (y * W + x) * 4; return 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] > 150; };
     const frac = (y0, y1, x0, x1) => { let n = 0, b = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { n++; b += bright(x, y); } return b / Math.max(1, n); };
-    let best = 0, by = 0;
-    for (let y = Math.round(H * 0.05); y < H * 0.6; y++) { const f = frac(y, y + 1, 0, W); if (f > best) { best = f; by = y; } }
-    const y0 = Math.max(0, by - Math.round(H * 0.02)), y1 = Math.min(H, by + Math.round(H * 0.02));
-    const centre = frac(y0, y1, Math.round(W * 0.46), Math.round(W * 0.54));
-    const sides = (frac(y0, y1, Math.round(W * 0.06), Math.round(W * 0.38)) + frac(y0, y1, Math.round(W * 0.62), Math.round(W * 0.94))) / 2;
-    return { at: Math.round(v.currentTime * 100) / 100, bandY: Math.round((by / H) * 100) / 100, sides: Math.round(sides * 100) / 100, centre: Math.round(centre * 100) / 100, subjectInFront: sides >= 0.2 && centre <= 0.35 * sides };
+    // Every row where the letters show on both sides; he is in front if, in a run of those rows (2% of the height),
+    // the centre stays dark. Letters in front of him would make the centre bright in every letter row. (The single
+    // brightest row was used before: in the portrait film that is the top of the letters, above his head.)
+    const cx0 = Math.round(W * 0.46), cx1 = Math.round(W * 0.54);
+    const rows = [];
+    for (let y = Math.round(H * 0.05); y < H * 0.6; y++) {
+      const sd = (frac(y, y + 1, Math.round(W * 0.06), Math.round(W * 0.38)) + frac(y, y + 1, Math.round(W * 0.62), Math.round(W * 0.94))) / 2;
+      if (sd >= 0.2) rows.push({ y, sd, c: frac(y, y + 1, cx0, cx1) });
+    }
+    const hidden = rows.filter((r) => r.c <= 0.35 * r.sd);
+    const mean = (xs, k) => (xs.length ? xs.reduce((n, r) => n + r[k], 0) / xs.length : 0);
+    const band = hidden.length ? hidden : rows;
+    const by = band.length ? band[Math.floor(band.length / 2)].y : 0;
+    return {
+      at: Math.round(v.currentTime * 100) / 100, bandY: Math.round((by / H) * 100) / 100, letterRows: rows.length, hiddenRows: hidden.length,
+      sides: Math.round(mean(band, "sd") * 100) / 100, centre: Math.round(mean(band, "c") * 100) / 100,
+      subjectInFront: hidden.length >= Math.max(2, Math.round(H * 0.02)),
+    };
   };
   document.addEventListener("error", (e) => e.target?.tagName === "VIDEO" && S.errors.push(e.target.error?.message ?? "media error"), true);
   document.addEventListener(
@@ -113,9 +125,11 @@ export const INTRO_RESULT = () => {
   };
 };
 
+// The approved film (Phase 4.8): cut B, 5.33 s; desktop renditions at 1080p, 1440p and 2160p, the portrait
+// film at 1080x1920 (components/cinematic/introFilm.json on the cinematic branch).
 export const INTRO_EXPECT = {
-  durationS: 10.07, durationTolS: 0.3,
-  dims: { desktop: [[1600, 900], [1920, 1080]], mobile: [[608, 1080]] },
+  durationS: 5.33, durationTolS: 0.3,
+  dims: { desktop: [[1920, 1080], [2560, 1440], [3840, 2160]], mobile: [[1080, 1920]] },
   beats: { kovuri: 3.0, roles: 3.4 }, beatTolS: 0.25,
   maxFirstFrameMs: { desktop: 2500, mobile: 3500 },
   maxDroppedPct: 2, maxStalls: 3, maxLongFramesOver100: 2, maxBlankGapMs: 100, maxSelectorAfterEndMs: 1500,

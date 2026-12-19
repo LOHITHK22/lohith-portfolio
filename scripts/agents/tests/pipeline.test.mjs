@@ -105,12 +105,14 @@ import { evaluateIntro, INTRO_EXPECT } from "../nova-intro.mjs";
 
 test("NOVA intro: a healthy film passes; each defect is reported and routed by ATLAS", () => {
   const good = {
-    media: { src: "/video/intro-desktop.webm", duration: 10.07, width: 1600, height: 900 }, mode: "video", errors: [], firstFrameMs: 900, posterAtPlay: true,
+    media: { src: "/video/intro-v3/b-1080-av1-crf30.webm", duration: 5.33, width: 1920, height: 1080 }, mode: "video", errors: [], firstFrameMs: 900, posterAtPlay: true,
     beats: { kovuri: 3.02, roles: 3.41 }, presentedFrames: 300, quality: { dropped: 0, total: 302 }, stalls: 0, worstFrameGapMs: 40,
     longFrames: { over50: 1, over100: 0, worstMs: 60 }, transition: { endedToSelectorMs: 300, maxBlankGapMs: 0 }, occlusion: { subjectInFront: true, sides: 0.6, centre: 0.05 },
   };
   const reduced = { mediaRequests: 0, introShown: false, selectorVisible: true };
   assert.deepEqual(evaluateIntro([{ viewport: "desktop-1920", m: good, reduced }]), []);
+  // The portrait film (Phase 4.8) is an expected mobile size.
+  assert.deepEqual(evaluateIntro([{ viewport: "mobile-390", m: { ...good, media: { src: "/video/intro-v3/b-portrait-av1-crf30.webm", duration: 5.33, width: 1080, height: 1920 } }, reduced }]), []);
   const bad = { ...good, media: { ...good.media, width: 1280, height: 720 }, posterAtPlay: false, beats: { kovuri: 4.1, roles: 3.4 }, stalls: 9,
     occlusion: { subjectInFront: false }, transition: { endedToSelectorMs: 300, maxBlankGapMs: 400 } };
   const f = evaluateIntro([{ viewport: "desktop-1920", m: bad, reduced: { mediaRequests: 2, introShown: false, selectorVisible: true } }]);
