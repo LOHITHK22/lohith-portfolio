@@ -9,10 +9,16 @@ test.describe("agent activity center", () => {
     page.on("pageerror", (e) => errors.push(String(e)));
     await page.goto("/agents");
     await expect(page.getByRole("heading", { level: 1, name: /Agent Activity Center/ })).toBeVisible();
-    for (const name of ["ASTRA", "SCOUT", "SYNC", "SENTINEL", "PULSE", "FORGE", "PRISM", "SCRIBE"]) {
+    for (const name of ["ASTRA", "SCOUT", "SYNC", "SENTINEL", "PULSE", "FORGE", "PRISM", "SCRIBE", "NOVA", "ATLAS", "MEND", "ECHO"]) {
       await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
     }
     await expect(page.getByRole("heading", { level: 2, name: /Improvement prompts · PRISM/ })).toBeVisible();
+    // The pipeline panel shows recorded runs or says plainly that there are none / they could not be loaded.
+    await expect(page.getByRole("heading", { level: 2, name: /Improvement pipeline/ })).toBeVisible();
+    await expect(page.getByText(/Last success/).first()).toBeVisible();
+    // Every agent states its mode, schedule, last failure, autonomy and permissions (12 cards, none missing).
+    for (const id of ["agent-mode", "agent-schedule", "last-failure"]) await expect(page.getByTestId(id)).toHaveCount(12);
+    await expect(page.getByTestId("agent-mend").getByTestId("agent-mode")).toHaveText(/approval required/);
     const hasHistory = await page.getByRole("table").count();
     if (!hasHistory) await expect(page.getByText(/No cloud runs have been recorded yet|could not be loaded/)).toBeVisible();
     await expect(page.locator("body")).not.toContainText("local-20");

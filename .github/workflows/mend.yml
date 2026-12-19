@@ -1,0 +1,148 @@
+# MEND: autonomous improvement pipeline (detect → ATLAS plan → task → repair → independent verify →
+# before/after evaluate → propose → ECHO record).
+# Deterministic, $0: no model calls, no paid APIs, no secrets beyond the automatic GITHUB_TOKEN.
+# It can open issues, push agent/mend-* branches and append to agent-data/improvements/history.json; it never
+# pushes main, never merges, never deploys.
+# See docs/AUTONOMOUS_ENGINEERING.md.
+name: MEND
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 10 * * 1" # Mondays 10:41 UTC; runs only when MEND_SCHEDULE_ENABLED is "true"
+  push:
+    branches: [feat/autonomous-engineering]
+    paths: ["scripts/agents/mend/**", "scripts/agents/atlas.mjs", "scripts/agents/echo.mjs", ".github/workflows/mend.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mend
+  cancel-in-progress: false
+
+env:
+  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+jobs:
+  detect:
+    if: github.event_name != 'schedule' || vars.MEND_SCHEDULE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read # ATLAS checks open PRs so it never duplicates or competes with work under review
+    outputs:
+      found: ${{ steps.detect.outputs.found }}
+      escalate: ${{ steps.detect.outputs.escalate }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - id: detect
+        run: node scripts/agents/mend/run.mjs detect --out mend
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+      - uses: actions/upload-artifact@v4
+        with: { name: mend-1-detect, path: mend/ }
+
+  task:
+    needs: detect
+    if: needs.detect.outputs.found == 'true' || needs.detect.outputs.escalate == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v4
+        with: { pattern: mend-*, merge-multiple: true, path: mend }
+      - run: node scripts/agents/mend/run.mjs task --out mend
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+      - uses: actions/upload-artifact@v4
+        with: { name: mend-2-task, path: mend/task.json }
+
+  repair:
+    needs: [detect, task]
+    if: needs.detect.outputs.found == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: agent, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { ref: main, path: target, persist-credentials: false }
+      - uses: actions/download-artifact@v4
+        with: { pattern: mend-*, merge-multiple: true, path: mend }
+      - run: node agent/scripts/agents/mend/run.mjs repair --target target --out mend
+      - uses: actions/upload-artifact@v4
+        with: { name: mend-3-repair, path: "mend/repair.*" }
+
+  verify:
+    # A separate runner with a read-only token: it trusts nothing from the repair job except the patch.
+    needs: repair
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: agent, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { ref: main, path: target, persist-credentials: false }
+      - uses: actions/download-artifact@v4
+        with: { pattern: mend-*, merge-multiple: true, path: mend }
+      - name: Apply the patch to a clean checkout of main
+        run: test -s mend/repair.patch && git -C target apply "$PWD/mend/repair.patch" && git -C target diff --stat
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm, cache-dependency-path: target/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: target
+      - run: node agent/scripts/agents/mend/run.mjs verify --target target --out mend
+      - uses: actions/upload-artifact@v4
+        with: { name: mend-4-verify, path: mend/verify.json }
+
+  propose:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # agent/mend-* only (enforced in run.mjs)
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: agent, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { ref: main, path: target }
+      - uses: actions/download-artifact@v4
+        with: { pattern: mend-*, merge-multiple: true, path: mend }
+      - run: node agent/scripts/agents/mend/run.mjs propose --target target --out mend
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: mend-5-propose, path: mend/ }
+      - name: Summary
+        if: always()
+        run: test -f mend/pr.md && cat mend/pr.md >> "$GITHUB_STEP_SUMMARY" || cat mend/evidence.md >> "$GITHUB_STEP_SUMMARY" || true
+
+  record:
+    # ECHO: one ledger entry per run, whatever the outcome (including "nothing to repair" and rejections).
+    needs: [detect, task, repair, verify, propose]
+    if: always() && needs.detect.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # pushes HEAD to refs/heads/agent-data only (run.mjs record)
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: agent, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { ref: agent-data, path: data }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/download-artifact@v4
+        with: { pattern: mend-*, merge-multiple: true, path: mend }
+      - run: node agent/scripts/agents/mend/run.mjs record --out mend --data data --publish true
+      - uses: actions/upload-artifact@v4
+        with: { name: mend-6-record, path: mend/ledger-entry.json }

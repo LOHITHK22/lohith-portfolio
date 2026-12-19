@@ -1,66 +1,134 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ExternalLink, GitPullRequest, CircleDot, Github } from "lucide-react";
 import { SubpageNav } from "@/components/SubpageNav";
 import { Footer } from "@/components/Footer";
-import { maintenanceAgents } from "@/data/maintenanceAgents";
-import { getActivity, getPrism, REVALIDATE_SECONDS, type AgentRun, type AgentStatus, type PrismState, type RunRecord } from "@/lib/agentData";
+import { AgentMap } from "@/components/agents/AgentMap";
+import { agentControl, maintenanceAgents } from "@/data/maintenanceAgents";
+import { getActivity, getPrism, getImprovements, getScheduleStatus, scheduleState, REVALIDATE_SECONDS, type AgentRun, type AgentStatus, type LedgerEntry, type PrismState, type RunRecord, type ScheduleStatus } from "@/lib/agentData";
+import "./ops.css";
 
 export const revalidate = REVALIDATE_SECONDS;
 
 export const metadata: Metadata = {
   title: "Agent Activity Center",
-  description: "Real scheduled maintenance runs for this portfolio: research, repository sync, live-site testing, performance checks and improvement prompts on GitHub Actions.",
+  description: "What this portfolio's maintenance agents actually ran: architecture, execution timeline, findings by severity, repair proposals, approvals, costs and evidence links, read from their run records.",
 };
 
 const REPO = "https://github.com/LOHITHK22/lohith-portfolio";
-const STATUS: Record<AgentStatus, { label: string; cls: string }> = {
-  success: { label: "Success", cls: "border-emerald-400/40 bg-emerald-400/10 text-emerald-300" },
-  "no-change": { label: "No change", cls: "border-slate-400/30 bg-slate-400/10 text-slate-300" },
-  partial: { label: "Partial", cls: "border-amber-400/40 bg-amber-400/10 text-amber-300" },
-  failure: { label: "Failure", cls: "border-rose-400/40 bg-rose-400/10 text-rose-300" },
-  skipped: { label: "Skipped", cls: "border-white/10 bg-white/[0.03] text-slate-500" },
+type Tone = "ok" | "warn" | "bad" | "plain" | undefined;
+const STATUS: Record<AgentStatus, { label: string; tone: Tone }> = {
+  success: { label: "Success", tone: "ok" },
+  "no-change": { label: "No change", tone: undefined },
+  partial: { label: "Partial", tone: "warn" },
+  failure: { label: "Failure", tone: "bad" },
+  skipped: { label: "Skipped", tone: undefined },
 };
+const TONE_OF: Record<AgentStatus, Tone> = { success: "ok", "no-change": undefined, partial: "warn", failure: "bad", skipped: undefined };
+
+function Chip({ tone, children, testId }: { tone?: Tone; children: React.ReactNode; testId?: string }) {
+  return (
+    <span className="ops-chip" data-tone={tone} data-testid={testId}>
+      {children}
+    </span>
+  );
+}
 
 function Badge({ status }: { status: AgentStatus }) {
   const s = STATUS[status] ?? STATUS.skipped;
-  return <span className={`inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.12em] ${s.cls}`}>{s.label}</span>;
+  return <Chip tone={s.tone}>{s.label}</Chip>;
 }
 
-const PRISM_STATE: Record<PrismState, { label: string; cls: string }> = {
-  "awaiting-approval": { label: "Awaiting approval", cls: "border-slate-400/30 bg-slate-400/10 text-slate-300" },
-  approved: { label: "Approved · implementing", cls: "border-amber-400/40 bg-amber-400/10 text-amber-300" },
-  "pr-open": { label: "PR open · in review", cls: "border-teal/40 bg-teal/10 text-teal" },
-  merged: { label: "Merged", cls: "border-emerald-400/40 bg-emerald-400/10 text-emerald-300" },
-  "pr-closed": { label: "PR closed", cls: "border-white/10 bg-white/[0.03] text-slate-500" },
-  closed: { label: "Declined", cls: "border-white/10 bg-white/[0.03] text-slate-500" },
+const PRISM_STATE: Record<PrismState, { label: string; tone: Tone }> = {
+  "awaiting-approval": { label: "Awaiting approval", tone: "warn" },
+  approved: { label: "Approved · implementing", tone: "warn" },
+  "pr-open": { label: "PR open · in review", tone: "warn" },
+  merged: { label: "Merged", tone: "ok" },
+  "pr-closed": { label: "PR closed", tone: undefined },
+  closed: { label: "Declined", tone: undefined },
+};
+
+const OUTCOME: Record<LedgerEntry["outcome"], { label: string; tone: Tone }> = {
+  proposed: { label: "Proposed (draft PR)", tone: "ok" },
+  "approved-not-pushed": { label: "Passed, not pushed", tone: "warn" },
+  "verified-not-proposed": { label: "Verified, not proposed", tone: undefined },
+  rejected: { label: "Rejected", tone: "bad" },
+  "nothing-to-repair": { label: "Nothing to repair", tone: undefined },
+  "stopped-before-repair": { label: "Stopped before repair", tone: "warn" },
+  "stopped-before-evaluation": { label: "Stopped before evaluation", tone: "warn" },
 };
 
 const utc = (iso?: string | null) => (iso ? `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC` : "n/a");
 
-function Panel({ title, children, className = "" }: { title: string; children: React.ReactNode; className?: string }) {
-  return (
-    <section className={`rounded-2xl border border-white/10 bg-ink-900/60 ${className}`}>
-      <h2 className="border-b border-white/[0.07] px-5 py-3 font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-slate-400">{title}</h2>
-      <div className="p-5">{children}</div>
-    </section>
-  );
-}
-
-function lastRunOf(runs: RunRecord[], agent: string): { run: RunRecord; a: AgentRun } | null {
+function find(runs: RunRecord[], agent: string, ok: (a: AgentRun) => boolean): { run: RunRecord; a: AgentRun } | null {
   for (const run of runs) {
-    const a = run.agents.find((x) => x.agent === agent && x.status !== "skipped");
+    const a = run.agents.find((x) => x.agent === agent && ok(x));
     if (a) return { run, a };
   }
   return null;
 }
+const lastRunOf = (runs: RunRecord[], agent: string) => find(runs, agent, (x) => x.status !== "skipped");
+const lastFailureOf = (runs: RunRecord[], agent: string) => find(runs, agent, (x) => x.status === "failure");
+const lastSuccessOf = (runs: RunRecord[], agent: string) => find(runs, agent, (x) => x.status === "success" || x.status === "no-change");
+
+// A daily agent whose last recorded execution is older than this is shown as stale, not as current.
+const STALE_MS = 3 * 24 * 3600 * 1000;
+
+type Evidence = { status: React.ReactNode; lastOk: { at: string; url: string | null } | null; tasks: string; changes: React.ReactNode; verification: string; failure: string | null; cost: string };
+
+/** Everything shown on an agent card comes from a run record or the ECHO ledger; missing data says so. */
+function evidenceFor(id: string, name: string, runs: RunRecord[], ledger: LedgerEntry[], prismCost: number | null): Evidence {
+  if (["mend", "atlas", "echo"].includes(id)) {
+    const latest = ledger[0];
+    const ok = ledger.find((e) => !e.errors.length && !e.outcome.startsWith("stopped"));
+    const proposed = ledger.filter((e) => e.outcome === "proposed");
+    const v = latest?.verification;
+    return {
+      status: latest ? <Chip tone={OUTCOME[latest.outcome].tone}>{OUTCOME[latest.outcome].label}</Chip> : <Chip tone="plain">No pipeline run recorded</Chip>,
+      lastOk: ok ? { at: ok.at, url: ok.runUrl } : null,
+      tasks: latest ? (id === "echo" ? `${ledger.length} run(s) recorded` : `${latest.discovered.length} task(s) in the latest run`) : "n/a",
+      changes: id === "mend" ? (proposed.length ? <>{proposed.length} draft PR/branch proposal(s){proposed[0].pr ? <> · <a href={proposed[0].pr} className="ops-link">latest</a></> : null}</> : "None proposed by the pipeline yet") : "Reports only",
+      verification: v ? `${Object.values(v.checks).filter(Boolean).length}/${Object.keys(v.checks).length} checks passed in the latest run` : "No verification in the latest run",
+      failure: latest && (latest.outcome === "rejected" || latest.outcome.startsWith("stopped")) ? latest.reasons[0] ?? latest.errors[0] ?? null : null,
+      cost: "$0 (no model calls)",
+    };
+  }
+  const last = lastRunOf(runs, name);
+  const ok = lastSuccessOf(runs, name);
+  const prs = runs.filter((r) => r.pr && name === "FORGE");
+  return {
+    status: last ? <Badge status={last.a.status} /> : <Chip tone="plain">Not run yet</Chip>,
+    lastOk: ok ? { at: ok.a.finishedAt ?? ok.run.startedAt, url: ok.run.runUrl } : null,
+    tasks: last ? `${last.a.findings.length} finding(s) in its last run` : "n/a",
+    changes: name === "FORGE" ? (prs.length ? <>{prs.length} resource proposal(s) · <a href={prs[0].pr!.url} className="ops-link">latest</a></> : "None yet") : "Reports only",
+    verification: last?.a.smoke ? `${last.a.smoke.filter((c) => c.ok).length}/${last.a.smoke.length} browser checks passed` : last?.a.checks ? `${last.a.checks.filter((c) => c.ok).length}/${last.a.checks.length} checks passed` : "n/a",
+    failure: last && last.a.status === "failure" ? last.a.errors[0] ?? last.a.summary : null,
+    cost: name === "PRISM" ? (prismCost != null ? `$${prismCost.toFixed(2)} last run` : "$0 (no API key set)") : "$0 (no model calls)",
+  };
+}
 
 export default async function AgentsPage() {
-  const [{ runs, error, source }, prism] = await Promise.all([getActivity(), getPrism()]);
+  const [{ runs, error, source, updatedAt, fetchedAt }, prism, improvements, schedule] = await Promise.all([getActivity(), getPrism(), getImprovements(), getScheduleStatus()]);
+  const ledger = improvements.entries;
+  const prismCost = prism.index?.lastRun?.llm?.costUsd ?? null;
+  const astraSchedule = schedule.items.find((x) => x.workflow === "portfolio-agents.yml");
+  const mendSchedule = schedule.items.find((x) => x.workflow === "mend.yml");
+  const astraState = schedule.error ? null : scheduleState(astraSchedule);
+  const mendState = schedule.error ? null : scheduleState(mendSchedule);
+  const lastScheduled = runs.find((r) => r.trigger === "schedule");
+  const scheduleNote = (label: string, s: ScheduleStatus | undefined) => {
+    const st = scheduleState(s);
+    if (st === "unknown") return `${label}: no scheduled run has happened yet.`;
+    if (st === "off") return `${label}: off. The latest scheduled run (${utc(s!.lastScheduled!.at)}) was skipped because the schedule switch is disabled${s!.skipped > 1 ? `; ${s!.skipped} of the last ${s!.scheduledRuns} scheduled runs were skipped` : ""}.`;
+    return `${label}: on. The latest scheduled run (${utc(s!.lastScheduled!.at)}) ${s!.lastScheduled!.conclusion ? `ended ${s!.lastScheduled!.conclusion}` : "is in progress"}.`;
+  };
   const prismItems = prism.index?.items ?? [];
   const latest = runs[0];
   const sentinel = lastRunOf(runs, "SENTINEL");
   const pulse = lastRunOf(runs, "PULSE");
+  // The last run in which the monitoring agents ran and the run as a whole succeeded.
+  const lastMonitoringOk = runs.find((r) => r.status === "success" && r.agents.some((a) => a.agent === "SENTINEL" && (a.status === "success" || a.status === "no-change")));
+  const okRuns = runs.filter((r) => r.status === "success").length;
+  const failedRuns = runs.filter((r) => r.status === "failure").length;
   const tracked = runs
     .flatMap((r) => [
       ...(r.pr ? [{ kind: "pr" as const, title: r.pr.action === "blocked" ? "Resource proposal (open PR manually)" : `Pull request #${r.pr.number}`, url: r.pr.url, at: r.startedAt }] : []),
@@ -69,328 +137,446 @@ export default async function AgentsPage() {
     .filter((x, i, arr) => arr.findIndex((y) => y.url === x.url) === i)
     .slice(0, 12);
 
+  // Monitoring runs and repair-pipeline runs on one time line, newest first.
+  const timeline = [
+    ...runs.slice(0, 20).map((r) => ({
+      at: r.startedAt,
+      tone: TONE_OF[r.status],
+      what: `Monitoring run · ${r.trigger === "schedule" ? "daily schedule" : "started by hand"}${r.dryRun ? " · dry run" : ""} · ${STATUS[r.status]?.label ?? r.status}`,
+      agents: r.agents.filter((a) => a.status !== "skipped" && !["ASTRA", "SCRIBE"].includes(a.agent)).map((a) => ({ name: a.agent, tone: TONE_OF[a.status], n: a.findings.length })),
+      url: r.runUrl,
+    })),
+    ...ledger.slice(0, 10).map((e) => ({
+      at: e.at,
+      tone: OUTCOME[e.outcome].tone,
+      what: `Repair pipeline (ATLAS → MEND → verification → ECHO) · ${OUTCOME[e.outcome].label}`,
+      agents: e.discovered.map((t) => ({ name: `${t.tier} ${t.owner}`, tone: undefined as Tone, n: t.findings })),
+      url: e.runUrl,
+    })),
+  ].sort((a, b) => b.at.localeCompare(a.at));
+
+  // Severity as ATLAS assigned it in the latest repair-pipeline run (run findings carry no severity of their own).
+  const tiers = ["P0", "P1", "P2", "P3"].map((t) => ({ t, n: (ledger[0]?.discovered ?? []).filter((d) => d.tier === t).length }));
+  const tierMax = Math.max(1, ...tiers.map((x) => x.n));
+
   return (
-    <>
+    <div className="ops">
       <SubpageNav current="/agents" />
-      <main id="main-content" className="min-h-screen bg-ink-950 pb-20">
-        <div className="section-shell pt-12 sm:pt-16">
-          <p className="font-mono text-[11px] font-bold uppercase tracking-[0.3em] text-teal">Portfolio operations</p>
-          <h1 className="mt-4 font-hero text-4xl font-black leading-[0.98] tracking-[-0.03em] text-white sm:text-6xl">
-            Agent Activity <span className="text-teal">Center</span>
-          </h1>
-          <p className="mt-5 max-w-3xl text-base leading-relaxed text-slate-300">
-            Eight maintenance agents run on GitHub Actions, so they keep working when my laptop is off. They research, check my
-            repositories, test this site, measure its performance and write improvement prompts, then report here. Everything below is read from their
-            actual run records. Changes they propose wait for my review as pull requests; they cannot push to the production
-            branch.
-          </p>
-          <p className="mt-3 max-w-3xl text-sm text-slate-400">
-            Seven are deterministic Node.js scripts. PRISM can also ask Claude to refine its prompts, under a hard monthly
-            spending cap. All of them are separate from the{" "}
-            <Link href="/explorer#ai-team" className="text-teal hover:underline">narrated presentation characters</Link> in the AI Lab.
-            Source: <a href={`${REPO}/tree/main/scripts/agents`} className="text-teal hover:underline" target="_blank" rel="noopener noreferrer">scripts/agents</a>.
-          </p>
+      <main id="main-content" className="min-h-screen pb-20">
+        <div className="ops-shell">
+          <header className="ops-hero">
+            <p className="ops-label">Portfolio operations</p>
+            <h1>Agent Activity Center</h1>
+            <p className="lead">
+              {maintenanceAgents.length} small programs look after this site. They {astraState === "on" ? "run daily" : "run when started"} on GitHub Actions, check that pages,
+              links and performance are healthy, and suggest fixes. None of them can publish anything: every change waits for me to review it.
+            </p>
+            <p className="tech">
+              Everything below is read from their run records; nothing is shown that a run did not produce. All are deterministic Node.js scripts; PRISM can
+              ask Claude to refine its prompts under a hard monthly cap, only when an API key is configured. They are separate from the{" "}
+              <Link href="/explorer#ai-team" className="ops-link">narrated presentation characters</Link> in the AI Lab. Source:{" "}
+              <a href={`${REPO}/tree/main/scripts/agents`} className="ops-link" target="_blank" rel="noopener noreferrer">scripts/agents</a>.
+            </p>
 
-          {/* Status strip */}
-          <div className="mt-8 grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 sm:grid-cols-4">
-            {[
-              { k: "Last run", v: latest ? utc(latest.startedAt) : "No runs yet" },
-              { k: "Result", v: latest ? <Badge status={latest.status} /> : "n/a" },
-              { k: "Trigger", v: latest ? (latest.trigger === "schedule" ? "Daily schedule" : latest.trigger === "workflow_dispatch" ? "Manual dispatch" : latest.trigger) + (latest.dryRun ? " · dry run" : "") : "n/a" },
-              { k: "Log", v: latest?.runUrl ? <a href={latest.runUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-teal hover:underline">GitHub Actions <ExternalLink className="h-3 w-3" /></a> : "n/a" },
-            ].map((c) => (
-              <div key={c.k} className="bg-ink-900 px-5 py-4">
-                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">{c.k}</p>
-                <div className="mt-1.5 text-sm font-semibold text-white">{c.v}</div>
+            <div className="ops-figures">
+              <div>
+                <p className="ops-label">Last successful monitoring run</p>
+                <b>{lastMonitoringOk ? lastMonitoringOk.startedAt.slice(0, 10) : "None"}</b>
+                <span>
+                  {lastMonitoringOk ? (
+                    <>
+                      {utc(lastMonitoringOk.startedAt)}
+                      {lastMonitoringOk.runUrl && <> · <a href={lastMonitoringOk.runUrl} className="ops-link" target="_blank" rel="noopener noreferrer">evidence</a></>}
+                    </>
+                  ) : (
+                    "No successful run recorded"
+                  )}
+                </span>
               </div>
-            ))}
-          </div>
+              <div>
+                <p className="ops-label">Runs recorded</p>
+                <b>{runs.length + ledger.length}</b>
+                <span>{runs.length} monitoring ({okRuns} succeeded, {failedRuns} failed) · {ledger.length} repair pipeline</span>
+              </div>
+              <div>
+                <p className="ops-label">Repairs proposed</p>
+                <b>{ledger.filter((e) => e.outcome === "proposed").length}</b>
+                <span>Each is a draft pull request that needs my approval</span>
+              </div>
+              <div>
+                <p className="ops-label">Recorded model cost</p>
+                <b>${(prismCost ?? 0).toFixed(2)}</b>
+                <span>PRISM&apos;s last run; no other agent calls a model</span>
+              </div>
+            </div>
 
-          {error && (
-            <p role="status" className="mt-4 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-200">
-              The activity log could not be loaded right now ({error}). Nothing is shown rather than stale or invented data.
+            {!schedule.error && (
+              <div role="status" data-testid="schedule-status" data-state={astraState ?? "unknown"} className="ops-note">
+                <p>{scheduleNote("Scheduled monitoring", astraSchedule)}</p>
+                <p>{scheduleNote("Scheduled repairs (MEND)", mendSchedule)}</p>
+                {astraState !== "on" && <p>Runs listed below were started by hand or by a code change, not by a schedule.</p>}
+              </div>
+            )}
+            {schedule.error && (
+              <p role="status" className="ops-note" data-warn>
+                Schedule status could not be read from GitHub right now ({schedule.error}); it is not assumed.
+              </p>
+            )}
+            <p data-testid="data-freshness" data-fetched-at={fetchedAt} className="ops-fresh">
+              Data read {utc(fetchedAt)}{updatedAt ? ` · run log last written ${utc(updatedAt)}` : ""} · refreshed at most every {REVALIDATE_SECONDS / 60} minutes
             </p>
-          )}
-          {!runs.length && !error && (
-            <p role="status" className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-slate-300">
-              No cloud runs have been recorded yet. The first results appear here after the workflow runs on GitHub Actions.
-            </p>
-          )}
+            {error && (
+              <p role="status" className="ops-note" data-warn>
+                The activity log could not be loaded right now ({error}). Nothing is shown rather than stale or invented data.
+              </p>
+            )}
+            {!runs.length && !error && <p role="status" className="ops-note">No cloud runs have been recorded yet. The first results appear here after the workflow runs on GitHub Actions.</p>}
+          </header>
 
-          {/* Agents */}
-          <ul className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {maintenanceAgents.map((ag) => {
-              const last = lastRunOf(runs, ag.name);
-              return (
-                <li key={ag.id} className="flex flex-col rounded-2xl border border-white/10 bg-ink-900/60 p-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="font-hero text-xl font-black tracking-tight text-white">{ag.name}</p>
-                      <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-teal">{ag.role}</p>
+          <section className="ops-section" aria-labelledby="h-arch">
+            <p className="ops-label">Architecture</p>
+            <h2 id="h-arch">How the agents work together</h2>
+            <p className="sub">Select an agent to see what it receives and what it passes on. The connections are the ones in the code.</p>
+            <AgentMap agents={maintenanceAgents.map((a) => ({ id: a.id, name: a.name, role: a.role, does: a.does }))} />
+          </section>
+
+          <section className="ops-section ops-two" aria-label="Execution timeline and findings by severity">
+            <div className="ops-panel">
+              <h2 className="ops-label ops-panel-title">Execution timeline</h2>
+              {timeline.length ? (
+                <ol className="ops-timeline">
+                  {timeline.map((t) => (
+                    <li key={`${t.at}-${t.what}`} data-tone={t.tone}>
+                      <span className="when">{utc(t.at)}</span>
+                      <p className="what">
+                        {t.what}
+                        {t.url && <> · <a href={t.url} className="ops-link" target="_blank" rel="noopener noreferrer">run</a></>}
+                      </p>
+                      <span className="agents">
+                        {t.agents.map((a) => (
+                          <Chip key={a.name} tone={a.tone ?? "plain"}>{a.name}{a.n ? ` · ${a.n}` : ""}</Chip>
+                        ))}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="sub">No runs recorded yet.</p>
+              )}
+            </div>
+            <div className="ops-panel">
+              <h2 className="ops-label ops-panel-title">Findings by severity</h2>
+              {ledger[0] ? (
+                <>
+                  <div className="ops-bars">
+                    {tiers.map((x) => (
+                      <div key={x.t} data-tier={x.t}>
+                        <b>{x.t}</b>
+                        <i><em style={{ width: `${(x.n / tierMax) * 100}%` }} /></i>
+                        <span>{x.n}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <ul className="ops-list ops-gap">
+                    {ledger[0].discovered.map((d) => (
+                      <li key={d.id}><strong>{d.tier} · {d.title}</strong> → {d.owner}: {d.action} ({d.reason})</li>
+                    ))}
+                  </ul>
+                  <p className="sub ops-gap">Tiers as ATLAS assigned them in the repair pipeline run of {utc(ledger[0].at)}. P0 is the most urgent.</p>
+                </>
+              ) : (
+                <p className="sub">No tasks have been prioritised yet.</p>
+              )}
+            </div>
+          </section>
+
+          <section className="ops-section" aria-labelledby="h-agents">
+            <p className="ops-label">The agents</p>
+            <h2 id="h-agents">What each agent does, and cannot do</h2>
+            <p className="sub">Status and dates come from each agent&apos;s latest run. Open a card for how it works, its tools and its limits.</p>
+            <ul className="ops-agents">
+              {maintenanceAgents.map((ag) => {
+                const last = lastRunOf(runs, ag.name);
+                const failed = lastFailureOf(runs, ag.name);
+                const ev = evidenceFor(ag.id, ag.name, runs, ledger, prismCost);
+                const ctl = agentControl[ag.id];
+                const lastAt = last ? Date.parse(last.a.finishedAt ?? last.run.startedAt) : NaN;
+                const stale = ag.runner === "astra" && Number.isFinite(lastAt) && Date.parse(fetchedAt) - lastAt > STALE_MS;
+                // "Scheduled" only when the agent is part of the latest scheduled run: an agent that exists only on
+                // a branch (NOVA today) is not run by main's schedule even while that schedule is on.
+                const inSchedule = ag.runner === "mend" || !lastScheduled || lastScheduled.agents.some((x) => x.agent === ag.name);
+                const sched = ag.runner === "mend" ? mendState : astraState === "on" && !inSchedule ? "absent" : astraState;
+                return (
+                  <li key={ag.id} id={`agent-${ag.id}`} data-testid={`agent-${ag.id}`} className="ops-agent">
+                    <div className="ops-agent__head">
+                      <div>
+                        <h3 className="ops-agent__name">{ag.name}</h3>
+                        <p className="ops-label ops-agent__role">{ag.role}</p>
+                      </div>
+                      <span data-testid="agent-status">{ev.status}</span>
                     </div>
-                    {last ? <Badge status={last.a.status} /> : <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate-500">Not run yet</span>}
-                  </div>
-                  <p className="mt-3 text-sm leading-relaxed text-slate-300">{ag.does}</p>
-                  <p className="mt-2 text-xs leading-relaxed text-slate-500">
-                    <span className="font-semibold text-slate-400">Never: </span>
-                    {ag.never}
-                  </p>
-                  <div className="mt-4 border-t border-white/[0.07] pt-3 text-xs text-slate-400">
-                    {last ? (
-                      <>
-                        <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">Last executed {utc(last.a.finishedAt ?? last.run.startedAt)}</p>
-                        <p className="mt-1.5 leading-relaxed text-slate-300">{last.a.summary}</p>
-                      </>
-                    ) : (
-                      <p>No recorded execution.</p>
+                    {ctl && (
+                      <p className="ops-agent__chips">
+                        <Chip tone="plain" testId="agent-mode">{ctl.mode}</Chip>
+                        <Chip testId="agent-schedule" tone={sched === "on" ? "ok" : sched === "off" ? "warn" : undefined}>
+                          {sched === "on" ? "Scheduled" : sched === "off" ? "Schedule off · manual only" : sched === "absent" ? "Not in scheduled runs" : "No scheduled run yet"}
+                        </Chip>
+                        {stale && <Chip tone="warn" testId="agent-stale">Stale data</Chip>}
+                      </p>
                     )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+                    <p className="ops-agent__does">{ag.does}</p>
+                    {last && (
+                      <>
+                        <p data-testid="last-executed" className="ops-label ops-gap">Last executed {utc(last.a.finishedAt ?? last.run.startedAt)}</p>
+                        <p className="summary-line">{last.a.summary}</p>
+                      </>
+                    )}
+                    <dl className="ops-facts">
+                      <dt>Last success</dt>
+                      <dd data-testid="last-success">{ev.lastOk ? (ev.lastOk.url ? <a href={ev.lastOk.url} className="ops-link">{utc(ev.lastOk.at)}</a> : utc(ev.lastOk.at)) : "None recorded"}</dd>
+                      <dt>Last failure</dt>
+                      <dd data-testid="last-failure">
+                        {failed ? (failed.run.runUrl ? <a href={failed.run.runUrl} className="ops-link">{utc(failed.a.finishedAt ?? failed.run.startedAt)}</a> : utc(failed.a.finishedAt ?? failed.run.startedAt)) : "None recorded"}
+                      </dd>
+                      {ev.failure && (
+                        <>
+                          <dt>Failure</dt>
+                          <dd data-testid="failure" className="bad">{ev.failure}</dd>
+                        </>
+                      )}
+                      <dt>Cost</dt>
+                      <dd>{ev.cost}</dd>
+                    </dl>
+                    <details>
+                      <summary>How {ag.name} works</summary>
+                      <h4>How it works</h4>
+                      <ol>{ag.how.map((h) => <li key={h}>{h}</li>)}</ol>
+                      <h4>Tools</h4>
+                      <ul>{ag.tools.map((t) => <li key={t}>{t}</li>)}</ul>
+                      <h4>Cannot</h4>
+                      <p>{ag.never}</p>
+                      <dl className="ops-facts">
+                        <dt>Tasks</dt>
+                        <dd>{ev.tasks}</dd>
+                        <dt>Changes</dt>
+                        <dd>{ev.changes}</dd>
+                        <dt>Verification</dt>
+                        <dd>{ev.verification}</dd>
+                        <dt>Model</dt>
+                        <dd>{ag.llm}</dd>
+                        {ctl && (
+                          <>
+                            <dt>Autonomy</dt>
+                            <dd>{ctl.autonomy}</dd>
+                            <dt>Permissions</dt>
+                            <dd>{ctl.permissions}</dd>
+                          </>
+                        )}
+                        <dt>Source</dt>
+                        <dd><a href={`${REPO}/blob/main/${ag.file}`} className="ops-link" target="_blank" rel="noopener noreferrer">{ag.file}</a></dd>
+                      </dl>
+                    </details>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+
+          <section className="ops-section" aria-labelledby="h-pipeline">
+            <p className="ops-label">Repairs and approvals</p>
+            <h2 id="h-pipeline">Improvement pipeline · detection → prioritisation (ATLAS) → repair proposal (MEND) → independent verification → human review</h2>
+            <p className="sub">A repair becomes a draft pull request only if every check passes; even then it waits for me to approve and merge it.</p>
+            {ledger.length ? (
+              <ol className="ops-list">
+                {ledger.slice(0, 8).map((e) => (
+                  <li key={e.id} data-testid="ledger-entry" data-outcome={e.outcome} className="ops-entry">
+                    <div className="row">
+                      <Chip tone={OUTCOME[e.outcome].tone}>{OUTCOME[e.outcome].label}</Chip>
+                      <span className="ops-label">{utc(e.at)} · {e.trigger}</span>
+                      {e.runUrl && <a href={e.runUrl} className="ops-link" target="_blank" rel="noopener noreferrer">run</a>}
+                      {e.pr && <a href={e.pr} className="ops-link">draft PR</a>}
+                    </div>
+                    <ul>
+                      {e.discovered.map((t) => (
+                        <li key={t.id}>
+                          <strong>{t.tier}</strong> {t.title} ({t.findings}) → {t.owner}: <strong>{t.action}</strong> · {t.reason}
+                        </li>
+                      ))}
+                    </ul>
+                    {e.implementation && (
+                      <p>
+                        Repair <code>{e.implementation.repair}</code> on {e.implementation.files.join(", ") || "no files"}
+                        {e.verification && <> · verification {Object.values(e.verification.checks).filter(Boolean).length}/{Object.keys(e.verification.checks).length} passed</>}
+                        {e.comparison && <> · before → after: {e.comparison.resolved.length} resolved, {e.comparison.remaining.length} remaining, {e.comparison.regressions.length} new</>}
+                      </p>
+                    )}
+                    {e.reasons.length > 0 && <p>Why not proposed: {e.reasons.join("; ")}</p>}
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="sub">{improvements.error ? `The pipeline history could not be loaded (${improvements.error}).` : "No pipeline runs recorded yet."}</p>
+            )}
+          </section>
 
           {latest && (
-            <div className="mt-10 grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-              <Panel title={`Findings · ${utc(latest.startedAt)}`}>
+            <section className="ops-section ops-two" aria-label="Latest findings, pull requests and tests">
+              <div className="ops-panel">
+                <h2 className="ops-label ops-panel-title">Findings · {utc(latest.startedAt)}</h2>
                 {latest.agents.some((a) => a.findings.length || a.errors.length) ? (
-                  <div className="space-y-5">
+                  <ul className="ops-list">
                     {latest.agents
                       .filter((a) => a.findings.length || a.errors.length)
-                      .map((a) => (
-                        <div key={a.agent}>
-                          <p className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-teal">{a.agent}</p>
-                          <ul className="mt-2 space-y-2">
-                            {a.findings.map((f, i) => (
-                              <li key={i} className="text-sm leading-snug">
-                                {f.url ? (
-                                  <a href={f.url} target="_blank" rel="noopener noreferrer" className="font-medium text-white hover:text-teal">
-                                    {f.title}
-                                  </a>
-                                ) : (
-                                  <span className="font-medium text-white">{f.title}</span>
-                                )}
-                                {f.detail && <span className="block text-xs text-slate-400">{f.detail}</span>}
-                              </li>
-                            ))}
-                            {a.errors.map((e, i) => (
-                              <li key={`e${i}`} className="font-mono text-xs text-rose-300">error: {e}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      ))}
-                  </div>
+                      .flatMap((a) => [
+                        ...a.findings.map((f, i) => (
+                          <li key={`${a.agent}${i}`}>
+                            <span className="ops-label">{a.agent}</span>{" "}
+                            {f.url ? <a href={f.url} target="_blank" rel="noopener noreferrer" className="ops-link">{f.title}</a> : <strong>{f.title}</strong>}
+                            {f.detail && <span className="ops-block">{f.detail}</span>}
+                          </li>
+                        )),
+                        ...a.errors.map((e, i) => <li key={`${a.agent}e${i}`} className="ops-bad">{a.agent} error: {e}</li>),
+                      ])}
+                  </ul>
                 ) : (
-                  <p className="text-sm text-slate-400">No findings in the latest run. A run with nothing to report is a valid result.</p>
+                  <p className="sub">No findings in the latest run. A run with nothing to report is a valid result.</p>
                 )}
-              </Panel>
-
-              <div className="space-y-5">
-                <Panel title="Pull requests & issues">
+              </div>
+              <div className="ops-stack">
+                <div className="ops-panel">
+                  <h2 className="ops-label ops-panel-title">Pull requests and issues</h2>
                   {tracked.length ? (
-                    <ul className="space-y-2.5">
+                    <ul className="ops-list">
                       {tracked.map((t) => (
-                        <li key={t.url} className="flex items-start gap-2 text-sm">
-                          {t.kind === "pr" ? <GitPullRequest className="mt-0.5 h-4 w-4 shrink-0 text-teal" /> : <CircleDot className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />}
-                          <a href={t.url} target="_blank" rel="noopener noreferrer" className="text-slate-200 hover:text-teal">
-                            {t.title}
-                            <span className="block font-mono text-[10px] text-slate-500">{utc(t.at)}</span>
-                          </a>
+                        <li key={t.url}>
+                          <Chip tone="plain">{t.kind === "pr" ? "PR" : "Issue"}</Chip>{" "}
+                          <a href={t.url} target="_blank" rel="noopener noreferrer" className="ops-link">{t.title}</a> · {utc(t.at)}
                         </li>
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-sm text-slate-400">None opened by the agents yet.</p>
+                    <p className="sub">None opened by the agents yet.</p>
                   )}
-                </Panel>
-
-                <Panel title="Tests · SENTINEL">
+                </div>
+                <div className="ops-panel">
+                  <h2 className="ops-label ops-panel-title">Tests · SENTINEL</h2>
                   {sentinel ? (
-                    <div className="space-y-4 text-sm">
-                      {sentinel.a.ci ? (
-                        <ul className="grid grid-cols-2 gap-2">
-                          {Object.entries(sentinel.a.ci.steps).map(([k, v]) => (
-                            <li key={k} className="flex items-center justify-between rounded-lg border border-white/[0.07] px-3 py-2">
-                              <span className="text-slate-300">{k}</span>
-                              <span className={`font-mono text-[11px] ${v === "success" ? "text-emerald-300" : v === "failure" ? "text-rose-300" : "text-slate-500"}`}>{v}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className="text-slate-400">Build and test job not part of the latest SENTINEL run.</p>
-                      )}
-                      <ul className="space-y-1">
-                        {(sentinel.a.checks ?? []).map((c) => (
-                          <li key={c.path} className="flex items-baseline justify-between gap-3 font-mono text-xs">
-                            <span className={c.ok ? "text-slate-300" : "text-rose-300"}>{c.ok ? "✓" : "✗"} {c.path}</span>
-                            <span className="text-slate-500">{c.ok ? `${c.ms} ms` : c.reason}</span>
-                          </li>
+                    <ul className="ops-list">
+                      {sentinel.a.ci &&
+                        Object.entries(sentinel.a.ci.steps).map(([k, v]) => (
+                          <li key={k}>{k}: <strong className={v === "success" ? "ops-ok" : v === "failure" ? "ops-bad" : undefined}>{v}</strong></li>
                         ))}
-                        {(sentinel.a.smoke ?? []).map((c) => (
-                          <li key={c.name} className={`font-mono text-xs ${c.ok ? "text-slate-300" : "text-rose-300"}`}>
-                            {c.ok ? "✓" : "✗"} {c.name}
-                            {c.reason ? ` · ${c.reason}` : ""}
-                          </li>
-                        ))}
-                      </ul>
-                      <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">Checked {utc(sentinel.run.startedAt)}</p>
-                    </div>
+                      {(sentinel.a.checks ?? []).map((c) => <li key={c.path}>{c.ok ? "✓" : "✗"} {c.path} · {c.ok ? `${c.ms} ms` : c.reason}</li>)}
+                      {(sentinel.a.smoke ?? []).map((c) => <li key={c.name}>{c.ok ? "✓" : "✗"} {c.name}{c.reason ? ` · ${c.reason}` : ""}</li>)}
+                      <li className="ops-label">Checked {utc(sentinel.run.startedAt)}</li>
+                    </ul>
                   ) : (
-                    <p className="text-sm text-slate-400">No test results recorded yet.</p>
+                    <p className="sub">No test results recorded yet.</p>
                   )}
-                </Panel>
+                </div>
               </div>
-            </div>
+            </section>
           )}
 
-          <Panel title="Improvement prompts · PRISM" className="mt-5">
+          <section className="ops-section" aria-labelledby="h-prism">
+            <p className="ops-label">Design review</p>
+            <h2 id="h-prism">Improvement prompts · PRISM</h2>
+            <p className="sub">PRISM writes a prompt → I approve it with a label → Claude Code implements it on a branch → SENTINEL tests it and PRISM compares screenshots → I merge it, or not.</p>
             {prismItems.length ? (
-              <>
-                <ul className="divide-y divide-white/[0.06]">
-                  {prismItems.slice(0, 12).map((it) => {
-                    const st = it.state ? PRISM_STATE[it.state] : null;
-                    return (
-                      <li key={it.id} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between">
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium leading-snug text-white">{it.title}</p>
-                          <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-500">
-                            {[it.tier, it.category, it.priority != null ? `priority ${it.priority}` : null, it.source === "claude" ? "refined by Claude" : it.source === "rules" ? "rule-based" : null, it.proposedAt]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </p>
-                          <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-                            {it.prompt && (
-                              <a href={`${prism.promptBase}/${it.prompt}`} target="_blank" rel="noopener noreferrer" className="text-teal hover:underline">Prompt</a>
-                            )}
-                            {it.issue && (
-                              <a href={it.issue.url} target="_blank" rel="noopener noreferrer" className="text-teal hover:underline">Issue #{it.issue.number}</a>
-                            )}
-                            {it.pr && (
-                              <a href={it.pr.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-teal hover:underline">
-                                <GitPullRequest className="h-3 w-3" /> PR #{it.pr.number}
-                              </a>
-                            )}
-                            {it.ownerAction && <span className="text-amber-300">Needs an asset from me</span>}
-                          </p>
-                        </div>
-                        {st ? (
-                          <span className={`inline-flex shrink-0 items-center self-start rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.12em] ${st.cls}`}>{st.label}</span>
-                        ) : (
-                          <span className="shrink-0 self-start font-mono text-[10px] uppercase tracking-[0.12em] text-slate-500">Saved · no issue</span>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-                {prism.index?.lastRun && (
-                  <p className="mt-4 text-xs text-slate-500">
-                    Last PRISM run {utc(prism.index.lastRun.at)}: {prism.index.lastRun.summary}
-                  </p>
-                )}
-              </>
+              <ul className="ops-list">
+                {prismItems.slice(0, 12).map((it) => {
+                  const st = it.state ? PRISM_STATE[it.state] : null;
+                  return (
+                    <li key={it.id} className="ops-entry">
+                      <div className="row">
+                        {st ? <Chip tone={st.tone}>{st.label}</Chip> : <Chip tone="plain">Saved · no issue</Chip>}
+                        <strong>{it.title}</strong>
+                      </div>
+                      <p>
+                        {[it.tier, it.category, it.priority != null ? `priority ${it.priority}` : null, it.source === "claude" ? "refined by Claude" : it.source === "rules" ? "rule-based" : null, it.proposedAt].filter(Boolean).join(" · ")}
+                        {it.prompt && <> · <a href={`${prism.promptBase}/${it.prompt}`} target="_blank" rel="noopener noreferrer" className="ops-link">prompt</a></>}
+                        {it.issue && <> · <a href={it.issue.url} target="_blank" rel="noopener noreferrer" className="ops-link">issue #{it.issue.number}</a></>}
+                        {it.pr && <> · <a href={it.pr.url} target="_blank" rel="noopener noreferrer" className="ops-link">PR #{it.pr.number}</a></>}
+                        {it.ownerAction && <> · needs an asset from me</>}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ul>
             ) : (
-              <p className="text-sm text-slate-400">
-                {prism.error
-                  ? `PRISM's recommendations could not be loaded right now (${prism.error}).`
-                  : "PRISM has not published any recommendations yet. It runs weekly; each prompt appears here with its issue, approval state and pull request."}
-              </p>
+              <p className="sub">{prism.error ? `PRISM's recommendations could not be loaded right now (${prism.error}).` : "PRISM has not published any recommendations yet."}</p>
             )}
-            <p className="mt-3 text-xs text-slate-500">
-              Flow: PRISM writes a prompt → I approve it with a label → Claude Code implements it on a branch → SENTINEL runs the tests and PRISM
-              compares before/after screenshots on the pull request → I review and merge, or not.
-            </p>
-          </Panel>
+            {prism.index?.lastRun && <p className="sub ops-gap">Last PRISM run {utc(prism.index.lastRun.at)}: {prism.index.lastRun.summary}</p>}
+          </section>
 
           {pulse?.a.measurements?.length ? (
-            <Panel title={`Performance · PULSE · ${utc(pulse.run.startedAt)}`} className="mt-5">
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[34rem] text-left text-sm">
-                  <thead className="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">
-                    <tr>
-                      {["Page", "TTFB", "FCP", "LCP", "CLS", "Transfer", "A11y findings"].map((h) => (
-                        <th key={h} className="pb-2 pr-4 font-semibold">{h}</th>
-                      ))}
-                    </tr>
+            <section className="ops-section" aria-labelledby="h-pulse">
+              <p className="ops-label">Performance</p>
+              <h2 id="h-pulse">PULSE · {utc(pulse.run.startedAt)}</h2>
+              <p className="sub">Median of {pulse.a.measurements[0].samples} page loads from a GitHub-hosted runner in Chrome. Measured timings, not Lighthouse scores.</p>
+              <div className="ops-panel ops-scroll">
+                <table>
+                  <thead>
+                    <tr>{["Page", "TTFB", "FCP", "LCP", "CLS", "Transfer", "A11y findings"].map((h) => <th key={h}>{h}</th>)}</tr>
                   </thead>
-                  <tbody className="font-mono text-xs text-slate-200">
+                  <tbody>
                     {pulse.a.measurements.map((m) => (
-                      <tr key={m.page} className="border-t border-white/[0.06]">
-                        <td className="py-2 pr-4 text-teal">{m.page}</td>
-                        <td className="pr-4">{m.ttfb ?? "n/a"} ms</td>
-                        <td className="pr-4">{m.fcp ?? "n/a"} ms</td>
-                        <td className="pr-4">{m.lcp ?? "n/a"} ms</td>
-                        <td className="pr-4">{m.cls ?? "n/a"}</td>
-                        <td className="pr-4">{m.transferKB ?? "n/a"} KB</td>
-                        <td>{m.a11y?.length ?? m.a11yCount ?? 0}</td>
+                      <tr key={m.page}>
+                        <td className="mono">{m.page}</td>
+                        <td className="mono">{m.ttfb ?? "n/a"} ms</td>
+                        <td className="mono">{m.fcp ?? "n/a"} ms</td>
+                        <td className="mono">{m.lcp ?? "n/a"} ms</td>
+                        <td className="mono">{m.cls ?? "n/a"}</td>
+                        <td className="mono">{m.transferKB ?? "n/a"} KB</td>
+                        <td className="mono">{m.a11y?.length ?? m.a11yCount ?? 0}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-              <p className="mt-3 text-xs text-slate-500">
-                Median of {pulse.a.measurements[0].samples} page loads from a GitHub-hosted runner in Chrome. These are measured timings, not Lighthouse scores.
-              </p>
-            </Panel>
+            </section>
           ) : null}
 
-          {/* History */}
-          <Panel title="Execution history" className="mt-5">
+          <section className="ops-section" aria-labelledby="h-history">
+            <p className="ops-label">Evidence</p>
+            <h2 id="h-history">Execution history</h2>
             {runs.length ? (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[40rem] text-left text-sm">
-                  <thead className="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">
-                    <tr>
-                      <th className="pb-2 pr-4 font-semibold">Started</th>
-                      <th className="pb-2 pr-4 font-semibold">Trigger</th>
-                      <th className="pb-2 pr-4 font-semibold">Result</th>
-                      <th className="pb-2 pr-4 font-semibold">Agents</th>
-                      <th className="pb-2 font-semibold">Log</th>
-                    </tr>
+              <div className="ops-panel ops-scroll">
+                <table>
+                  <thead>
+                    <tr><th>Started</th><th>Trigger</th><th>Result</th><th>Agents</th><th>Log</th></tr>
                   </thead>
                   <tbody>
                     {runs.slice(0, 30).map((r) => (
-                      <tr key={r.id} className="border-t border-white/[0.06] align-middle">
-                        <td className="py-2.5 pr-4 font-mono text-xs text-slate-300">{utc(r.startedAt)}</td>
-                        <td className="pr-4 text-xs text-slate-400">{r.trigger === "schedule" ? "schedule" : "manual"}{r.dryRun ? " · dry run" : ""}</td>
-                        <td className="pr-4"><Badge status={r.status} /></td>
-                        <td className="pr-4">
-                          <span className="flex flex-wrap gap-1">
+                      <tr key={r.id}>
+                        <td className="mono">{utc(r.startedAt)}</td>
+                        <td>{r.trigger === "schedule" ? "schedule" : "manual"}{r.dryRun ? " · dry run" : ""}</td>
+                        <td><Badge status={r.status} /></td>
+                        <td>
+                          <span className="ops-chips">
                             {r.agents.filter((a) => !["ASTRA", "SCRIBE"].includes(a.agent)).map((a) => (
-                              <span key={a.agent} title={`${a.agent}: ${a.status}`} className={`rounded px-1.5 py-0.5 font-mono text-[9px] font-bold ${STATUS[a.status]?.cls ?? ""} border`}>
-                                {a.agent.slice(0, 3)}
-                              </span>
+                              <Chip key={a.agent} tone={TONE_OF[a.status] ?? "plain"}>{a.agent.slice(0, 3)}</Chip>
                             ))}
                           </span>
                         </td>
-                        <td>
-                          {r.runUrl ? (
-                            <a href={r.runUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-teal hover:underline">
-                              Run <ExternalLink className="h-3 w-3" />
-                            </a>
-                          ) : (
-                            <span className="text-xs text-slate-500">n/a</span>
-                          )}
-                        </td>
+                        <td>{r.runUrl ? <a href={r.runUrl} target="_blank" rel="noopener noreferrer" className="ops-link">Run</a> : "n/a"}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
             ) : (
-              <p className="text-sm text-slate-400">No runs recorded yet.</p>
+              <p className="sub">No runs recorded yet.</p>
             )}
-          </Panel>
-
-          <p className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-500">
-            <a href={`${REPO}/actions/workflows/portfolio-agents.yml`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-teal">
-              <Github className="h-3.5 w-3.5" /> Workflow
-            </a>
-            <a href={source} target="_blank" rel="noopener noreferrer" className="hover:text-teal">Raw activity log</a>
-            <span>Refreshed at most every {REVALIDATE_SECONDS / 60} minutes.</span>
-          </p>
+            <p className="ops-foot">
+              <a href={`${REPO}/actions/workflows/portfolio-agents.yml`} target="_blank" rel="noopener noreferrer" className="ops-link">Workflow</a>
+              <a href={source} target="_blank" rel="noopener noreferrer" className="ops-link">Raw activity log</a>
+              <span>Refreshed at most every {REVALIDATE_SECONDS / 60} minutes.</span>
+            </p>
+          </section>
         </div>
       </main>
       <Footer />
-    </>
+    </div>
   );
 }

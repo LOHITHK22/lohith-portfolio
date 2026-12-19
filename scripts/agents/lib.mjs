@@ -60,6 +60,7 @@ export function hostAllowed(url, allowedHosts) {
   } catch {
     return false;
   }
+  if (allowedHosts.includes(u.origin)) return true; // an exact origin, e.g. a candidate build in CI (AGENTS_SITE)
   if (u.protocol !== "https:") return false;
   return allowedHosts.some((h) => u.hostname === h || u.hostname.endsWith(`.${h}`));
 }

@@ -1,0 +1,59 @@
+# Browser verification of /agents in four data states (real production records, empty, unavailable, schedule on
+# with failures) on desktop and phone, plus the full check suite (lint, types, agent tests, build, all browser
+# tests) through the reusable SENTINEL workflow. Read-only.
+name: Agents page
+
+on:
+  pull_request:
+    paths:
+      - "app/agents/**"
+      - "lib/agentData.ts"
+      - "data/maintenanceAgents.ts"
+      - "tests/e2e/agents*.spec.ts"
+      - "tests/fixtures/agents/**"
+      - ".github/workflows/agents-page.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  states:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [real, empty, error, enabled]
+    env:
+      AGENTS_SCENARIO: ${{ matrix.scenario }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - name: Fixture data source
+        if: matrix.scenario != 'real'
+        run: |
+          node tests/fixtures/agents/server.mjs "$AGENTS_SCENARIO" 4545 > fixture.log 2>&1 &
+          echo "AGENT_DATA_URL=http://127.0.0.1:4545/data" >> "$GITHUB_ENV"
+          echo "AGENT_GITHUB_API=http://127.0.0.1:4545/api" >> "$GITHUB_ENV"
+          npx --yes wait-on@8 -t 15000 tcp:127.0.0.1:4545
+      - run: npm run build
+      - name: Browser tests (desktop and phone)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # the test's own read of the schedule state (real scenario)
+        run: |
+          specs="tests/e2e/agents-page.spec.ts"
+          if [ "$AGENTS_SCENARIO" = real ]; then specs="$specs tests/e2e/agents.spec.ts"; fi
+          npx playwright test $specs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "agents-page-${{ matrix.scenario }}", path: "test-results/\nplaywright-report/", retention-days: 14 }
+
+  full:
+    name: Full checks (lint, types, agent tests, build, browser tests)
+    uses: ./.github/workflows/sentinel-checks.yml
+    permissions:
+      contents: read

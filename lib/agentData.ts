@@ -67,7 +67,7 @@ export async function getActivity() {
   const { data, error } = await fetchData<{ runs: RunRecord[]; updatedAt?: string }>("activity.json");
   // Local test runs never appear on the public dashboard.
   const runs = (data?.runs ?? []).filter((r) => r.trigger !== "local");
-  return { runs, error, source: `${DATA_BASE}/activity.json` };
+  return { runs, error, source: `${DATA_BASE}/activity.json`, updatedAt: data?.updatedAt ?? null, fetchedAt: new Date().toISOString() };
 }
 
 export async function getResources() {
@@ -113,3 +113,64 @@ export const RESOURCE_CATEGORIES = [
   { id: "evaluation", label: "Evaluation" },
   { id: "data-engineering", label: "Data engineering" },
 ] as const;
+
+// ---------- Improvement pipeline (MEND -> ATLAS -> ECHO) ----------
+
+export type LedgerEntry = {
+  id: string;
+  at: string;
+  trigger: string;
+  runUrl: string | null;
+  discovered: { id: string; title: string; owner: string; tier: string; findings: number; action: string; reason: string }[];
+  selected: { id: string; repair: string | null; action: string } | null;
+  issue: string | null;
+  implementation: { repair: string; files: string[]; changedLines: number | null } | null;
+  verification: { checks: Record<string, boolean>; attempts: Record<string, number>; findingsAfter: number | null } | null;
+  comparison: { resolved: string[]; remaining: string[]; regressions: string[] } | null;
+  outcome: "proposed" | "approved-not-pushed" | "verified-not-proposed" | "rejected" | "nothing-to-repair" | "stopped-before-repair" | "stopped-before-evaluation";
+  reasons: string[];
+  pr: string | null;
+  branch: string | null;
+  costUsd: number;
+  errors: string[];
+};
+
+export async function getImprovements() {
+  const { data, error } = await fetchData<{ updatedAt: string; entries: LedgerEntry[] }>("improvements/history.json");
+  return { entries: (data?.entries ?? []).filter((e) => e.trigger !== "local"), error };
+}
+
+export type ScheduleStatus = { workflow: string; scheduledRuns: number; skipped: number; lastScheduled: { at: string; conclusion: string | null; url: string } | null };
+const GITHUB_API = process.env.AGENT_GITHUB_API ?? "https://api.github.com";
+
+/** off: the latest scheduled run was skipped (switch disabled). unknown: no scheduled run has happened yet. */
+export function scheduleState(s: ScheduleStatus | undefined): "on" | "off" | "unknown" {
+  if (!s?.lastScheduled) return "unknown";
+  return s.lastScheduled.conclusion === "skipped" ? "off" : "on";
+}
+
+/** Whether scheduled maintenance actually runs, from GitHub's public API (no token; cached like the rest). */
+export async function getScheduleStatus(workflows = ["portfolio-agents.yml", "mend.yml"]): Promise<{ items: ScheduleStatus[]; error: string | null }> {
+  try {
+    const items = await Promise.all(
+      workflows.map(async (w) => {
+        const res = await fetch(`${GITHUB_API}/repos/LOHITHK22/lohith-portfolio/actions/workflows/${w}/runs?event=schedule&per_page=30`, {
+          headers: { accept: "application/vnd.github+json" },
+          next: { revalidate: REVALIDATE_SECONDS },
+        });
+        if (res.status === 404) return { workflow: w, scheduledRuns: 0, skipped: 0, lastScheduled: null };
+        if (!res.ok) throw new Error(`GitHub API ${res.status}`);
+        const { workflow_runs: runs = [] } = (await res.json()) as { workflow_runs?: { created_at: string; conclusion: string | null; html_url: string }[] };
+        return {
+          workflow: w,
+          scheduledRuns: runs.length,
+          skipped: runs.filter((r) => r.conclusion === "skipped").length,
+          lastScheduled: runs[0] ? { at: runs[0].created_at, conclusion: runs[0].conclusion, url: runs[0].html_url } : null,
+        };
+      })
+    );
+    return { items, error: null };
+  } catch (e) {
+    return { items: [], error: e instanceof Error ? e.message : "unavailable" };
+  }
+}
