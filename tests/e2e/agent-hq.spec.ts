@@ -440,7 +440,18 @@ test.describe("Agent HQ", () => {
       await page.goBack();
       await expect(root(page)).toHaveAttribute("data-ready", "true");
       await expect.poll(() => page.evaluate(() => (window as unknown as W).__agentHqLoops)).toBe(1);
-      counts.push(await sample());
+      // Record the visit once it has settled: two forced-GC samples 500 ms apart that agree. The Phase 4.8 study
+      // (agent-hq-study.spec.ts, 3 x 30 visits) found the unsettled sample both above (the last page not yet
+      // collected) and 47 nodes below (content still mounting) a settled count that never changed across visits.
+      let prev = await sample();
+      let c = prev;
+      for (let t = 0; t < 20; t++) {
+        await page.waitForTimeout(500);
+        c = await sample();
+        if (c.nodes === prev.nodes && c.listeners === prev.listeners && c.live === prev.live) break;
+        prev = c;
+      }
+      counts.push(c);
     }
     test.info().annotations.push({ type: "nodes/listeners per visit", description: JSON.stringify(counts) });
     // A single sample can land on a transient state: CI runs showed counts alternating between about 1,060,
