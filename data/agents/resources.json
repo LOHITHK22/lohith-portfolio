@@ -1,4 +1,65 @@
 {
-  "updatedAt": null,
-  "items": []
+  "updatedAt": "2026-12-19T15:19:03.409Z",
+  "items": [
+    {
+      "id": "https://arxiv.org/abs/2612.25872",
+      "title": "Can Weight-Space Programming Replace GRPO for LLM Post-Training?",
+      "url": "https://arxiv.org/abs/2612.25872v1",
+      "source": "arXiv · LLM agent evaluation",
+      "category": "agents",
+      "kind": "paper",
+      "published": "2026-12-16T04:28:34.000Z",
+      "summary": "Weight-space programming (WSP) has recently gained rapid traction for enabling frontier LLM agents to directly edit models' weights without gradients, raising the question of whether it can replace reinforcement learning for post-training. To investigate this, we evaluate WSP…",
+      "addedAt": "2026-12-19T15:19:03.409Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    },
+    {
+      "id": "https://arxiv.org/abs/2612.26959",
+      "title": "Alambic: Open Medical Rerankers",
+      "url": "https://arxiv.org/abs/2612.26959v1",
+      "source": "arXiv · retrieval-augmented generation",
+      "category": "rag",
+      "kind": "paper",
+      "published": "2026-12-16T16:59:31.000Z",
+      "summary": "Retrieval-augmented generation for clinicians and biomedical researchers stands or falls on reranking, yet the best biomedical rerankers are language models of 4 to 8 billion parameters that need a GPU, out of reach for hospitals and small teams that must keep patient data on…",
+      "addedAt": "2026-12-19T15:19:03.409Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    },
+    {
+      "id": "https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.4.0",
+      "title": "MCP Python SDK v2.4.0 - New OAuth client, Skills, extensions API, and middleware",
+      "url": "https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.4.0",
+      "source": "MCP Python SDK releases",
+      "category": "mcp",
+      "kind": "release",
+      "published": "2026-12-19T12:58:27.000Z",
+      "summary": "🔐 New OAuth client, Skills, extensions API, and middleware mcp 2.4.0 introduces a batteries-included OAuth client ( mcp.client.oauth ), provisional Agent Skills support, public extension points for custom protocol methods and middleware, and Python 3.15 support while dropping…",
+      "addedAt": "2026-12-19T15:19:03.409Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    },
+    {
+      "id": "https://huggingface.co/blog/mapping-evaluation-ecosystem",
+      "title": "Mapping the AI Evaluation Ecosystem: Expertise, Access and Openness",
+      "url": "https://huggingface.co/blog/mapping-evaluation-ecosystem",
+      "source": "Hugging Face blog",
+      "category": "evaluation",
+      "kind": "article",
+      "published": "2026-12-17T00:00:00.000Z",
+      "summary": "",
+      "addedAt": "2026-12-19T15:19:03.409Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    },
+    {
+      "id": "https://github.com/apache/airflow/releases/tag/providers%2F2026-12-18",
+      "title": "Apache Airflow providers/2026-12-18",
+      "url": "https://github.com/apache/airflow/releases/tag/providers%2F2026-12-18",
+      "source": "Apache Airflow releases",
+      "category": "data-engineering",
+      "kind": "release",
+      "published": "2026-12-19T08:43:55.000Z",
+      "summary": "Tag providers for 2026-12-18",
+      "addedAt": "2026-12-19T15:19:03.409Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    }
+  ]
 }
