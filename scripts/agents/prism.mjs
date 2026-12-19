@@ -112,7 +112,7 @@ export function buildRecommendations(ev, t) {
       title: `Bring ${d.screen} back in line with Design A (${d.drifted.length} region(s) drifted)`,
       problem: "The live screenshot differs from the approved Design A reference in specific regions.",
       evidence: [`Overall luminance difference ${d.overall}; drifted regions: ${d.drifted.map((r) => `${r.region} (${r.diff})`).join(", ")}.`, `Screenshot vs reference: see evidence files for ${d.screen}.`],
-      files: ["components/Hero.tsx", "components/HeroScene.tsx", "app/globals.css"],
+      files: ["components/cinematic/CinematicIntro.tsx", "components/experience-selector/ExperienceSelector.tsx", "app/design-system.css"],
       changes: ["Compare the live screenshot with agents/prism/reference/design-a-1440x900.png region by region.", "Adjust layout, spacing or contrast in the drifted regions only; do not redesign."],
       acceptance: ["PRISM's before/after comparison shows the drifted regions closer to the reference.", "No new horizontal overflow at 390, 820, 1440 or 1920 px."],
     });
@@ -128,7 +128,7 @@ export function buildRecommendations(ev, t) {
         title: `Enlarge ${a.smallTargetCount} small tap target(s) on ${s.path} (mobile)`,
         problem: `Interactive elements smaller than ${t.minTapTargetPx}px are hard to tap on phones.`,
         evidence: [`${s.width}×${s.height} viewport: ${a.smallTargetCount} targets below ${t.minTapTargetPx}px. Examples: ${examples}.`],
-        files: ["components/Footer.tsx", "components/Navigation.tsx", "components/Hero.tsx"],
+        files: ["components/navigation/ExperienceNav.tsx", "components/experience-selector/ExperienceSelector.tsx", "app/page.tsx"],
         changes: [`Give each listed control a hit area of at least ${t.minTapTargetPx}×${t.minTapTargetPx}px (padding or min-h/min-w), without changing its visual size where Design A depends on it.`],
         acceptance: [`PRISM's mobile audit reports 0 targets below ${t.minTapTargetPx}px for the listed elements.`, "Layout at 390×844 still matches the current design."],
       });
@@ -140,7 +140,7 @@ export function buildRecommendations(ev, t) {
         title: `Raise ${a.smallTextCount} text element(s) below ${t.minFontPx}px on ${s.path} (${s.width}px wide)`,
         problem: "Very small mono labels reduce readability, which the Design A brief calls out.",
         evidence: [`${a.smallTextCount} visible text nodes below ${t.minFontPx}px. Examples: ${examples}.`],
-        files: ["components/Hero.tsx", "components/HeroScene.tsx", "components/TeamSection.tsx", "components/FlagshipSystem.tsx"],
+        files: ["app/design-system.css", "components/cinematic/CinematicIntro.tsx", "components/TeamSection.tsx"],
         changes: [`Raise informative labels to at least ${t.minFontPx}px; purely decorative text may stay smaller if aria-hidden.`],
         acceptance: [`PRISM's audit shows at most ${t.smallTextAllowance} text nodes below ${t.minFontPx}px on this screen.`],
       });

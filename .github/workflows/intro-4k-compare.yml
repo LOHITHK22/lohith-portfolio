@@ -1,0 +1,114 @@
+# Phase 4.5 review bundle: the approved film and the candidate ladder (from the latest successful "intro 4k"
+# run) measured in the real page per screen class, NOVA run against the candidate, 100% crops, and the films
+# for the comparison page. The candidate ladder exists only on this runner: nothing is committed or deployed.
+name: intro 4k compare
+
+on:
+  push:
+    branches: [feat/cinematic-portfolio-v2]
+    paths:
+      - ".github/workflows/intro-4k-compare.yml"
+      - "scripts/assets/intro-4k-browser.mjs"
+      - "scripts/assets/intro_candidate.py"
+      - "scripts/assets/intro_crops.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read # renders and mattes from earlier runs' artifacts
+
+concurrency:
+  group: intro-4k-compare-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Web ladder, preference order per size (decided from the intro 4k measurements; see docs/INTRO_VIDEO.md).
+  LADDER: "2160:av1-crf30,hevc-crf22,h264-crf20;1440:av1-crf30,hevc-crf22,h264-crf20;1080:av1-crf30,hevc-crf22,h264-crf20;portrait:av1-crf30,hevc-crf22,h264-crf20;lite:av1-crf38,hevc-crf26,h264-crf24;lite-portrait:av1-crf38,hevc-crf26,h264-crf24"
+  PREMIUM: h264-crf16
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Tools
+        run: |
+          npm ci --no-audit --no-fund && npx playwright install ffmpeg
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          pip install -q "fonttools[woff]>=4.50" pillow numpy opencv-python-headless
+      - name: Renders and mattes from the latest successful runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          r=$(gh run list -R "$GITHUB_REPOSITORY" --workflow intro-4k.yml --branch feat/cinematic-portfolio-v2 --status success -L 1 --json databaseId -q '.[0].databaseId')
+          echo "intro 4k run: $r" | tee -a "$GITHUB_STEP_SUMMARY"
+          gh run download "$r" -R "$GITHUB_REPOSITORY" -p 'intro-4k-*' -D build/renders
+          m=$(gh run list -R "$GITHUB_REPOSITORY" --workflow asset-build.yml --branch feat/cinematic-portfolio-v2 --status success -L 1 --json databaseId -q '.[0].databaseId')
+          gh run download "$m" -R "$GITHUB_REPOSITORY" -p 'matte-*' -D build/parts
+          mkdir -p build/mattes && find build/parts -name '*.png' -exec cp {} build/mattes/ \;
+          mkdir -p out/review/data && cp build/renders/*/*.json out/review/data/ && echo "$r" > out/review/data/render-run.txt
+      - name: Approved film in the real page
+        run: |
+          npm run build > /dev/null
+          npx next start -p 3100 > out/server.log 2>&1 &
+          npx --yes wait-on@8 -t 60000 http://localhost:3100/recruiter
+          node scripts/assets/intro-4k-browser.mjs http://localhost:3100 out/review/page current
+          fuser -k 3100/tcp || true; sleep 2
+      - name: Candidate ladder in the real page (runner only)
+        run: |
+          python scripts/assets/intro_candidate.py --renders build/renders --ladder "$LADDER"
+          npm run build > /dev/null
+          nohup npx next start -p 3100 >> out/server.log 2>&1 &
+          npx --yes wait-on@8 -t 60000 http://localhost:3100/recruiter
+          node scripts/assets/intro-4k-browser.mjs http://localhost:3100 out/review/page candidate
+      # Checked out only after the builds, so Next's type check never sees it. The candidate server keeps running.
+      - uses: actions/checkout@v4 # NOVA as it is on the agents branch, read-only
+        with:
+          ref: feat/autonomous-engineering
+          path: agent
+          sparse-checkout: scripts/agents
+          persist-credentials: false
+      - name: NOVA against the candidate
+        run: |
+          node agent/scripts/agents/nova-intro.mjs --site http://localhost:3100 --out out/review/nova || echo "::warning::NOVA exited non-zero"
+          fuser -k 3100/tcp || true
+      - name: Films for the comparison page, and 100% crops
+        run: |
+          f=out/review/films; mkdir -p $f
+          R=build/renders
+          cp assets/source/lohith-intro.mp4 $f/original-1080.mp4
+          git show HEAD:public/video/intro-desktop.webm > $f/current-desktop.webm
+          git show HEAD:public/video/intro-mobile.webm > $f/current-mobile.webm
+          for n in 1080 1440 2160 portrait; do cp $R/intro-4k-a-$n/a-$n-$PREMIUM.mp4 $f/a-$n-premium.mp4; done
+          cp $R/intro-4k-a-2160/a-2160-av1-crf30.webm $f/a-2160-web-av1.webm
+          cp $R/intro-4k-a-2160/a-2160-h264-crf20.mp4 $f/a-2160-web-h264.mp4
+          cp $R/intro-4k-a-portrait/a-portrait-av1-crf30.webm $f/a-portrait-web-av1.webm
+          cp $R/intro-4k-b-2160/b-2160-$PREMIUM.mp4 $f/b-2160-premium.mp4
+          python - <<'EOF'
+          import json
+          f = "out/review/films/"
+          films = [("original-1080", "original-1080.mp4", 1, False), ("current-desktop", "current-desktop.webm", 1600 / 1920, False),
+                   ("a-1080-premium", "a-1080-premium.mp4", 1, False), ("a-1440-premium", "a-1440-premium.mp4", 4 / 3, False),
+                   ("a-2160-premium", "a-2160-premium.mp4", 2, False), ("a-2160-web-av1", "a-2160-web-av1.webm", 2, False),
+                   ("b-2160-premium", "b-2160-premium.mp4", 2, False), ("current-mobile", "current-mobile.webm", 1, True),
+                   ("a-portrait-premium", "a-portrait-premium.mp4", 1920 / 1080, True)]
+          json.dump([{"id": i, "path": f + p, "scale": s, "portrait": pt} for i, p, s, pt in films], open("build/films.json", "w"))
+          EOF
+          python scripts/assets/intro_crops.py --films build/films.json --out out/review/crops
+          ls -la $f
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: intro-4k-review
+          retention-days: 90
+          path: out/review/

@@ -1,5 +1,6 @@
 import { eventScenes } from "@/data/eventTour";
 import { profile } from "@/data/profile";
+import { loadMotionFeatures } from "@/components/motion/Motion";
 
 export const OFFLINE_CACHE = "lohith-event-offline-v1";
 
@@ -56,6 +57,7 @@ export async function verifyOfflineCache(urls: string[]): Promise<OfflineCheck> 
 /** Registers the worker, asks it to cache everything, then verifies the cache. */
 export async function prepareOfflineDemo(): Promise<OfflineCheck> {
   if (!("serviceWorker" in navigator)) throw new Error("This browser does not support service workers.");
+  await loadMotionFeatures(); // lazily loaded animation chunk: fetch it now so collectBuildAssets sees it
   const urls = Array.from(new Set([...STATIC_EVENT_ASSETS, ...collectBuildAssets()]));
   await navigator.serviceWorker.register("/sw.js", { scope: "/" });
   const reg = await navigator.serviceWorker.ready;

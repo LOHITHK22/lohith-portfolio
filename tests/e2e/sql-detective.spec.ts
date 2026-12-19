@@ -114,7 +114,7 @@ test.describe("Data Quality Detective", () => {
 
     // Leaving the page terminates the worker.
     await page.getByRole("link", { name: "Projects" }).click();
-    await page.waitForURL(/#pipelinemedic$/);
+    await page.waitForURL(/\/developer#workspace$/);
     await expect.poll(() => workers.filter((w) => !w.closed).length).toBe(0);
   });
 
@@ -305,15 +305,15 @@ test.describe("Data Quality Detective", () => {
     await expect(page.getByTestId("sql-results").locator("tbody td").first()).toHaveText("1");
   });
 
-  test("homepage links to the playground without crowding the hero", async ({ page }) => {
-    await page.goto("/");
+  test("the AI Lab links to the playground without crowding the page", async ({ page }) => {
+    await page.goto("/explorer");
     const section = page.locator("#playground");
     await expect(section.getByRole("heading", { level: 2 })).toBeVisible();
     await expect(section.getByRole("link", { name: /Solve a SQL Mystery/ })).toHaveAttribute("href", ROUTE);
     // Incident Commander (Phase 2) is live; only the PRISM timeline is still upcoming.
     await expect(section.getByText("Coming next")).toHaveCount(1);
     expect(await noHorizontalOverflow(page)).toBe(true);
-    // The SQL engine is not loaded on the homepage.
+    // The SQL engine is not loaded until the challenge is opened.
     const wasm = await page.evaluate(() => performance.getEntriesByType("resource").some((r) => r.name.includes("/sqljs/")));
     expect(wasm).toBe(false);
   });

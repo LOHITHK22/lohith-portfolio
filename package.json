@@ -11,7 +11,6 @@
     "generate:event-audio": "tsx scripts/generate-event-audio.ts",
     "generate:event-assets": "tsx scripts/generate-event-assets.ts",
     "test:e2e": "playwright test",
-    "generate:prism-welcome": "tsx scripts/generate-prism-welcome.ts",
     "copy:sqljs": "node scripts/copy-sqljs.mjs"
   },
   "dependencies": {

@@ -2,13 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import OpenAI from "openai";
 import { buildSystemPrompt, VALID_SECTION_IDS, VALID_PROJECT_IDS } from "@/lib/portfolioContext";
 import { checkGlobalBudget, checkRateLimit } from "@/lib/askRateLimit";
-import { checkAskRequest, clientKey, parseQuestion } from "@/lib/askGuard";
+import { checkAskRequest, clientKey, parseMode, parseQuestion } from "@/lib/askGuard";
 
 const MAX_QUESTION_LENGTH = 300;
 const MAX_ANSWER_TOKENS = 300;
 
 type AskResponse = {
   answer: string;
+  /** true only when the model actually answered; false means a local canned reply. */
+  live: boolean;
   projectId: string | null;
   sectionId: string | null;
 };
@@ -17,7 +19,7 @@ type AskResponse = {
 const NO_STORE = { "Cache-Control": "no-store" };
 
 function fallbackResponse(answer: string): NextResponse<AskResponse> {
-  return NextResponse.json({ answer, projectId: null, sectionId: null }, { headers: NO_STORE });
+  return NextResponse.json({ answer, live: false, projectId: null, sectionId: null }, { headers: NO_STORE });
 }
 
 function errorResponse(status: number, error: string) {
@@ -69,7 +71,7 @@ export async function POST(req: NextRequest) {
       temperature: 0.3,
       response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: buildSystemPrompt() },
+        { role: "system", content: buildSystemPrompt(parseMode(text)) },
         { role: "user", content: question },
       ],
     });
@@ -98,7 +100,7 @@ export async function POST(req: NextRequest) {
         ? reply.section_id
         : null;
 
-    return NextResponse.json({ answer, projectId, sectionId } satisfies AskResponse, { headers: NO_STORE });
+    return NextResponse.json({ answer, live: true, projectId, sectionId } satisfies AskResponse, { headers: NO_STORE });
   } catch (err) {
     // Log the kind of failure only: never the error object, which can carry request details.
     const e = err as { name?: string; status?: number; code?: string };

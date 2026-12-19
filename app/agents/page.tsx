@@ -87,7 +87,7 @@ export default async function AgentsPage() {
           <p className="mt-3 max-w-3xl text-sm text-slate-400">
             Seven are deterministic Node.js scripts. PRISM can also ask Claude to refine its prompts, under a hard monthly
             spending cap. All of them are separate from the{" "}
-            <Link href="/#ai-team" className="text-teal hover:underline">narrated presentation characters</Link> on the homepage.
+            <Link href="/explorer#ai-team" className="text-teal hover:underline">narrated presentation characters</Link> in the AI Lab.
             Source: <a href={`${REPO}/tree/main/scripts/agents`} className="text-teal hover:underline" target="_blank" rel="noopener noreferrer">scripts/agents</a>.
           </p>
 

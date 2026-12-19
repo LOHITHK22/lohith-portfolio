@@ -425,11 +425,12 @@ test.describe("Agent HQ", () => {
       await cdp.send("HeapProfiler.collectGarbage");
       const { metrics } = await cdp.send("Performance.getMetrics");
       const m = Object.fromEntries(metrics.map((x: { name: string; value: number }) => [x.name, x.value]));
-      return { nodes: m.Nodes as number, listeners: m.JSEventListeners as number };
+      const live = await page.evaluate(() => document.getElementsByTagName("*").length);
+      return { nodes: m.Nodes as number, listeners: m.JSEventListeners as number, live };
     };
     await open(page);
-    const counts: { nodes: number; listeners: number }[] = [];
-    for (let i = 0; i < 6; i++) {
+    const counts: { nodes: number; listeners: number; live: number }[] = [];
+    for (let i = 0; i < 10; i++) {
       // Use the page as a visitor would: a meeting call and a selection, then leave and come back.
       await page.getByRole("button", { name: /^Quick meeting/ }).click();
       await agent(page, "sentinel").click();
@@ -442,10 +443,18 @@ test.describe("Agent HQ", () => {
       counts.push(await sample());
     }
     test.info().annotations.push({ type: "nodes/listeners per visit", description: JSON.stringify(counts) });
-    // After the first visits warm the caches, further visits add nothing.
-    const [a, b] = [counts[1], counts.at(-1)!];
-    expect(b.listeners - a.listeners).toBeLessThanOrEqual(2);
-    expect(b.nodes - a.nodes).toBeLessThanOrEqual(40);
+    // A single sample can land on a transient state: CI runs showed counts alternating between about 1,060,
+    // 1,110 and 1,775 nodes and back again (e.g. 1063, 1065, 1772, 1115, 1776, 1120), so comparing one sample
+    // with another failed at random without any growth. A leak is retained in every state, so it raises the
+    // floor: compare the lowest count of the last four visits with the lowest of visits 2 to 4 (the first
+    // warms the caches). Ten visits instead of six, so slow growth has more room to show.
+    const floor = (k: "nodes" | "listeners" | "live", from: number, to: number) => Math.min(...counts.slice(from, to).map((c) => c[k]));
+    const seen = `per visit: ${JSON.stringify(counts)}`;
+    expect(floor("listeners", 6, 10) - floor("listeners", 1, 4), seen).toBeLessThanOrEqual(2);
+    expect(floor("nodes", 6, 10) - floor("nodes", 1, 4), seen).toBeLessThanOrEqual(40);
+    expect(floor("live", 6, 10) - floor("live", 1, 4), seen).toBeLessThanOrEqual(40);
+    // And no visit is far above the floor: a transient state is bounded, it never accumulates.
+    for (const c of counts.slice(1)) expect(c.nodes - floor("nodes", 1, 10), seen).toBeLessThanOrEqual(1000);
   });
 });
 
@@ -476,19 +485,11 @@ test.describe("Agent HQ with reduced motion", () => {
   });
 });
 
-test.describe("Agent HQ and PRISM on the homepage", () => {
+test.describe("Agent HQ from the AI Lab", () => {
   test.beforeEach(async ({ page }) => instrument(page));
 
-  test("PRISM stops when Agent HQ announces narration", async ({ page }) => {
-    // PRISM's one autoplay attempt is allowed in this test browser.
-    await page.goto("/");
-    await expect.poll(() => playing(page), { timeout: 8000 }).toEqual(["/audio/prism/welcome.mp3"]);
-    await page.evaluate(() => window.dispatchEvent(new CustomEvent("site-audio-start", { detail: { owner: "agent-hq" } })));
-    await expect.poll(() => playing(page)).toEqual([]);
-  });
-
   test("the AI team section links to Agent HQ", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/explorer");
     await page.locator("#ai-team").getByRole("link", { name: /Agent HQ/ }).click();
     await expect(page).toHaveURL(/\/agent-hq$/);
     await expect(root(page)).toHaveAttribute("data-ready", "true");

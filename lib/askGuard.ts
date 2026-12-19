@@ -53,6 +53,19 @@ export function clientKey(headers: HeaderSource): string {
 }
 
 /** Parses the body text as `{ question: string }`; anything else is null. */
+const ASK_MODES = ["recruiter", "developer", "visitor", "explorer"] as const;
+export type AskMode = (typeof ASK_MODES)[number];
+
+/** The experience the visitor is in, if it is one of the four; anything else is ignored and never reaches the model. */
+export function parseMode(text: string): AskMode | null {
+  try {
+    const m = (JSON.parse(text) as { mode?: unknown })?.mode;
+    return ASK_MODES.includes(m as AskMode) ? (m as AskMode) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function parseQuestion(text: string): string | null {
   if (text.length > MAX_ASK_BODY_BYTES) return null;
   try {

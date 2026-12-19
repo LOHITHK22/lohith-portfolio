@@ -90,7 +90,7 @@ test("scanCode finds real unimported components in this repository", () => {
   assert.ok(code.fileCount > 20);
   assert.ok(Array.isArray(code.unused));
   for (const f of code.unused) assert.ok(f.startsWith("components/"));
-  assert.ok(!code.unused.includes("components/Hero.tsx"), "Hero is imported by the homepage");
+  assert.ok(!code.unused.includes("components/TeamSection.tsx"), "TeamSection is imported by /explorer");
 });
 
 const llm = { ...config.prism.llm };

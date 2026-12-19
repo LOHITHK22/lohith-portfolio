@@ -366,10 +366,11 @@ test.describe("offline", () => {
 test.describe("existing pages still work", () => {
   test("home, career fair mode, recruiter page and a case study render", async ({ page }) => {
     const errors = collectConsoleErrors(page);
-    await page.goto("/");
+    await page.goto("/?intro=skip");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    // Printed career-fair QR codes still land on the recruiter view.
     await page.goto("/?careerfair=true");
-    await expect(page.getByText("Career Fair Mode")).toBeVisible();
+    await expect(page).toHaveURL(/\/recruiter\?careerfair=true$/);
     await page.goto("/recruiter");
     await expect(page.locator("main, body").first()).toContainText("Lohith");
     await page.goto("/projects/pipelinemedic-ai");

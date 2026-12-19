@@ -1,0 +1,214 @@
+# Phase 4.7 review package: memory (the approved Phase 4.5 build vs this branch), before/after screenshots at the
+# same viewports and timestamps, Lighthouse for both, full-resolution walkthrough recordings, the agent
+# dashboard from the autonomous-engineering branch, and the three rendered cuts, bundled as one artifact.
+# Reads only; deploys nothing, changes no schedule or secret, makes no model call.
+name: Phase 4.7 review
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/cinematic-portfolio-v2]
+    paths:
+      - .github/workflows/phase47-review.yml
+      - scripts/record-review.mjs
+      - scripts/assets/intro-memory.mjs
+      - public/video/intro-v3/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase47-review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    name: "${{ matrix.label }} - memory, screenshots, Lighthouse"
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { label: phase-4.7-approved, ref: 71c5fd8e84401364a4b2c58b0a13c772947cd289 }  # the build approved in Phase 4.7
+          - { label: phase-4.8, ref: "" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: tools, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { path: site, ref: "${{ matrix.ref }}", persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm, cache-dependency-path: site/package-lock.json }
+      - name: Build
+        working-directory: site
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          # The same measuring scripts for both builds.
+          cp ../tools/scripts/assets/intro-memory.mjs scripts/assets/
+          cp ../tools/scripts/capture-v2.mjs scripts/
+          npx next start -p 3100 > ../server.log 2>&1 &
+          npx --yes wait-on@8 -t 60000 http://localhost:3100/recruiter
+      - name: Memory (before, peak, end, Skip, navigation, 20 replays)
+        working-directory: site
+        run: |
+          node scripts/assets/intro-memory.mjs http://localhost:3100 ../out/memory ${{ matrix.label }} 20
+          echo "### Memory, ${{ matrix.label }}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Screenshots (320 to 3840, intro at fixed timestamps)
+        if: always()
+        working-directory: site
+        run: node scripts/capture-v2.mjs http://localhost:3100 ../out/screenshots
+      - name: Lighthouse (median of 3, mobile and desktop)
+        if: always()
+        working-directory: site
+        run: |
+          mkdir -p ../out/lighthouse
+          CHROME=$(command -v google-chrome)
+          for p in home recruiter developer visitor explorer; do
+            url="http://localhost:3100/$p"; [ "$p" = home ] && url="http://localhost:3100/"
+            for ff in mobile desktop; do
+              preset=""; [ "$ff" = desktop ] && preset="--preset=desktop"
+              for i in 1 2 3; do
+                CHROME_PATH=$CHROME npx --yes lighthouse@12 "$url" $preset --quiet \
+                  --chrome-flags="--headless=new --no-sandbox" \
+                  --output=json --output=html --output-path="../out/lighthouse/$p-$ff-run$i" || echo "lighthouse failed for $p $ff run $i"
+              done
+            done
+          done
+          node ../tools/scripts/ci/lighthouse-summary.mjs ../out/lighthouse | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: review-${{ matrix.label }}
+          path: |
+            out/
+            server.log
+          retention-days: 90
+
+  recordings:
+    name: Walkthrough recordings (this branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - name: Record
+        run: |
+          npx playwright install ffmpeg
+          npx next start -p 3100 > server.log 2>&1 &
+          npx --yes wait-on@8 -t 60000 http://localhost:3100/recruiter
+          node scripts/record-review.mjs http://localhost:3100 out/recordings \
+            01-intro-4k-3840x2160 02-intro-mobile-390x844@3x 03-intro-to-selector-transition-1920 \
+            04-recruiter-1920 05-developer-1920 06-visitor-1920 07-ai-lab-1920 08-phone-experiences-390x844@3x \
+            09-agent-dashboard-1920 10-selector-phone-390x844@3x 11-intro-desktop-1440x900
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: review-recordings
+          path: |
+            out/
+            server.log
+          retention-days: 90
+
+  agents:
+    name: Agent dashboard (autonomous-engineering branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: tools, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { path: site, ref: feat/autonomous-engineering, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm, cache-dependency-path: site/package-lock.json }
+      - name: Build and record
+        working-directory: site
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npx playwright install ffmpeg
+          cp ../tools/scripts/record-review.mjs scripts/
+          npx next start -p 3100 > ../server.log 2>&1 &
+          npx --yes wait-on@8 -t 60000 http://localhost:3100/agents
+          node scripts/record-review.mjs http://localhost:3100 ../out/recordings 09-agent-dashboard-1920
+          node -e '
+            const { chromium } = require("@playwright/test");
+            (async () => {
+              const b = await chromium.launch({ channel: "chrome" });
+              for (const [w, h] of [[1440, 900], [390, 844]]) {
+                const p = await b.newPage({ viewport: { width: w, height: h } });
+                await p.goto("http://localhost:3100/agents", { waitUntil: "networkidle" });
+                await p.screenshot({ path: `../out/agents-${w}.png`, fullPage: true });
+              }
+              await b.close();
+            })();'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: review-agents
+          path: |
+            out/
+            server.log
+          retention-days: 90
+
+  independent:
+    name: NOVA and PRISM (read-only, agents branch scripts)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      # NOVA and PRISM exactly as they are on the agents branch: their configuration and the PRISM reference
+      # are read, never changed. NOVA expects the approved cut B film (Phase 4.8).
+      - uses: actions/checkout@v4
+        with: { ref: feat/autonomous-engineering, path: agent, persist-credentials: false }
+      - name: NOVA (intro) and PRISM compare (live site before, this build after)
+        run: |
+          npx next start -p 3100 > server.log 2>&1 &
+          npx --yes wait-on@8 -t 60000 http://localhost:3100/recruiter
+          node agent/scripts/agents/nova-intro.mjs --site http://localhost:3100 --out out/nova || echo "::warning::NOVA exited non-zero"
+          node agent/scripts/agents/prism-compare.mjs --head=http://localhost:3100 --out=out/prism || echo "::warning::PRISM compare exited non-zero"
+          [ -f out/prism/report.md ] && cat out/prism/report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: review-nova-prism
+          path: |
+            out/
+            server.log
+          retention-days: 90
+
+  package:
+    name: Review package
+    needs: [compare, recordings, agents, independent]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: pkg, pattern: review-* }
+      - name: Add the three rendered cuts (latest successful intro v3 run on this branch)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          run=$(gh run list -R "$REPO" --workflow intro-v3.yml --branch feat/cinematic-portfolio-v2 --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "intro v3 run: $run" | tee pkg/films-source.txt
+          for c in a-2160 a-portrait b-2160 b-portrait c-2160 c-portrait; do
+            gh run download "$run" -R "$REPO" -n "intro-v3-$c" -D "pkg/films/$c" || echo "missing intro-v3-$c" | tee -a pkg/films-source.txt
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase47-review-package
+          path: pkg/
+          retention-days: 90

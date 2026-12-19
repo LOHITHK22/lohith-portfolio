@@ -1,0 +1,92 @@
+# Builds generated media from sources in assets/source: the intro film (subject matte + baked wordmark +
+# desktop/mobile encodes + posters) and the subset fonts. Outputs are uploaded as an artifact for review and
+# committed by hand; nothing is deployed. Read-only, no secrets, no paid services (models are open weights).
+name: asset build
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "assets/source/**"
+      - "scripts/assets/build-intro.py"
+      - "scripts/assets/subset-fonts.py"
+      - ".github/workflows/asset-build.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: asset-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # BiRefNet takes ~23 s a frame on a CPU runner (302 frames ~ 2 h), so the mattes are split over parallel
+  # shards; each shard is cached on its own, so a rerun only redoes shards that did not finish.
+  matte:
+    if: github.head_ref == 'feat/cinematic-portfolio-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -q "rembg[cpu]>=2.0.60,<3" pillow numpy opencv-python-headless
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.rembg
+            build/matte-cache
+          key: intro-matte-v2-${{ matrix.shard }}-of-8-${{ hashFiles('assets/source/lohith-intro.mp4') }}
+      - run: python scripts/assets/build-intro.py --shard ${{ matrix.shard }}/8
+      - uses: actions/upload-artifact@v4
+        with:
+          name: matte-${{ matrix.shard }}
+          retention-days: 3
+          path: build/matte-cache/
+
+  build:
+    needs: matte
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          pip install -q "fonttools[woff]>=4.50" pillow numpy opencv-python-headless
+      - name: Subset fonts
+        run: python scripts/assets/subset-fonts.py
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: matte-*
+          merge-multiple: true
+          path: build/matte-cache
+      - name: Build intro film
+        run: python scripts/assets/build-intro.py
+      - name: Summary
+        run: |
+          echo '### Fonts' >> "$GITHUB_STEP_SUMMARY"; echo '```json' >> "$GITHUB_STEP_SUMMARY"; cat build/font-report.json >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"
+          echo '### Intro' >> "$GITHUB_STEP_SUMMARY"; echo '```json' >> "$GITHUB_STEP_SUMMARY"; cat build/intro/report.json >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: intro-assets
+          retention-days: 14
+          path: |
+            public/video/
+            public/images/intro/
+            app/fonts/*.woff2
+            build/font-report.json
+            build/intro/report.json
+            build/intro/sheet-*.png
+            build/intro/matte-check.png

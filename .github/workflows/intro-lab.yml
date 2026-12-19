@@ -1,0 +1,169 @@
+# Intro film quality lab: native-resolution encode ladders, objective metrics, and the two studio designs
+# (A silver, B champagne) next to the current film, with comparison films and page recordings. Review only:
+# nothing is committed, deployed or written to public/ in the repository. Read-only token, no secrets.
+name: intro lab
+
+on:
+  push:
+    branches: [feat/cinematic-portfolio-v2]
+    paths:
+      - "scripts/assets/intro_lab.py"
+      - "scripts/assets/intro-lab-browser.mjs"
+      - "scripts/assets/intro-probe.mjs"
+      - "scripts/assets/intro_compare_report.py"
+      - ".github/workflows/intro-lab.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read # to download the mattes from the asset build's artifacts
+
+concurrency:
+  group: intro-lab-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        design: [current, a, b]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          pip install -q "fonttools[woff]>=4.50" pillow numpy opencv-python-headless
+          # VMAF only if the distribution's ffmpeg has it; SSIM, PSNR and region metrics always run.
+          ffmpeg -hide_banner -filters | grep -q libvmaf && echo "FFMPEG_VMAF=ffmpeg" >> "$GITHUB_ENV" || echo "::notice::ffmpeg without libvmaf: VMAF skipped"
+      - name: Mattes from the latest successful asset build (computed once by BiRefNet, not recomputed)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow asset-build.yml --branch feat/cinematic-portfolio-v2 --status success -L 1 --json databaseId -q '.[0].databaseId')
+          echo "asset build run: $id"
+          gh run download "$id" -R "$GITHUB_REPOSITORY" -p 'matte-*' -D build/parts
+          mkdir -p build/mattes && find build/parts -name '*.png' -exec cp {} build/mattes/ \;
+          echo "mattes: $(ls build/mattes | wc -l)"
+      - name: Composite, encode, measure (${{ matrix.design }})
+        run: python scripts/assets/intro_lab.py --design ${{ matrix.design }} --mattes build/mattes --out build/lab/${{ matrix.design }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: intro-lab-${{ matrix.design }}
+          retention-days: 14
+          path: build/lab/${{ matrix.design }}/
+
+  compare:
+    needs: lab
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          npm ci
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core > /dev/null
+          pip install -q pillow numpy opencv-python-headless
+          npx playwright install ffmpeg
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: intro-lab-*
+          path: build/lab
+      - name: Side-by-side films (current | A CRF 19 | A CRF 23 | B CRF 19)
+        run: |
+          mkdir -p out/recordings
+          font=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+          lbl() { echo "drawtext=fontfile=$font:text='$1':x=16:y=16:fontsize=$2:fontcolor=white:box=1:boxcolor=black@0.55:boxborderw=8"; }
+          L=build/lab; C=$L/intro-lab-current; A=$L/intro-lab-a; B=$L/intro-lab-b
+          enc() { ffmpeg -loglevel error -y "$@" -c:v libx264 -crf 14 -preset slow -pix_fmt yuv420p; }
+          # Each tile is scaled the way a 1920 screen shows it; tiles are halved only to fit four in one frame.
+          enc -i $C/desktop/shipped.webm -i $A/desktop/h264-crf19.mp4 -i $A/desktop/h264-crf23-baseline.mp4 -i $B/desktop/h264-crf19.mp4 \
+            -filter_complex "[0]scale=960:540,$(lbl 'Current (shipped)' 20)[p];[1]scale=960:540,$(lbl 'A CRF 19' 20)[q];[2]scale=960:540,$(lbl 'A CRF 23' 20)[r];[3]scale=960:540,$(lbl 'B CRF 19' 20)[s];[p][q][r][s]xstack=inputs=4:layout=0_0|w0_0|0_h0|w0_h0" \
+            out/compare-desktop-4up.mp4
+          enc -i $C/mobile/shipped.webm -i $A/mobile/h264-crf19.mp4 -i $A/mobile/h264-crf24-baseline.mp4 -i $B/mobile/h264-crf19.mp4 \
+            -filter_complex "[0]$(lbl 'Current' 22)[p];[1]$(lbl 'A CRF 19' 22)[q];[2]$(lbl 'A CRF 24' 22)[r];[3]$(lbl 'B CRF 19' 22)[s];[p][q][r][s]hstack=4" \
+            out/compare-mobile-4up.mp4
+          # 1:1 pixels, centre crop: the CRF 19 vs CRF 23 decision, and A vs B at the same quality.
+          enc -i $A/desktop/h264-crf19.mp4 -i $A/desktop/h264-crf23-baseline.mp4 \
+            -filter_complex "[0]crop=760:1080:580:0,$(lbl 'A CRF 19' 20)[x];[1]crop=760:1080:580:0,$(lbl 'A CRF 23' 20)[y];[x][y]hstack" out/compare-a-crf19-vs-crf23.mp4
+          enc -i $A/desktop/h264-crf19.mp4 -i $B/desktop/h264-crf19.mp4 \
+            -filter_complex "[0]crop=760:1080:580:0,$(lbl 'A CRF 19' 20)[x];[1]crop=760:1080:580:0,$(lbl 'B CRF 19' 20)[y];[x][y]hstack" out/compare-a-vs-b-crf19.mp4
+      - name: Sunglasses-touch accent timing (letter-band brightness per frame)
+        run: |
+          python - <<'PY'
+          import json, re, subprocess
+          L = "build/lab"
+          files = {"current/desktop": f"{L}/intro-lab-current/desktop/shipped.webm", "current/mobile": f"{L}/intro-lab-current/mobile/shipped.webm",
+                   "a-crf19/desktop": f"{L}/intro-lab-a/desktop/h264-crf19.mp4", "a-crf19/mobile": f"{L}/intro-lab-a/mobile/h264-crf19.mp4",
+                   "a-crf23/desktop": f"{L}/intro-lab-a/desktop/h264-crf23-baseline.mp4", "a-crf23/mobile": f"{L}/intro-lab-a/mobile/h264-crf24-baseline.mp4",
+                   "b-crf19/desktop": f"{L}/intro-lab-b/desktop/h264-crf19.mp4", "b-crf19/mobile": f"{L}/intro-lab-b/mobile/h264-crf19.mp4"}
+          out = {}
+          for k, f in files.items():
+              # Upper band where LOHITH sits; the accent is a swell of light on the letters and the backdrop.
+              r = subprocess.run(["ffmpeg", "-i", f, "-vf", "crop=iw:ih*0.45:0:ih*0.08,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-", "-f", "null", "-"], capture_output=True, text=True)
+              y = [float(v) for v in re.findall(r"YAVG=([\d.]+)", r.stdout)]
+              win = [(i / 30, v) for i, v in enumerate(y) if 2.4 <= i / 30 <= 4.6]
+              base = sorted(v for i, v in enumerate(y) if 2.0 <= i / 30 <= 2.6)
+              peak = max(win, key=lambda p: p[1]) if win else (None, None)
+              out[k] = {"peak_s": round(peak[0], 2) if peak[0] is not None else None, "gain": round(peak[1] - base[len(base) // 2], 2) if base and peak[1] is not None else None}
+          json.dump(out, open("out/accent.json", "w"), indent=1)
+          print(json.dumps(out, indent=1))
+          PY
+      - name: Browser startup and playback (Chrome, throttled network)
+        run: |
+          (cd build/lab && python -m http.server 8123 > /dev/null 2>&1 &)
+          sleep 1
+          node scripts/assets/intro-lab-browser.mjs media http://localhost:8123 build/lab out/browser.json
+      - name: Real page, four variants (runner workspace only, never committed)
+        run: |
+          # 1. As shipped.
+          npm run build
+          npx next start -p 3100 > out/server.log 2>&1 &
+          npx --yes wait-on@8 -t 60000 http://localhost:3100/recruiter
+          node scripts/assets/intro-lab-browser.mjs page http://localhost:3100 out/recordings current
+          fuser -k 3100/tcp || true; sleep 2
+          # 2. H.264 variants: the player prefers WebM, so drop the WebM renditions to play exactly the encode under test.
+          sed -i -E '/src: "\/video\/intro-(desktop|mobile)\.webm"/d' components/cinematic/introMedia.ts
+          if grep -q 'intro-.*\.webm' components/cinematic/introMedia.ts; then exit 1; fi
+          npm run build
+          npx next start -p 3100 >> out/server.log 2>&1 &
+          npx --yes wait-on@8 -t 60000 http://localhost:3100/recruiter
+          put() { cp "$1/desktop/$2.mp4" public/video/intro-desktop.mp4; cp "$1/mobile/$3.mp4" public/video/intro-mobile.mp4; cp $1/posters/*.webp public/images/intro/; }
+          put build/lab/intro-lab-a h264-crf19 h264-crf19 && node scripts/assets/intro-lab-browser.mjs page http://localhost:3100 out/recordings a-crf19
+          put build/lab/intro-lab-a h264-crf23-baseline h264-crf24-baseline && node scripts/assets/intro-lab-browser.mjs page http://localhost:3100 out/recordings a-crf23
+          put build/lab/intro-lab-b h264-crf19 h264-crf19 && node scripts/assets/intro-lab-browser.mjs page http://localhost:3100 out/recordings b-crf19
+          for f in out/recordings/*.webm; do ffmpeg -loglevel error -y -i "$f" -vf "fps=2,scale=360:-1,tile=6x4:padding=4" -frames:v 1 "${f%.webm}-sheet.png"; done
+          cp out/recordings/page-metrics.json out/page-metrics.json
+      - name: Report
+        if: always()
+        run: |
+          for d in current a b; do
+            s=build/lab/intro-lab-$d
+            [ -d $s ] || continue
+            cp -r $s/crops out/crops-$d
+            for f in $s/sheet-*.png; do cp "$f" "out/$d-$(basename "$f")"; done
+            cp $s/metrics.json out/metrics-$d.json
+          done
+          python scripts/assets/intro_lab.py --summarize build/lab --browser out/browser.json > out/summary.md || true
+          python scripts/assets/intro_compare_report.py out | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: intro-lab-comparison
+          retention-days: 14
+          path: out/

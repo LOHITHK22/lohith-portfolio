@@ -1,0 +1,145 @@
+# Verification for the cinematic portfolio v2 branch: full e2e suite, Lighthouse and review screenshots,
+# all against a production build inside the runner. Read-only: no deploys, no secrets, no paid APIs.
+name: v2 verification
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      visual_only:
+        description: "Skip the e2e job (Lighthouse, screenshots and recordings only)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v2-verification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: Lint, types, unit tests, build, full e2e
+    if: (github.event_name == 'workflow_dispatch' && !inputs.visual_only) || github.head_ref == 'feat/cinematic-portfolio-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npx tsc --noEmit
+      - run: node --test scripts/agents/tests/*.test.mjs scripts/security/tests/*.test.mjs
+      - run: npm run build
+      - name: Playwright (all 233+ tests, desktop + mobile projects)
+        id: e2e
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-report/results.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-html
+          PLAYWRIGHT_HTML_OPEN: never
+        run: npx playwright test --reporter=list,json,html
+      - name: Command menu, 30 cold loads each (no retries)
+        if: always()
+        run: npx playwright test tests/e2e/v2-experiences.spec.ts -g "command menu" --project=desktop-chrome --repeat-each=30 --retries=0 --reporter=line
+      - name: Test totals
+        if: always()
+        run: |
+          node -e '
+            const fs = require("fs");
+            if (!fs.existsSync("playwright-report/results.json")) { console.log("no results.json"); process.exit(0); }
+            const s = require("./playwright-report/results.json").stats;
+            const line = `Playwright: ${s.expected} passed, ${s.unexpected} failed, ${s.flaky} flaky, ${s.skipped} skipped (${Math.round(s.duration / 1000)} s)`;
+            console.log(line);
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${line}\n`);
+          '
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-report
+          path: |
+            playwright-html/
+            playwright-report/
+            test-results/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  visual:
+    name: Lighthouse and screenshots
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'feat/cinematic-portfolio-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - name: Start production server
+        run: |
+          npx next start -p 3100 > server.log 2>&1 &
+          npx --yes wait-on@8 -t 60000 http://localhost:3100/recruiter
+      - name: Lighthouse (mobile and desktop)
+        run: |
+          mkdir -p artifacts/lighthouse
+          CHROME=$(command -v google-chrome)
+          for p in recruiter developer visitor explorer home; do
+            url="http://localhost:3100/$p"; [ "$p" = home ] && url="http://localhost:3100/"
+            for ff in mobile desktop; do
+              preset=""; [ "$ff" = desktop ] && preset="--preset=desktop"
+              # Three runs per page: shared runners are noisy; the summary reports the median run.
+              for i in 1 2 3; do
+                CHROME_PATH=$CHROME npx --yes lighthouse@12 "$url" $preset --quiet \
+                  --chrome-flags="--headless=new --no-sandbox" \
+                  --output=json --output=html --output-path="artifacts/lighthouse/$p-$ff-run$i" || echo "lighthouse failed for $p $ff run $i"
+              done
+            done
+          done
+          node scripts/ci/lighthouse-summary.mjs artifacts/lighthouse | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Screenshots (320, 390, 430, 768, 1440, 1920)
+        run: node scripts/capture-v2.mjs http://localhost:3100 artifacts/screenshots
+      - name: Recordings and contact sheets
+        if: always()
+        run: |
+          npx playwright install ffmpeg   # Playwright's own build, needed to record video
+          sudo apt-get install -y -qq ffmpeg > /dev/null   # system ffmpeg, for the contact sheets
+          node scripts/record-v2.mjs http://localhost:3100 artifacts/recordings
+          # One contact sheet per recording (2 frames a second) so the motion can be reviewed as images.
+          for f in artifacts/recordings/*.webm; do
+            ffmpeg -loglevel error -y -i "$f" -vf "fps=2,scale=360:-1,tile=6x8:padding=4" -frames:v 1 "${f%.webm}-sheet.png"
+          done
+          echo '### Long animation frames per recording' >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"; cat artifacts/recordings/frames.json >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recordings
+          path: artifacts/recordings/
+          retention-days: 14
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse
+          path: artifacts/lighthouse/
+          retention-days: 14
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: |
+            artifacts/screenshots/
+            server.log
+          retention-days: 14
+          if-no-files-found: ignore
