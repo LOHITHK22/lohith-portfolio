@@ -239,7 +239,8 @@ test.describe(`/agents (${SCENARIO})`, () => {
         }
         await expect(card(id).getByTestId("last-success"), name).toHaveText(expected);
       }
-      const entries = (ledger?.entries ?? []).filter((e: { trigger: string }) => e.trigger !== "local");
+      // The page counts operational runs only; tests and demonstrations are listed apart.
+      const entries = (ledger?.entries ?? []).filter((e: { trigger: string; kind?: string }) => e.trigger !== "local" && (!e.kind || e.kind === "operational"));
       const ok = entries.find((e: { errors: string[]; outcome: string }) => !e.errors.length && !e.outcome.startsWith("stopped"));
       for (const id of ["mend", "atlas", "echo"]) await expect(card(id).getByTestId("last-success")).toHaveText(ok ? utc(ok.at) : "None recorded");
       await expect(page.getByTestId("ledger-entry")).toHaveCount(Math.min(entries.length, 8));
