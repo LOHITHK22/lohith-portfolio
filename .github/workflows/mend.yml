@@ -8,6 +8,11 @@ name: MEND
 
 on:
   workflow_dispatch:
+    inputs:
+      demo_branch:
+        description: "Demonstration only: an isolated demo/* test branch with a known harmless defect. MEND builds and serves it inside the job (never production), repairs against it, and the draft PR targets that branch, never main. Empty = the live site and main."
+        type: string
+        default: ""
   schedule:
     - cron: "41 10 * * 1" # Mondays 10:41 UTC; runs only when MEND_SCHEDULE_ENABLED is "true"
   push:
@@ -30,12 +35,15 @@ env:
   # not one already running. Detection still runs; nothing is repaired, pushed or proposed. See
   # docs/AUTONOMY_SECURITY.md.
   AUTONOMY_EMERGENCY_STOP: ${{ vars.AUTONOMY_EMERGENCY_STOP }}
+  DEMO_BRANCH: ${{ inputs.demo_branch || '' }}
+  # Demonstrations: repairs target the demo branch, open no issues, and are recorded as kind "demonstration".
+  MEND_ARGS: ${{ inputs.demo_branch && format('--base-branch {0} --no-issues true', inputs.demo_branch) || '' }}
 
 jobs:
   detect:
     if: github.event_name != 'schedule' || vars.MEND_SCHEDULE_ENABLED == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     permissions:
       contents: read # also lists agent/mend-* branches (a repair already parked on a branch)
       pull-requests: read # ATLAS checks open PRs so it never duplicates or competes with work under review
@@ -49,8 +57,19 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
+      - name: "Demonstration: build and serve the demo branch inside this job (not production)"
+        if: env.DEMO_BRANCH != ''
+        run: |
+          case "$DEMO_BRANCH" in demo/*) ;; *) echo "demo_branch must be demo/*"; exit 1;; esac
+          git clone -q --depth 1 --branch "$DEMO_BRANCH" "https://github.com/${{ github.repository }}.git" demo-site
+          cd demo-site && npm ci --no-audit --no-fund > ../demo-npm.log 2>&1
+          NEXT_PUBLIC_SITE_URL= npx next build > ../demo-build.log 2>&1 || (tail -40 ../demo-build.log; exit 1)
+          NEXT_PUBLIC_SITE_URL= npx next start -p 3300 > ../demo-server.log 2>&1 &
+          npx --yes wait-on@8 -t 60000 http://localhost:3300/
       - id: detect
-        run: node scripts/agents/mend/run.mjs detect --out mend
+        run: |
+          if [ -n "$DEMO_BRANCH" ]; then EXTRA="--target demo-site --base http://localhost:3300"; fi
+          node scripts/agents/mend/run.mjs detect --out mend $MEND_ARGS $EXTRA
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
       - uses: actions/upload-artifact@v4
         with: { name: mend-1-detect, path: mend/ }
@@ -68,7 +87,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/download-artifact@v4
         with: { pattern: mend-*, merge-multiple: true, path: mend }
-      - run: node scripts/agents/mend/run.mjs task --out mend
+      - run: node scripts/agents/mend/run.mjs task --out mend $MEND_ARGS
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
       - uses: actions/upload-artifact@v4
         with: { name: mend-2-task, path: mend/task.json }
@@ -126,12 +145,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { path: agent, persist-credentials: false }
+      # With the restricted GitHub App (vars.MEND_APP_CLIENT_ID + secrets.MEND_APP_PRIVATE_KEY), two short-lived
+      # installation tokens: one can only push the repair branch, the other can only open the draft PR. PRs opened
+      # by an App trigger CI; without the App, GITHUB_TOKEN pushes and the PR text is published instead.
+      - id: app-branch
+        if: vars.MEND_APP_CLIENT_ID != ''
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.MEND_APP_CLIENT_ID }}
+          private-key: ${{ secrets.MEND_APP_PRIVATE_KEY }}
+          repositories: lohith-portfolio
+          permission-contents: write
+      - id: app-pr
+        if: vars.MEND_APP_CLIENT_ID != ''
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.MEND_APP_CLIENT_ID }}
+          private-key: ${{ secrets.MEND_APP_PRIVATE_KEY }}
+          repositories: lohith-portfolio
+          permission-pull-requests: write
+          permission-contents: read
       - uses: actions/checkout@v4
-        with: { ref: "${{ needs.detect.outputs.base }}", path: target } # publish.mjs re-checks main is still this commit
+        with: { ref: "${{ needs.detect.outputs.base }}", path: target, token: "${{ steps.app-branch.outputs.token || github.token }}" } # publish.mjs re-checks the base is still this commit
       - uses: actions/download-artifact@v4
         with: { pattern: mend-*, merge-multiple: true, path: mend }
-      - run: node agent/scripts/agents/mend/run.mjs propose --target target --out mend
-        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+      - run: node agent/scripts/agents/mend/run.mjs propose --target target --out mend $MEND_ARGS
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}", PR_GH_TOKEN: "${{ steps.app-pr.outputs.token }}" }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: mend-5-propose, path: mend/ }
@@ -156,6 +195,6 @@ jobs:
         with: { node-version: 20 }
       - uses: actions/download-artifact@v4
         with: { pattern: mend-*, merge-multiple: true, path: mend }
-      - run: node agent/scripts/agents/mend/run.mjs record --out mend --data data --publish true
+      - run: node agent/scripts/agents/mend/run.mjs record --out mend --data data --publish true --kind "${{ inputs.demo_branch && 'demonstration' || '' }}"
       - uses: actions/upload-artifact@v4
         with: { name: mend-6-record, path: mend/ledger-entry.json }

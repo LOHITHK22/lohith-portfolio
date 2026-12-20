@@ -203,3 +203,16 @@ test("the stop is read live, every time, and an unavailable state fails closed",
   assert.equal(readStop({ control, env: { AUTONOMY_EMERGENCY_STOP: "TRUE" } }).stopped, true, "start-time variable");
   assert.equal(readStop({ control, policyStopped: true }).stopped, true, "config file");
 });
+
+test("a demonstration publishes against its demo/* base branch and checks that branch, not main", () => {
+  const r = repo();
+  r.raw("push", "-q", "origin", `${r.base}:refs/heads/demo/site-url`);
+  r.raw("commit", "-q", "--allow-empty", "-m", "main moved on (irrelevant to the demo)");
+  r.raw("push", "-q", "origin", "HEAD:refs/heads/main");
+  r.raw("reset", "-q", "--hard", r.base);
+  const res = publish(r.opts({ baseBranch: "demo/site-url" }));
+  assert.equal(res.published, true, res.reasons.join("; "));
+  r.raw("push", "-q", "origin", `${r.raw("commit-tree", `${r.base}^{tree}`, "-p", r.base, "-m", "demo moved")}:refs/heads/demo/site-url`);
+  const stale = publish(r.opts({ baseBranch: "demo/site-url", executionId: "gh-300-1" }));
+  assert.match(stale.reasons.join(), /demo\/site-url moved .* fresh verification required/);
+});

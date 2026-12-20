@@ -55,6 +55,7 @@ const OUTCOME: Record<LedgerEntry["outcome"], { label: string; tone: Tone }> = {
   "nothing-to-repair": { label: "Nothing to repair", tone: undefined },
   "stopped-before-repair": { label: "Stopped before repair", tone: "warn" },
   "stopped-before-evaluation": { label: "Stopped before evaluation", tone: "warn" },
+  blocked: { label: "Blocked (emergency stop or publication check)", tone: "warn" },
 };
 
 const utc = (iso?: string | null) => (iso ? `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC` : "n/a");
@@ -299,6 +300,23 @@ export default async function AgentsPage() {
               <p className="sub" data-testid="eng-empty">
                 {taskData.error ? `Engineering tasks could not be loaded (${taskData.error}).` : "No engineering tasks recorded yet: the repair pipeline has not published a typed task."}
               </p>
+            )}
+            {improvements.demonstrations.length > 0 && (
+              <div data-testid="eng-demos">
+                <h3>Demonstrations</h3>
+                <p className="sub">Controlled runs on an isolated demo/* test branch with a known harmless defect. They are not production repairs and are not counted above.</p>
+                <ul className="ops-tasks">
+                  {improvements.demonstrations.slice(-5).reverse().map((d) => (
+                    <li key={d.id} data-testid="eng-demo" data-outcome={d.outcome}>
+                      {utc(d.at)} · {d.outcome}
+                      {d.stop ? ` · emergency stop at ${d.stop.checkpoint}` : ""}
+                      {d.branch ? ` · branch ${d.branch}` : ""}
+                      {d.pr ? <> · <a href={d.pr}>draft PR</a></> : ""}
+                      {d.runUrl ? <> · <a href={d.runUrl}>run</a></> : ""}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
           </section>
 

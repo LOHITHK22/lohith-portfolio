@@ -127,7 +127,7 @@ export type LedgerEntry = {
   implementation: { repair: string; files: string[]; changedLines: number | null } | null;
   verification: { checks: Record<string, boolean>; attempts: Record<string, number>; findingsAfter: number | null } | null;
   comparison: { resolved: string[]; remaining: string[]; regressions: string[] } | null;
-  outcome: "proposed" | "approved-not-pushed" | "verified-not-proposed" | "rejected" | "nothing-to-repair" | "stopped-before-repair" | "stopped-before-evaluation";
+  outcome: "proposed" | "approved-not-pushed" | "verified-not-proposed" | "rejected" | "nothing-to-repair" | "stopped-before-repair" | "stopped-before-evaluation" | "blocked";
   reasons: string[];
   pr: string | null;
   branch: string | null;
@@ -138,6 +138,8 @@ export type LedgerEntry = {
   durationMs?: number | null;
   verifier?: { pass: boolean; reasons: string[]; files: string[]; changedLines: number; commit: string | null } | null;
   gate?: { allowed: boolean; reasons: string[] } | null;
+  // Phase 5.1: the emergency-stop checkpoint that halted the run, if any.
+  stop?: { checkpoint: string; reason: string; at: string } | null;
 };
 
 type PrState = "OPEN" | "MERGED" | "CLOSED" | "UNKNOWN";
@@ -147,7 +149,9 @@ export async function getImprovements() {
   const { data, error } = await fetchData<{ updatedAt: string; entries: LedgerEntry[]; prStates?: Record<string, PrState> }>("improvements/history.json");
   const all = (data?.entries ?? []).filter((e) => e.trigger !== "local");
   const entries = all.filter((e) => !e.kind || e.kind === "operational");
-  return { entries, nonOperational: all.length - entries.length, prStates: data?.prStates ?? {}, error };
+  // Demonstrations (isolated demo/* test branches) are shown separately and never counted as production repairs.
+  const demonstrations = all.filter((e) => e.kind === "demonstration");
+  return { entries, nonOperational: all.length - entries.length, demonstrations, prStates: data?.prStates ?? {}, error };
 }
 
 export type EngineeringTask = {

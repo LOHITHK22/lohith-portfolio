@@ -93,15 +93,15 @@ function ownCommit(git, sha, { tree, base, executionId }) {
  *  competing()  fresh list of other open PRs / branches that already address this defect (strings)
  *  findPr(b) / createPr(b)   the existing draft PR for branch b, or create one (may throw: permissions)
  */
-export function publish({ git, remote = "origin", base, patch, patchFile, verified, task, repair, executionId, at, message, stop, competing = () => [], findPr = () => null, createPr = () => null }) {
+export function publish({ git, remote = "origin", baseBranch = "main", base, patch, patchFile, verified, task, repair, executionId, at, message, stop, competing = () => [], findPr = () => null, createPr = () => null }) {
   const result = (o) => ({ published: false, branch: null, commit: null, reused: false, pr: null, reasons: [], ...o });
   let s = stop("before-publication-checks");
   if (s.stopped) return result({ stage: "before-publication-checks", stopped: true, reasons: [s.reason] });
 
   const reasons = [];
   if (!verified?.base || verified.base !== base) reasons.push(`verification is bound to ${verified?.base ?? "no commit"}, the planned base is ${base}`);
-  const main = remoteSha(git, remote, "refs/heads/main");
-  if (main !== base) reasons.push(`main moved from ${base} to ${main ?? "nothing"}: the verification is stale, fresh verification required`);
+  const main = remoteSha(git, remote, `refs/heads/${baseBranch}`);
+  if (main !== base) reasons.push(`${baseBranch} moved from ${base} to ${main ?? "nothing"}: the verification is stale, fresh verification required`);
   const head = git("rev-parse", "HEAD");
   if (head !== base) reasons.push(`the proposal checkout is at ${head}, not the verified base ${base}`);
   if (!patch || sha256(patch) !== verified?.patchSha) reasons.push("the patch differs from the independently verified patch");
