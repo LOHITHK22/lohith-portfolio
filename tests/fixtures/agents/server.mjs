@@ -33,6 +33,7 @@ const ENABLED = {
       },
     ],
   },
+  "/data/control/autonomy.json": { emergencyStop: false },
   "/data/improvements/tasks.json": {
     schema: "portfolio.tasks/v1",
     updatedAt: "2026-12-16T10:50:00.000Z",

@@ -4,7 +4,7 @@ import { SubpageNav } from "@/components/SubpageNav";
 import { Footer } from "@/components/Footer";
 import { AgentMap } from "@/components/agents/AgentMap";
 import { agentControl, maintenanceAgents } from "@/data/maintenanceAgents";
-import { getActivity, getPrism, getImprovements, getTasks, engineeringMetrics, getScheduleStatus, scheduleState, REVALIDATE_SECONDS, type AgentRun, type AgentStatus, type LedgerEntry, type PrismState, type RunRecord, type ScheduleStatus } from "@/lib/agentData";
+import { getActivity, getPrism, getImprovements, getTasks, getControl, engineeringMetrics, getScheduleStatus, scheduleState, REVALIDATE_SECONDS, type AgentRun, type AgentStatus, type LedgerEntry, type PrismState, type RunRecord, type ScheduleStatus } from "@/lib/agentData";
 import "./ops.css";
 
 export const revalidate = REVALIDATE_SECONDS;
@@ -107,7 +107,7 @@ function evidenceFor(id: string, name: string, runs: RunRecord[], ledger: Ledger
 }
 
 export default async function AgentsPage() {
-  const [{ runs, error, source, updatedAt, fetchedAt }, prism, improvements, schedule, taskData] = await Promise.all([getActivity(), getPrism(), getImprovements(), getScheduleStatus(), getTasks()]);
+  const [{ runs, error, source, updatedAt, fetchedAt }, prism, improvements, schedule, taskData, control] = await Promise.all([getActivity(), getPrism(), getImprovements(), getScheduleStatus(), getTasks(), getControl()]);
   const ledger = improvements.entries;
   const eng = engineeringMetrics(ledger, taskData.tasks, improvements.prStates);
   const pct = (x: number | null) => (x === null ? "n/a" : `${Math.round(x * 100)}%`);
@@ -263,6 +263,7 @@ export default async function AgentsPage() {
                 ["Average repair run", eng.avgDurationMs === null ? "n/a" : `${Math.round(eng.avgDurationMs / 60000)} min`, "eng-duration"],
                 ["False-positive rate", pct(eng.falsePositiveRate), "eng-fp"],
                 ["Model cost (pipeline)", `$${eng.costUsd.toFixed(2)}`, "eng-cost"],
+                ["Emergency stop", { on: "On: nothing is repaired or published", off: "Off", unset: "Not set: repairs fail closed", unavailable: "Unreadable: repairs fail closed" }[control], "eng-stop"],
               ].map(([k, v, id]) => (
                 <div key={id}>
                   <dt>{k}</dt>

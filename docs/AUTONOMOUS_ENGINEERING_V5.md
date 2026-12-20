@@ -77,7 +77,7 @@ recorded on the task.
 | prioritize | task | P0–P4 and score | unknown detector → reported only |
 | plan | tasks, open PRs/issues/branches, ECHO history, policy | one decision per task; at most one selected | history or PR list unavailable → verify-only, no publication |
 | repair | selected task, clean `main` | patch within allowed files | no edit → rejected |
-| verify | patch only, fresh runner | 7 required checks, findings after, verified commit | anything missing, failed or on another commit → rejected |
+| verify | patch only, fresh runner | 8 required checks (incl. browser regression tests), findings after, verified commit, patch hash, tree, task digest | anything missing, failed or on another commit → rejected |
 | propose | verdict + gate | `agent/mend-*` branch and draft PR, or the PR text | gate closed → `blocked`, reason recorded |
 | approval | draft PR | human merge or close | closed unmerged → ECHO lesson: not proposed again |
 | post-deploy | merged change live | next MEND run re-detects on production | defect back → escalated (`regressedAfterMerge`) |
@@ -112,14 +112,15 @@ recorded on the task.
 
 `scripts/agents/verifier.mjs` decides. MEND's own evaluation also has to pass.
 
-**The verifier requires all seven checks** to be present and true:
+**The verifier requires all eight checks** to be present and true:
 - lint;
 - typecheck;
 - agent unit tests;
 - security scan;
 - production build;
 - serve and re-run detectors;
-- browser smoke.
+- browser smoke;
+- browser regression tests (5.1): the repository's own Playwright tests for what the repair changes, in Chrome, against the repaired build.
 
 **It also requires:**
 - the defect reproduced before the repair, and gone after it;
@@ -130,6 +131,15 @@ recorded on the task.
 - no credential-shaped text.
 
 **It fails closed.** An empty or missing checks object, missing after-evidence, or a missing commit is a rejection. The repair engine cannot edit the verifier or its own acceptance criteria: those files are protected paths, and the verifier re-checks protected paths in the diff.
+
+**Publication is bound to what was verified (5.1, `mend/publish.mjs`).** Nothing is pushed unless all of these still match what `verify` recorded:
+- `main`'s SHA;
+- the checkout;
+- the patch hash;
+- the resulting tree;
+- the task digest.
+
+A fresh check must also find no competing PR or branch. Branches are unique per repair, task and execution, and are never force-pushed. See `docs/AUTONOMY_SECURITY.md`.
 
 ## ECHO
 
@@ -179,12 +189,16 @@ Each recommendation has evidence, benefit, effort, risk, a suggestion and accept
 - honest empty and error states, tested for empty, error and populated data.
 
 ## Emergency stop
-Set the repository variable `AUTONOMY_EMERGENCY_STOP=true` (Settings → Secrets and variables → Actions → Variables), or set `"emergencyStop": true` under `autonomy` in `agents/config.json`.
+**The live switch** is `control/autonomy.json` on the `agent-data` branch. Set `"emergencyStop": true` there.
+- MEND reads it fresh at seven checkpoints, from before detection to just before the draft PR, so a run already in progress stops at its next checkpoint.
+- A missing or unreadable control counts as stopped.
+
+**Start-time switches:** the repository variable `AUTONOMY_EMERGENCY_STOP=true` and `agents/config.json` `autonomy.emergencyStop` also stop MEND. Both are read when a job starts, so they cannot stop a job that is already running.
 
 **Effect:**
 - detection still runs;
-- every task that would be proposed is `blocked`, and nothing is repaired;
-- the gate is re-checked just before publication, so a run already in progress does not push.
+- nothing is repaired or published;
+- ECHO records the run as `blocked`, with the checkpoint that stopped it.
 
 To stop all agents, also set `AGENTS_SCHEDULE_ENABLED=false`.
 

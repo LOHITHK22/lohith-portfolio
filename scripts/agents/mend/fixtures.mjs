@@ -80,9 +80,11 @@ export const SCENARIOS = {
     expect: { selected: null, outcome: "nothing-to-repair", decisions: { "absolute-url-host": "defer" } },
   },
   "retry-bound": {
+    // The next task's browser tests must not depend on the skipped defect: a repair whose acceptance tests fail
+    // because of another, unrepaired defect is rejected (run 50560781999 showed that with crawl-basics + og:url).
     about: "The same repair was rejected twice before: skip it, move to the next task.",
-    inject: both(siteUrlDefect, crawlDefect), prs: [], history: { entries: [rejected(1), rejected(2)] },
-    expect: { selected: "crawl-basics", action: "propose", outcome: "approved-not-pushed", decisions: { "absolute-url-host": "skip" } },
+    inject: both(siteUrlDefect, stripRel), prs: [], history: { entries: [rejected(1), rejected(2)] },
+    expect: { selected: "external-link-noopener", action: "propose", outcome: "approved-not-pushed", decisions: { "absolute-url-host": "skip" }, verifier: true },
   },
   escalation: {
     about: "A page that does not load (P0, no typed repair): escalate; nothing is repaired.",

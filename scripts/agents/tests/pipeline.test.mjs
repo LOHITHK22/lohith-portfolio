@@ -132,13 +132,15 @@ test("MEND fixtures: ATLAS reaches each scenario's expected decision from its op
   // later in the pipeline (emergency stop, missing history, verification failures) are covered by the CI run.
   const url = F("absolute-url-host", "/", "og:url"), crawl = F("crawl-basics", "/robots.txt", "status"), rel = F("external-link-noopener", "/projects/pipelinemedic-ai", "a");
   const shown = {
-    "site-url": [url], noopener: [url, rel], "crawl-basics": [crawl], duplicate: [url], "fixed-on-branch": [url], "retry-bound": [url, crawl],
+    "site-url": [url], noopener: [url, rel], "crawl-basics": [crawl], duplicate: [url], "fixed-on-branch": [url], "retry-bound": [url, rel],
     "internal-link": [F("broken-internal-link", "/recruiter", "/Recruiter", "HTTP 404", { expected: "/recruiter" })],
     "internal-link-ambiguous": [F("broken-internal-link", "/recruiter", "/fixture-no-such-page", "HTTP 404", { ambiguous: "no listed route matches" })],
     "sitemap-dead": [F("sitemap-invalid-entry", "/sitemap.xml", "/fixture-retired-page", "HTTP 404")],
     "decorative-alt": [F("decorative-image-alt", "/recruiter", "/favicon.ico", "<img>")], "missing-alt-unknown": [F("image-missing-alt", "/recruiter", "/favicon.ico", "<img>")],
     escalation: [F("sentinel-failure", "/fixture-missing-page", "status", "HTTP 404")], regression: [rel],
     "stale-commit": [url], "empty-evidence": [url], "unauthorized-file": [url],
+    // Phase 5.1: ATLAS selects the repair; the stop and the publication checks act later (CI fixtures, publish tests).
+    ...Object.fromEntries(["stop-after-planning", "stop-during-verification", "stop-before-publication", "stop-unavailable", "publish-local", "branch-collision", "main-moved"].map((n) => [n, [url]])),
   };
   for (const [name, sc] of Object.entries(SCENARIOS)) {
     if (!shown[name]) continue;

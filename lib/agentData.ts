@@ -171,6 +171,14 @@ export async function getTasks() {
   return { tasks: data?.tasks ?? [], updatedAt: data?.updatedAt ?? null, error };
 }
 
+/** The live emergency stop (agent-data/control/autonomy.json), as MEND reads it: anything but a boolean is "fails closed". */
+export async function getControl(): Promise<"on" | "off" | "unset" | "unavailable"> {
+  const { data, error } = await fetchData<{ emergencyStop?: unknown }>("control/autonomy.json");
+  if (error) return "unavailable";
+  if (!data) return "unset";
+  return data.emergencyStop === true ? "on" : data.emergencyStop === false ? "off" : "unavailable";
+}
+
 const OPEN_DISPOSITIONS = ["open", "in-progress", "escalated", "reported", "deferred", "blocked", "proposed", "approved-not-pushed", "unverified"];
 
 /** Counts from records only. A rate is null (shown as "n/a") until there is something to divide. */

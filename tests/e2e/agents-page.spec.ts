@@ -166,6 +166,7 @@ test.describe(`/agents (${SCENARIO})`, () => {
       await expect(page.getByTestId("eng-empty")).toHaveText(/No engineering tasks recorded yet/);
       for (const id of ["eng-success", "eng-fp", "eng-duration"]) await expect(page.getByTestId(id)).toHaveText("n/a");
       await expect(page.getByTestId("eng-attempted")).toHaveText("0");
+      await expect(page.getByTestId("eng-stop")).toHaveText("Not set: repairs fail closed");
     }
 
     if (SCENARIO === "error") {
@@ -175,6 +176,7 @@ test.describe(`/agents (${SCENARIO})`, () => {
       await expect(status).toHaveCount(0); // never claims on or off without data
       await expect(page.getByTestId("eng-open")).toHaveText("unavailable");
       await expect(page.getByTestId("eng-empty")).toHaveText(/could not be loaded \(HTTP 500\)/);
+      await expect(page.getByTestId("eng-stop")).toHaveText("Unreadable: repairs fail closed");
       await expect(page.locator("main")).not.toContainText(/run daily/);
     }
 
@@ -198,7 +200,7 @@ test.describe(`/agents (${SCENARIO})`, () => {
       await expect(card("mend").getByTestId("agent-status")).toHaveText("Rejected");
       await expect(card("mend").getByTestId("failure")).toHaveText("verification check failed: production build");
       // Engineering activity: counts from the two ledger entries and the task store.
-      const eng: Record<string, string> = { "eng-attempted": "2", "eng-verified": "1", "eng-rejected": "1", "eng-prs": "1", "eng-pending": "1", "eng-success": "50%", "eng-fp": "n/a", "eng-cost": "$0.00", "eng-open": "0" };
+      const eng: Record<string, string> = { "eng-attempted": "2", "eng-verified": "1", "eng-rejected": "1", "eng-prs": "1", "eng-pending": "1", "eng-success": "50%", "eng-fp": "n/a", "eng-cost": "$0.00", "eng-open": "0", "eng-stop": "Off" };
       for (const [id, v] of Object.entries(eng)) await expect(page.getByTestId(id), id).toHaveText(v);
       const task = page.getByTestId("eng-task");
       await expect(task).toHaveCount(1);
