@@ -14,7 +14,8 @@ demonstration below, then turn the stop off for a single owner-run repair.
 - With the stop on (verified 2026-12-20, run 50579596355): 19 findings detected, MEND blocked at
   `before-detection`, no branch, no PR. The ledger said `nothing-to-repair` (a stop before detection selects
   nothing); ECHO now records such runs as `blocked`.
-- Needs the App to open the draft PR (`GITHUB_TOKEN` cannot) and the stop off for that one run; set it back on after.
+- Needs the App (key in the `mend-propose` environment) and the stop off for that one run. The run's `restore-stop`
+  job turns it back on afterwards, even if the run fails or is cancelled.
 - Cleanup: close the draft PR, delete its branch and `demo/mend-site-url`.
 
 

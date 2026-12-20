@@ -7,7 +7,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { publish, branchName, readStop, fileControl, gitIn, treeWithPatch, taskDigest, sha256, CHECKPOINTS } from "../mend/publish.mjs";
+import { publish, branchName, readStop, fileControl, gitIn, treeWithPatch, taskDigest, sha256, CHECKPOINTS, resolveBaseBranch, appAuth } from "../mend/publish.mjs";
 
 const AT = "2026-12-19T10:00:00Z";
 const TASK = { id: "T-absolute-url-host-0123456789", defect: "absolute-url-host", proposedChange: { repair: "site-url-production-fallback" }, evidence: [{ detector: "absolute-url-host", page: "/", where: "og:url", value: "http://localhost:3000/" }] };
@@ -215,4 +215,28 @@ test("a demonstration publishes against its demo/* base branch and checks that b
   r.raw("push", "-q", "origin", `${r.raw("commit-tree", `${r.base}^{tree}`, "-p", r.base, "-m", "demo moved")}:refs/heads/demo/site-url`);
   const stale = publish(r.opts({ baseBranch: "demo/site-url", executionId: "gh-300-1" }));
   assert.match(stale.reasons.join(), /demo\/site-url moved .* fresh verification required/);
+});
+
+test("demonstration base branch fails closed: demo/<name> only, never main", () => {
+  assert.equal(resolveBaseBranch(undefined), "main");
+  assert.equal(resolveBaseBranch(""), "main");
+  assert.equal(resolveBaseBranch("demo/mend-site-url"), "demo/mend-site-url");
+  for (const bad of ["main", "refs/heads/main", "demo/", "demo/../main", "demo/a/b", "feature/x", "demo/x.lock", " demo/x"]) {
+    assert.throws(() => resolveBaseBranch(bad), /demo\/<name>/, bad);
+  }
+});
+
+test("online publication needs both restricted App tokens and never falls back to GITHUB_TOKEN", () => {
+  assert.equal(appAuth({ MEND_PUBLISH_AUTH: "app", PR_GH_TOKEN: "x" }).ok, true);
+  assert.equal(appAuth({ MEND_PUBLISH_AUTH: "none", PR_GH_TOKEN: "x" }).ok, false);
+  assert.equal(appAuth({ MEND_PUBLISH_AUTH: "app" }).ok, false);
+  assert.equal(appAuth({ GH_TOKEN: "workflow-token", GITHUB_TOKEN: "workflow-token" }).ok, false);
+  const r = repo();
+  let created = false;
+  const res = publish(r.opts({ auth: appAuth({ GH_TOKEN: "workflow-token" }), createPr: () => { created = true; return "x"; } }));
+  assert.equal(res.published, false);
+  assert.equal(res.stage, "auth");
+  assert.match(res.reasons.join(), /no fallback to GITHUB_TOKEN/);
+  assert.equal(created, false);
+  assert.equal(r.raw("ls-remote", "origin", "refs/heads/agent/*"), "", "nothing pushed");
 });

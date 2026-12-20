@@ -29,7 +29,7 @@ import { makeTask, recordStage, validateTask, mergeTasks } from "../tasks.mjs";
 import { loadPolicy, gate, stopped } from "../policy.mjs";
 import { verifyRepair, parsePatch, scanSecrets } from "../verifier.mjs";
 import { isProtected } from "../policy.mjs";
-import { readStop, fileControl, gitControl, branchName, publish, taskDigest, sha256, gitIn } from "./publish.mjs";
+import { readStop, fileControl, gitControl, branchName, publish, taskDigest, sha256, gitIn, resolveBaseBranch, appAuth } from "./publish.mjs";
 
 const [stage, ...rest] = process.argv.slice(2);
 const args = {};
@@ -45,11 +45,10 @@ const BASE = args.base ?? SITE;
 const OFFLINE = args.offline === "true";
 // The branch repairs are made against: main, or (demonstrations only) an isolated demo/* test branch whose draft
 // PR targets that branch, never main.
-const BASE_BRANCH = args["base-branch"] || "main";
-if (BASE_BRANCH !== "main" && !/^demo\/[\w.-]+$/.test(BASE_BRANCH)) throw new Error(`base branch must be main or demo/*, not ${BASE_BRANCH}`);
+const BASE_BRANCH = resolveBaseBranch(args["base-branch"]);
 const NO_ISSUES = OFFLINE || args["no-issues"] === "true"; // demonstrations record their task but open no issue
-// Draft-PR calls may use a separate, narrower token (the GitHub App's pull-requests token); issues keep GH_TOKEN.
-const PR_ENV = { env: { ...process.env, ...(process.env.PR_GH_TOKEN ? { GH_TOKEN: process.env.PR_GH_TOKEN } : {}) } };
+// Draft-PR calls use only the App's pull-requests token (no fallback); issue comments keep GH_TOKEN.
+const PR_ENV = { env: { ...process.env, GH_TOKEN: process.env.PR_GH_TOKEN ?? "" } };
 const PAGES = (args.pages ?? "/,/recruiter,/event,/projects/pipelinemedic-ai").split(",");
 const REPO = args.repo ?? process.env.GITHUB_REPOSITORY;
 const DATA_BRANCH = "agent-data";
@@ -501,6 +500,7 @@ const stages = {
       git: gitIn(target), remote, base: p.base, patch: fs.readFileSync(path.join(OUT, "repair.patch"), "utf8"), patchFile: path.resolve(OUT, "repair.patch"),
       verified: { base: verify.base, patchSha: verify.patchSha, tree: verify.tree, taskSha: verify.taskSha },
       task: typedTask, repair: repair.id, executionId: p.executionId, at: detect.at, baseBranch: BASE_BRANCH,
+      auth: OFFLINE ? { ok: true } : appAuth(process.env),
       message: `fix: ${repair.summary}\n\nMEND repair ${repair.id}${task.number ? ` for #${task.number}` : ""}. Verified in a separate job before this push.`,
       stop: checkpoint,
       competing: () => {

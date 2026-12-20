@@ -93,10 +93,29 @@ function ownCommit(git, sha, { tree, base, executionId }) {
  *  competing()  fresh list of other open PRs / branches that already address this defect (strings)
  *  findPr(b) / createPr(b)   the existing draft PR for branch b, or create one (may throw: permissions)
  */
-export function publish({ git, remote = "origin", baseBranch = "main", base, patch, patchFile, verified, task, repair, executionId, at, message, stop, competing = () => [], findPr = () => null, createPr = () => null }) {
+/**
+ * The branch a run repairs against. No argument: main. A demonstration names an isolated demo/* branch; anything
+ * else, main included, is refused, so a demonstration can never target main.
+ */
+export function resolveBaseBranch(arg) {
+  if (arg === undefined || arg === null || arg === "") return "main";
+  if (typeof arg !== "string" || !/^demo\/[A-Za-z0-9._-]+$/.test(arg) || arg.includes("..") || arg.endsWith(".lock")) {
+    throw new Error(`a demonstration branch must be demo/<name>, not ${JSON.stringify(arg)}`);
+  }
+  return arg;
+}
+
+/** Online publication only with the restricted App tokens; never a fallback to a broader workflow token. */
+export function appAuth(env) {
+  if (env.MEND_PUBLISH_AUTH === "app" && env.PR_GH_TOKEN) return { ok: true };
+  return { ok: false, reason: "restricted GitHub App tokens unavailable: nothing pushed, no fallback to GITHUB_TOKEN" };
+}
+
+export function publish({ git, remote = "origin", baseBranch = "main", auth = { ok: true }, base, patch, patchFile, verified, task, repair, executionId, at, message, stop, competing = () => [], findPr = () => null, createPr = () => null }) {
   const result = (o) => ({ published: false, branch: null, commit: null, reused: false, pr: null, reasons: [], ...o });
   let s = stop("before-publication-checks");
   if (s.stopped) return result({ stage: "before-publication-checks", stopped: true, reasons: [s.reason] });
+  if (!auth?.ok) return result({ stage: "auth", reasons: [auth?.reason ?? "publication credentials unavailable"] });
 
   const reasons = [];
   if (!verified?.base || verified.base !== base) reasons.push(`verification is bound to ${verified?.base ?? "no commit"}, the planned base is ${base}`);

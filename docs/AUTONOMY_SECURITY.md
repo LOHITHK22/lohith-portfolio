@@ -143,15 +143,31 @@ There is no merge authority beyond what Contents write implies. The ruleset's re
    - Where can this GitHub App be installed: **Only on this account**.
 2. Create GitHub App. On its page note the **Client ID** (starts with `Iv`). Under Private keys → **Generate a private key**; a `.pem` file downloads.
 3. Left menu → **Install App** → your account → **Only select repositories** → `lohith-portfolio` → Install.
-4. Repository → Settings → Secrets and variables → Actions:
-   - Variables tab → New repository variable `MEND_APP_CLIENT_ID` = the Client ID;
-   - Secrets tab → New repository secret `MEND_APP_PRIVATE_KEY` = the whole `.pem` contents (open it in a text editor, copy, paste).
+4. Repository → **Settings → Environments → `mend-propose`** (already created; deployment branches: `main` only).
+   Do **not** use Settings → Secrets and variables → Actions: a repository secret would be readable by every
+   workflow, and this one must be readable by MEND's propose job only.
+   - Environment secrets → **Add environment secret**: name `MEND_APP_PRIVATE_KEY`, value = the whole `.pem`
+     contents (open it in a text editor, copy everything from `-----BEGIN` to `END … KEY-----`, paste).
+   - Environment variables → **Add environment variable**: name `MEND_APP_CLIENT_ID`, value = the Client ID.
 
    Then delete the downloaded `.pem` file. Costs nothing.
 
-Nothing else changes: `mend.yml`'s propose job already mints two tokens with `actions/create-github-app-token` (pinned to `acaece7d`, v3.5.0) when `MEND_APP_CLIENT_ID` is set: one with `contents: write` used only by the checkout that pushes the repair branch, one with `pull-requests: write` + `contents: read` passed only to `gh pr create` (`PR_GH_TOKEN`). Without the variable, the job behaves as before.
+**How the workflow uses it (`mend.yml`, propose job):**
+- `environment: mend-propose`: GitHub hands the secret only to jobs of runs from `main` that name this
+  environment. A run dispatched from any other branch fails at this job instead of reaching the key.
+- Two installation tokens from `actions/create-github-app-token` (pinned `acaece7d`, v3.5.0): `contents: write`
+  only, used by the checkout that pushes the repair branch; `pull-requests: write` + `contents: read`, passed only
+  to `gh pr create`.
+- `GITHUB_TOKEN` in that job is `contents: read`, `issues: write`, `pull-requests: read`: it can comment on the
+  task issue, never push or open a PR.
+- If the App is configured but a token cannot be minted, the job fails. If the App is not configured, MEND
+  refuses publication (`appAuth`, stage `auth`) and ECHO records the run as blocked. Never a fallback.
+- Demonstration code (`demo/*`) is built and run only in `detect` and `verify`: no secrets, read-only tokens,
+  no persisted credentials. The workflow itself always comes from `main`.
+- After a demonstration, the `restore-stop` job (`if: always()`) sets the emergency stop back on, also when the
+  run failed or was cancelled. Enforced by `scripts/agents/tests/workflow-permissions.test.mjs`.
 
-**Rollback:** uninstall the App, or suspend it from its installation page. Delete `MEND_APP_PRIVATE_KEY`. MEND then falls back to publishing the PR text and a compare link.
+**Rollback:** uninstall the App, or suspend it from its installation page. Delete the `MEND_APP_PRIVATE_KEY` environment secret (or the whole `mend-propose` environment). MEND then refuses publication and records the run as blocked.
 
 ## Optional
 - A ruleset on `agent/**` that allows creation only by the App and the owner.
