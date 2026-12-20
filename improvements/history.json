@@ -1,6 +1,85 @@
 {
-  "updatedAt": "2026-12-20T04:06:21.906Z",
+  "updatedAt": "2026-12-20T04:14:14.261Z",
   "entries": [
+    {
+      "id": "gh-50579596355-1",
+      "at": "2026-12-20T04:14:14.261Z",
+      "trigger": "workflow_dispatch",
+      "runUrl": "https://github.com/LOHITHK22/lohith-portfolio/actions/runs/50579596355",
+      "discovered": [
+        {
+          "id": "absolute-url-host",
+          "title": "Published URLs point at the wrong origin",
+          "owner": "MEND",
+          "tier": "P1",
+          "findings": 19,
+          "action": "blocked",
+          "reason": "emergency stop is on (live control: Phase 5.2: on until the GitHub App and publication safeguards are in place (owner decision 2026-12-20))"
+        }
+      ],
+      "selected": null,
+      "issue": null,
+      "implementation": null,
+      "verification": null,
+      "comparison": null,
+      "outcome": "nothing-to-repair",
+      "reasons": [
+        "emergency stop at before-detection: emergency stop is on (live control: Phase 5.2: on until the GitHub App and publication safeguards are in place (owner decision 2026-12-20))"
+      ],
+      "stop": {
+        "checkpoint": "before-detection",
+        "reason": "emergency stop is on (live control: Phase 5.2: on until the GitHub App and publication safeguards are in place (owner decision 2026-12-20))",
+        "at": "2026-12-20T04:14:13.927Z"
+      },
+      "publication": null,
+      "pr": null,
+      "branch": null,
+      "costUsd": 0,
+      "errors": [],
+      "kind": "demonstration",
+      "finishedAt": "2026-12-20T04:14:40.233Z",
+      "durationMs": 25972,
+      "duplicates": 0,
+      "historyLoaded": true,
+      "verifier": null,
+      "gate": null,
+      "tasks": [
+        {
+          "id": "T-absolute-url-host-1c59850f1f",
+          "defect": "absolute-url-host",
+          "priority": "P1",
+          "disposition": "blocked",
+          "retries": 0,
+          "stages": [
+            {
+              "stage": "observe",
+              "status": "done",
+              "at": "2026-12-20T04:14:14.261Z"
+            },
+            {
+              "stage": "detect",
+              "status": "done",
+              "at": "2026-12-20T04:14:14.261Z"
+            },
+            {
+              "stage": "investigate",
+              "status": "done",
+              "at": "2026-12-20T04:14:14.261Z"
+            },
+            {
+              "stage": "prioritize",
+              "status": "done",
+              "at": "2026-12-20T04:14:14.261Z"
+            },
+            {
+              "stage": "plan",
+              "status": "done",
+              "at": "2026-12-20T04:14:14.261Z"
+            }
+          ]
+        }
+      ]
+    },
     {
       "id": "gh-50578973783-1",
       "at": "2026-12-20T04:06:21.906Z",

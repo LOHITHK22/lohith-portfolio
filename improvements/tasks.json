@@ -1,5 +1,221 @@
 {
   "schema": "portfolio.tasks/v1",
-  "updatedAt": "2026-12-20T04:06:21.906Z",
-  "tasks": []
+  "updatedAt": "2026-12-20T04:14:14.261Z",
+  "tasks": [
+    {
+      "schema": "portfolio.task/v1",
+      "id": "T-absolute-url-host-1c59850f1f",
+      "defect": "absolute-url-host",
+      "parentExecutionId": "gh-50579596355-1",
+      "source": "MEND",
+      "detector": "absolute-url-host",
+      "createdAt": "2026-12-20T04:14:14.261Z",
+      "updatedAt": "2026-12-20T04:14:14.261Z",
+      "repository": "LOHITHK22/lohith-portfolio",
+      "commit": "5d1b3c491322ead46e95552b14af4bd7e577e175",
+      "category": "seo",
+      "severity": "high",
+      "priority": "P1",
+      "score": 83,
+      "verified": true,
+      "evidence": [
+        {
+          "detector": "absolute-url-host",
+          "page": "/",
+          "where": "og:url",
+          "value": "http://localhost:3000",
+          "expected": "https://lohithkovuri.store"
+        },
+        {
+          "detector": "absolute-url-host",
+          "page": "/",
+          "where": "og:image",
+          "value": "http://localhost:3000/opengraph-image?1938afc0b90b867d",
+          "expected": "https://lohithkovuri.store"
+        },
+        {
+          "detector": "absolute-url-host",
+          "page": "/",
+          "where": "json-ld url",
+          "value": "http://localhost:3000",
+          "expected": "https://lohithkovuri.store"
+        },
+        {
+          "detector": "absolute-url-host",
+          "page": "/",
+          "where": "json-ld image",
+          "value": "http://localhost:3000/images/lohith-portrait-2026.webp",
+          "expected": "https://lohithkovuri.store"
+        },
+        {
+          "detector": "absolute-url-host",
+          "page": "/recruiter",
+          "where": "og:url",
+          "value": "http://localhost:3000",
+          "expected": "https://lohithkovuri.store"
+        },
+        {
+          "detector": "absolute-url-host",
+          "page": "/recruiter",
+          "where": "og:image",
+          "value": "http://localhost:3000/opengraph-image?1938afc0b90b867d",
+          "expected": "https://lohithkovuri.store"
+        },
+        {
+          "detector": "absolute-url-host",
+          "page": "/recruiter",
+          "where": "canonical",
+          "value": "http://localhost:3000/recruiter",
+          "expected": "https://lohithkovuri.store"
+        },
+        {
+          "detector": "absolute-url-host",
+          "page": "/recruiter",
+          "where": "json-ld url",
+          "value": "http://localhost:3000",
+          "expected": "https://lohithkovuri.store"
+        },
+        {
+          "detector": "absolute-url-host",
+          "page": "/recruiter",
+          "where": "json-ld image",
+          "value": "http://localhost:3000/images/lohith-portrait-2026.webp",
+          "expected": "https://lohithkovuri.store"
+        },
+        {
+          "detector": "absolute-url-host",
+          "page": "/event",
+          "where": "og:url",
+          "value": "http://localhost:3000",
+          "expected": "https://lohithkovuri.store"
+        },
+        {
+          "detector": "absolute-url-host",
+          "page": "/event",
+          "where": "og:image",
+          "value": "http://localhost:3000/opengraph-image?1938afc0b90b867d",
+          "expected": "https://lohithkovuri.store"
+        },
+        {
+          "detector": "absolute-url-host",
+          "page": "/event",
+          "where": "canonical",
+          "value": "http://localhost:3000/event",
+          "expected": "https://lohithkovuri.store"
+        },
+        {
+          "detector": "absolute-url-host",
+          "page": "/event",
+          "where": "json-ld url",
+          "value": "http://localhost:3000",
+          "expected": "https://lohithkovuri.store"
+        },
+        {
+          "detector": "absolute-url-host",
+          "page": "/event",
+          "where": "json-ld image",
+          "value": "http://localhost:3000/images/lohith-portrait-2026.webp",
+          "expected": "https://lohithkovuri.store"
+        },
+        {
+          "detector": "absolute-url-host",
+          "page": "/projects/pipelinemedic-ai",
+          "where": "og:url",
+          "value": "http://localhost:3000",
+          "expected": "https://lohithkovuri.store"
+        },
+        {
+          "detector": "absolute-url-host",
+          "page": "/projects/pipelinemedic-ai",
+          "where": "og:image",
+          "value": "http://localhost:3000/opengraph-image?1938afc0b90b867d",
+          "expected": "https://lohithkovuri.store"
+        },
+        {
+          "detector": "absolute-url-host",
+          "page": "/projects/pipelinemedic-ai",
+          "where": "canonical",
+          "value": "http://localhost:3000/projects/pipelinemedic-ai",
+          "expected": "https://lohithkovuri.store"
+        },
+        {
+          "detector": "absolute-url-host",
+          "page": "/projects/pipelinemedic-ai",
+          "where": "json-ld url",
+          "value": "http://localhost:3000",
+          "expected": "https://lohithkovuri.store"
+        },
+        {
+          "detector": "absolute-url-host",
+          "page": "/projects/pipelinemedic-ai",
+          "where": "json-ld image",
+          "value": "http://localhost:3000/images/lohith-portrait-2026.webp",
+          "expected": "https://lohithkovuri.store"
+        }
+      ],
+      "expected": "the absolute-url-host detector reports nothing on any checked page",
+      "actual": "19 instance(s) on 4 page(s)",
+      "proposedChange": {
+        "repair": "site-url-production-fallback",
+        "summary": "Production builds fall back to the real site address instead of http://localhost:3000 when NEXT_PUBLIC_SITE_URL is not set."
+      },
+      "risk": "low",
+      "allowedPaths": [
+        "/^(app\\/[\\w/[\\].-]+\\.(ts|tsx)|lib\\/site\\.ts)$/"
+      ],
+      "acceptance": [
+        "every absolute-url-host finding is gone after the repair",
+        "no new finding on any detector",
+        "every required verification check passes on the verified commit",
+        "the diff stays inside the allowed paths and the size limits"
+      ],
+      "verification": null,
+      "retries": 0,
+      "cost": {
+        "estimatedUsd": 0,
+        "actualUsd": 0
+      },
+      "disposition": "blocked",
+      "decision": {
+        "action": "blocked",
+        "reason": "emergency stop is on (live control: Phase 5.2: on until the GitHub App and publication safeguards are in place (owner decision 2026-12-20))"
+      },
+      "stages": [
+        {
+          "stage": "observe",
+          "status": "done",
+          "at": "2026-12-20T04:14:14.261Z",
+          "executionId": "gh-50579596355-1"
+        },
+        {
+          "stage": "detect",
+          "status": "done",
+          "at": "2026-12-20T04:14:14.261Z",
+          "executionId": "gh-50579596355-1"
+        },
+        {
+          "stage": "investigate",
+          "status": "done",
+          "at": "2026-12-20T04:14:14.261Z",
+          "executionId": "gh-50579596355-1"
+        },
+        {
+          "stage": "prioritize",
+          "status": "done",
+          "at": "2026-12-20T04:14:14.261Z",
+          "executionId": "gh-50579596355-1"
+        },
+        {
+          "stage": "plan",
+          "status": "done",
+          "at": "2026-12-20T04:14:14.261Z",
+          "executionId": "gh-50579596355-1",
+          "output": {
+            "action": "blocked",
+            "reason": "emergency stop is on (live control: Phase 5.2: on until the GitHub App and publication safeguards are in place (owner decision 2026-12-20))"
+          }
+        }
+      ]
+    }
+  ]
 }
