@@ -1,6 +1,36 @@
 {
   "items": [
     {
+      "id": "https://arxiv.org/abs/2612.25038",
+      "title": "Multi-Agent Zero Trust Framework for Cyber Attacks Detection and Mitigation",
+      "url": "https://arxiv.org/abs/2612.25038v1",
+      "proposedAt": "2026-12-20T15:34:46.330Z"
+    },
+    {
+      "id": "https://arxiv.org/abs/2612.25581",
+      "title": "Sentence Filtering for Adaptive Retrieval-Augmented Generation in Multi-Hop Question Answering",
+      "url": "https://arxiv.org/abs/2612.25581v1",
+      "proposedAt": "2026-12-20T15:34:46.330Z"
+    },
+    {
+      "id": "https://huggingface.co/blog/evaleval-eu-ai-office",
+      "title": "Open, Standardized Reporting for the EU AI Office’s Harmful Manipulation Evaluations",
+      "url": "https://huggingface.co/blog/evaleval-eu-ai-office",
+      "proposedAt": "2026-12-20T15:34:46.330Z"
+    },
+    {
+      "id": "https://github.com/langchain-ai/langgraph/releases/tag/prebuilt%3D%3D1.2.0",
+      "title": "langgraph-prebuilt==1.2.0",
+      "url": "https://github.com/langchain-ai/langgraph/releases/tag/prebuilt%3D%3D1.2.0",
+      "proposedAt": "2026-12-20T15:34:46.330Z"
+    },
+    {
+      "id": "https://openai.com/index/human-oversight-of-ai-research",
+      "title": "Staying in the loop: Measuring human oversight of agent-mediated AI research",
+      "url": "https://openai.com/index/human-oversight-of-ai-research",
+      "proposedAt": "2026-12-20T15:34:46.330Z"
+    },
+    {
       "id": "https://arxiv.org/abs/2612.25872",
       "title": "Can Weight-Space Programming Replace GRPO for LLM Post-Training?",
       "url": "https://arxiv.org/abs/2612.25872v1",
