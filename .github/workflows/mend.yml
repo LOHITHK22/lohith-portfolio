@@ -23,8 +23,12 @@ concurrency:
 
 env:
   RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-  # Emergency stop: set the repository variable AUTONOMY_EMERGENCY_STOP=true (or agents/config.json
-  # autonomy.emergencyStop). Detection still runs; nothing is repaired, pushed or proposed.
+  # Emergency stop. The live switch is control/autonomy.json on the agent-data branch ({"emergencyStop": true}),
+  # read fresh over git at every checkpoint (before detection, after planning, at the start and end of
+  # verification, before the publication checks, the branch push and the draft PR); if it cannot be read, MEND
+  # treats it as stopped. The repository variable below is fixed when each job starts, so it stops new jobs but
+  # not one already running. Detection still runs; nothing is repaired, pushed or proposed. See
+  # docs/AUTONOMY_SECURITY.md.
   AUTONOMY_EMERGENCY_STOP: ${{ vars.AUTONOMY_EMERGENCY_STOP }}
 
 jobs:
@@ -39,6 +43,7 @@ jobs:
     outputs:
       found: ${{ steps.detect.outputs.found }}
       escalate: ${{ steps.detect.outputs.escalate }}
+      base: ${{ steps.detect.outputs.base }} # the immutable commit of main every later job works on
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
@@ -73,27 +78,31 @@ jobs:
     if: needs.detect.outputs.found == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      stopped: ${{ steps.repair.outputs.stopped }}
     steps:
       - uses: actions/checkout@v4
         with: { path: agent, persist-credentials: false }
       - uses: actions/checkout@v4
-        with: { ref: main, path: target, persist-credentials: false }
+        with: { ref: "${{ needs.detect.outputs.base }}", path: target, persist-credentials: false }
       - uses: actions/download-artifact@v4
         with: { pattern: mend-*, merge-multiple: true, path: mend }
-      - run: node agent/scripts/agents/mend/run.mjs repair --target target --out mend
+      - id: repair
+        run: node agent/scripts/agents/mend/run.mjs repair --target target --out mend
       - uses: actions/upload-artifact@v4
-        with: { name: mend-3-repair, path: "mend/repair.*" }
+        with: { name: mend-3-repair, path: "mend/repair.*\nmend/stop.json\nmend/checkpoints.json" }
 
   verify:
     # A separate runner with a read-only token: it trusts nothing from the repair job except the patch.
-    needs: repair
+    needs: [detect, repair]
+    if: needs.repair.outputs.stopped != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with: { path: agent, persist-credentials: false }
       - uses: actions/checkout@v4
-        with: { ref: main, path: target, persist-credentials: false }
+        with: { ref: "${{ needs.detect.outputs.base }}", path: target, persist-credentials: false }
       - uses: actions/download-artifact@v4
         with: { pattern: mend-*, merge-multiple: true, path: mend }
       - name: Apply the patch to a clean checkout of main
@@ -104,21 +113,21 @@ jobs:
         working-directory: target
       - run: node agent/scripts/agents/mend/run.mjs verify --target target --out mend
       - uses: actions/upload-artifact@v4
-        with: { name: mend-4-verify, path: mend/verify.json }
+        with: { name: mend-4-verify, path: "mend/verify.json\nmend/stop.json\nmend/checkpoints.json" }
 
   propose:
-    needs: verify
+    needs: [detect, verify]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      contents: write # agent/mend-* only (enforced in run.mjs)
+      contents: write # new agent/mend-<repair>-<task>-<execution> branches only, never forced (publish.mjs)
       issues: write
       pull-requests: write
     steps:
       - uses: actions/checkout@v4
         with: { path: agent, persist-credentials: false }
       - uses: actions/checkout@v4
-        with: { ref: main, path: target }
+        with: { ref: "${{ needs.detect.outputs.base }}", path: target } # publish.mjs re-checks main is still this commit
       - uses: actions/download-artifact@v4
         with: { pattern: mend-*, merge-multiple: true, path: mend }
       - run: node agent/scripts/agents/mend/run.mjs propose --target target --out mend

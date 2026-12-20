@@ -7,6 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { branchName } from "./publish.mjs";
 
 const LAYOUT_PR = { number: 9101, headRefName: "fixture/other-layout-work", files: ["lib/site.ts", "app/layout.tsx"] };
 const CRAWL_PR = { number: 9102, headRefName: "fixture/other-crawl-work", files: ["app/robots.ts", "app/sitemap.ts"] };
@@ -122,6 +123,47 @@ export const SCENARIOS = {
     inject: siteUrlDefect, prs: [], history: { entries: [] }, tamper: "package.json",
     expect: { selected: "absolute-url-host", action: "propose", outcome: "rejected", reasonMatch: "protected file changed: package.json" },
   },
+  // Phase 5.1: the live emergency stop (control file read at every checkpoint) and publication safety.
+  "stop-before-detection": {
+    about: "The live stop is already on when the run starts: detection runs, nothing is selected or repaired.",
+    inject: siteUrlDefect, prs: [], history: { entries: [] }, control: true,
+    expect: { selected: null, outcome: "nothing-to-repair", decisions: { "absolute-url-host": "blocked" }, stopAt: "before-detection" },
+  },
+  "stop-after-planning": {
+    about: "The owner sets the stop after planning: the repair job stops at its checkpoint, nothing is patched.",
+    inject: siteUrlDefect, prs: [], history: { entries: [] }, flip: "after-planning",
+    expect: { selected: "absolute-url-host", action: "propose", outcome: "blocked", stopAt: "after-planning", noProposal: true, noRepair: true },
+  },
+  "stop-during-verification": {
+    about: "The owner sets the stop while verification is running: the result is kept as evidence, nothing is published.",
+    inject: siteUrlDefect, prs: [], history: { entries: [] }, flip: "verification",
+    expect: { selected: "absolute-url-host", action: "propose", outcome: "blocked", stopAt: "verification-end", noProposal: true },
+  },
+  "stop-before-publication": {
+    about: "The owner sets the stop after a passing verification: publication is refused before any check or push.",
+    inject: siteUrlDefect, prs: [], history: { entries: [] }, flip: "before-publication",
+    expect: { selected: "absolute-url-host", action: "propose", outcome: "blocked", stopAt: "before-publication-checks", reasonMatch: "emergency stop at before-publication-checks", noProposal: true },
+  },
+  "stop-unavailable": {
+    about: "The stop state becomes unreadable after planning: treated as stopped (fail closed).",
+    inject: siteUrlDefect, prs: [], history: { entries: [] }, flip: "unavailable",
+    expect: { selected: "absolute-url-host", action: "propose", outcome: "blocked", stopAt: "after-planning", stopReason: "unavailable", noProposal: true, noRepair: true },
+  },
+  "publish-local": {
+    about: "Full publication to a local bare repository: verified base, patch, tree and task re-checked; branch pushed without force; one draft PR recorded.",
+    inject: siteUrlDefect, prs: [], history: { entries: [] }, remote: "ok",
+    expect: { selected: "absolute-url-host", action: "propose", outcome: "proposed", published: true, verifier: true },
+  },
+  "branch-collision": {
+    about: "The repair branch name already exists with other work: refused, the existing branch is left exactly as it was.",
+    inject: siteUrlDefect, prs: [], history: { entries: [] }, remote: "collision",
+    expect: { selected: "absolute-url-host", action: "propose", outcome: "blocked", reasonMatch: "never overwritten", collisionKept: true },
+  },
+  "main-moved": {
+    about: "main moves after verification: the verification is stale, nothing is pushed, fresh verification is required.",
+    inject: siteUrlDefect, prs: [], history: { entries: [] }, remote: "main-moved",
+    expect: { selected: "absolute-url-host", action: "propose", outcome: "blocked", reasonMatch: "fresh verification required", nothingPushed: true },
+  },
 };
 
 const [cmd, name, a, b] = process.argv[1]?.endsWith("fixtures.mjs") ? process.argv.slice(2) : [];
@@ -131,6 +173,13 @@ if (!cmd) {
 } else if (!sc) {
   console.error(`unknown scenario ${name}: ${Object.keys(SCENARIOS).join(", ")}`);
   process.exit(2);
+} else if (cmd === "branch") {
+  // The branch this run would publish (for the collision scenario's pre-existing branch).
+  const r = (f) => JSON.parse(fs.readFileSync(path.join(a, f), "utf8"));
+  const plan = r("plan.json");
+  const sel = plan.tasks.find((t) => t.id === plan.selected);
+  const typed = r("tasks.json").find((t) => t.defect === sel.detector && t.disposition === "in-progress");
+  console.log(branchName({ repair: sel.repair, taskId: typed.id, executionId: plan.executionId }));
 } else if (cmd === "setup") {
   const [target, out] = [a, b];
   fs.mkdirSync(out, { recursive: true });
@@ -146,8 +195,9 @@ if (!cmd) {
   fs.writeFileSync(path.join(out, "fixture-issues.json"), "[]");
   fs.writeFileSync(path.join(out, "fixture-pr-states.json"), "{}");
   // Shell flags for the workflow: history source, emergency stop, and the tamper steps.
-  fs.writeFileSync(path.join(out, "flags.env"), [`HISTORY=${sc.history === "missing" ? "missing" : "mend/fixture-history.json"}`, `AUTONOMY_EMERGENCY_STOP=${sc.env?.AUTONOMY_EMERGENCY_STOP ?? "false"}`, `ADVANCE=${sc.advance ? 1 : 0}`, `EMPTY_CHECKS=${sc.emptyChecks ? 1 : 0}`, `TAMPER=${sc.tamper ?? ""}`].join("\n") + "\n");
+  fs.writeFileSync(path.join(out, "flags.env"), [`HISTORY=${sc.history === "missing" ? "missing" : "mend/fixture-history.json"}`, `AUTONOMY_EMERGENCY_STOP=${sc.env?.AUTONOMY_EMERGENCY_STOP ?? "false"}`, `ADVANCE=${sc.advance ? 1 : 0}`, `EMPTY_CHECKS=${sc.emptyChecks ? 1 : 0}`, `TAMPER=${sc.tamper ?? ""}`, `FLIP=${sc.flip ?? ""}`, `REMOTE=${sc.remote ?? ""}`].join("\n") + "\n");
   fs.writeFileSync(path.join(out, "pages.txt"), sc.pages ?? PAGES);
+  fs.writeFileSync(path.join(out, "control.json"), JSON.stringify({ emergencyStop: Boolean(sc.control), ...(sc.control ? { reason: "fixture: on from the start" } : {}) }));
   fs.writeFileSync(path.join(out, "scenario.json"), JSON.stringify({ name, about: sc.about, expect: sc.expect }, null, 2));
   console.log(`${name}: ${sc.about}`);
 } else if (cmd === "check") {
@@ -184,6 +234,26 @@ if (!cmd) {
     // (empty-evidence empties the checks on purpose; its reasonMatch asserts the rejection instead)
     if (read("verify.json") && !sc.emptyChecks) must(entry.verification && Object.keys(entry.verification.checks).length > 0, "ledger lacks verification checks");
     if (evaln?.comparison) must(entry.comparison, "ledger lacks the before/after comparison");
+    // Phase 5.1: the stop checkpoint that fired, and what publication did to the (local) remote.
+    const stop = read("stop.json");
+    if (e.stopAt) must(stop?.checkpoint === e.stopAt, `stop at ${stop?.checkpoint} (expected ${e.stopAt})`);
+    if (e.stopReason) must(stop?.reason?.includes(e.stopReason), `stop reason ${stop?.reason} lacks "${e.stopReason}"`);
+    if (!e.stopAt) must(!stop || sc.env?.AUTONOMY_EMERGENCY_STOP, `unexpected stop at ${stop?.checkpoint}`);
+    if (e.noRepair) must(!repair, "a repair was prepared after the stop");
+    const remoteTip = (b) => { try { return execFileSync("git", ["ls-remote", proposal.remote, `refs/heads/${b}`], { encoding: "utf8" }).split(/\s+/)[0] || null; } catch { return null; } };
+    if (e.published) {
+      const sink = read("pr-sink.json") ?? [];
+      must(proposal?.published === true && /^agent\/mend-site-url-production-fallback-[0-9a-f]{10}-gh-\d+-\d+$/.test(proposal.branch ?? ""), `publication ${JSON.stringify(proposal)}`);
+      must(proposal && remoteTip(proposal.branch) === proposal.commit, "the remote branch is not the published commit");
+      must(sink.length === 1 && sink[0].draft === true && sink[0].head === proposal?.branch, `draft PR record ${JSON.stringify(sink)}`);
+      must(entry.branch === proposal?.branch, "ledger lacks the published branch");
+    }
+    if (e.collisionKept) {
+      const kept = fs.readFileSync(path.join(out, "collision-sha.txt"), "utf8").trim();
+      must(proposal, "no proposal record");
+      must(proposal?.branch && remoteTip(proposal.branch) === kept, `the existing branch was changed (expected ${kept})`);
+    }
+    if (e.nothingPushed) must(proposal && !proposal.published && !proposal.branch, `something was pushed: ${JSON.stringify(proposal)}`);
   }
   const report = { scenario: name, about: sc.about, pass: fails.length === 0, failures: fails, outcome: entry?.outcome, selected: plan?.selected, tasks: plan?.tasks.map((t) => `${t.tier} ${t.id} -> ${t.owner}: ${t.decision.action}`), reasons: entry?.reasons, comparison: evaln?.comparison ?? null, checks: entry?.verification?.checks ?? null };
   fs.writeFileSync(path.join(out, "fixture-result.json"), JSON.stringify(report, null, 2));

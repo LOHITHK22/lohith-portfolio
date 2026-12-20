@@ -2,11 +2,15 @@
 // what the stages wrote (nothing is inferred or embellished), kept on the data-only agent-data branch as
 // improvements/history.json and shown on /agents. Pure functions; unit-tested.
 
-export function ledgerEntry({ runId, runUrl = null, at, trigger, plan, task = null, repair = null, verify = null, evaluation = null, proposal = null, errors = [], verdict = null, gate = null, tasks = null, finishedAt = null, kind = null, historyLoaded = null }) {
+export function ledgerEntry({ runId, runUrl = null, at, trigger, plan, task = null, repair = null, verify = null, evaluation = null, proposal = null, errors = [], verdict = null, gate = null, tasks = null, finishedAt = null, kind = null, historyLoaded = null, stop = null }) {
   const selected = plan?.tasks?.find((t) => t.id === plan.selected) ?? null;
+  // v5.1: an emergency stop at any checkpoint, or a publication safety refusal (stale base, changed patch or
+  // tree, branch owned by other work), blocks the run.
   const outcome = !selected
     ? "nothing-to-repair"
-    : !repair
+    : stop || proposal?.refused
+      ? "blocked"
+      : !repair
       ? "stopped-before-repair"
       : !evaluation
         ? "stopped-before-evaluation"
@@ -31,9 +35,11 @@ export function ledgerEntry({ runId, runUrl = null, at, trigger, plan, task = nu
     verification: verify ? { checks: verify.checks, attempts: verify.attempts ?? {}, findingsAfter: verify.after?.length ?? null } : null,
     comparison: evaluation?.comparison ?? null,
     outcome,
-    reasons: evaluation?.reasons ?? [],
+    reasons: [...(stop && !(evaluation?.reasons ?? []).some((r) => r.startsWith("emergency stop at")) ? [`emergency stop at ${stop.checkpoint}: ${stop.reason}`] : []), ...(evaluation?.reasons ?? [])],
+    stop,
+    publication: proposal && !proposal.offline ? { stage: proposal.stage ?? null, published: proposal.published ?? null, reused: proposal.reused ?? null, commit: proposal.commit ?? null } : null,
     pr: proposal?.pr ?? null,
-    branch: proposal?.branch ?? null,
+    branch: proposal?.commit ? proposal.branch : null, // only a branch this run actually pushed (or resumed)
     costUsd: 0, // deterministic detectors and typed repairs: no model calls
     errors,
     // v5: the independent verifier, the autonomy gate, the typed tasks and timing.

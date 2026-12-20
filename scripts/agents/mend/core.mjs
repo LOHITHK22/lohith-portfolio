@@ -217,9 +217,21 @@ const decode = (s) => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/
  * text transform. A repair that finds nothing to change returns no edits: the loop then escalates to a
  * human instead of improvising.
  */
+// Browser acceptance: the repository's own Playwright tests (tests/e2e/v2-experiences.spec.ts) that exercise what
+// each repair changes, run in Chrome against the repaired build during verification.
+const E2E = "tests/e2e/v2-experiences.spec.ts";
+const T = {
+  h1: "every experience and project page renders one h1 without console errors",
+  urls: "absolute URLs \\(og:url, canonical, sitemap, robots\\)",
+  recruiter: "recruiter: resume, contact card, email and LinkedIn are real",
+  nav: "Switch experience is available everywhere and works from the keyboard",
+};
+const browser = (...names) => ({ file: E2E, grep: names.map((n) => T[n]).join("|") });
+
 export const REPAIRS = [
   {
     id: "site-url-production-fallback",
+    browserTests: browser("urls", "h1"),
     detector: "absolute-url-host",
     risk: "low",
     touches: ["lib/site.ts", "app/layout.tsx"],
@@ -235,6 +247,7 @@ export const REPAIRS = [
   },
   {
     id: "external-link-noopener",
+    browserTests: browser("h1", "recruiter"),
     detector: "external-link-noopener",
     risk: "low",
     summary: 'Links that open a new tab get rel="noopener noreferrer", so the opened page cannot reach this one through window.opener.',
@@ -244,6 +257,7 @@ export const REPAIRS = [
   },
   {
     id: "crawl-basics",
+    browserTests: browser("urls"),
     detector: "crawl-basics",
     risk: "low",
     touches: ["app/robots.ts", "app/sitemap.ts"],
@@ -262,6 +276,7 @@ export const REPAIRS = [
   },
   {
     id: "internal-link-route",
+    browserTests: browser("h1", "nav"),
     detector: "broken-internal-link",
     risk: "low",
     summary: "Internal links that answer 404 point at the one sitemap route they match after case and slash normalisation.",
@@ -272,6 +287,7 @@ export const REPAIRS = [
   },
   {
     id: "sitemap-remove-dead",
+    browserTests: browser("urls"),
     detector: "sitemap-invalid-entry",
     risk: "low",
     touches: ["app/sitemap.ts"],
@@ -282,6 +298,7 @@ export const REPAIRS = [
   },
   {
     id: "decorative-image-alt",
+    browserTests: browser("h1", "recruiter"),
     detector: "decorative-image-alt",
     risk: "low",
     summary: 'Images the code already marks aria-hidden get alt="", so screen readers skip them instead of reading the file name.',

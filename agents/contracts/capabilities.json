@@ -112,7 +112,8 @@
     "security scan",
     "production build",
     "serve and re-run detectors",
-    "browser smoke"
+    "browser smoke",
+    "browser regression tests"
   ],
   "repairs": [
     {

@@ -4,7 +4,7 @@
 // anything missing, empty, skipped, failed or about another commit is a rejection.
 import { isProtected, DEFAULT_LIMITS } from "./policy.mjs";
 
-export const REQUIRED_CHECKS = ["lint", "typecheck", "agent unit tests", "security scan", "production build", "serve and re-run detectors", "browser smoke"];
+export const REQUIRED_CHECKS = ["lint", "typecheck", "agent unit tests", "security scan", "production build", "serve and re-run detectors", "browser smoke", "browser regression tests"];
 
 const key = (f) => `${f.detector}|${f.page}|${f.where}`;
 
