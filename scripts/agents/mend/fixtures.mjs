@@ -103,7 +103,7 @@ export const SCENARIOS = {
   "emergency-stop": {
     about: "AUTONOMY_EMERGENCY_STOP=true: detection still runs, no task is repaired or proposed.",
     inject: siteUrlDefect, prs: [], history: { entries: [] }, env: { AUTONOMY_EMERGENCY_STOP: "true" },
-    expect: { selected: null, outcome: "nothing-to-repair", decisions: { "absolute-url-host": "blocked" } },
+    expect: { selected: null, outcome: "blocked", decisions: { "absolute-url-host": "blocked" } },
   },
   "history-missing": {
     about: "The execution history cannot be loaded: verify only, never publish (fail closed).",
@@ -129,7 +129,7 @@ export const SCENARIOS = {
   "stop-before-detection": {
     about: "The live stop is already on when the run starts: detection runs, nothing is selected or repaired.",
     inject: siteUrlDefect, prs: [], history: { entries: [] }, control: true,
-    expect: { selected: null, outcome: "nothing-to-repair", decisions: { "absolute-url-host": "blocked" }, stopAt: "before-detection" },
+    expect: { selected: null, outcome: "blocked", decisions: { "absolute-url-host": "blocked" }, stopAt: "before-detection" },
   },
   "stop-after-planning": {
     about: "The owner sets the stop after planning: the repair job stops at its checkpoint, nothing is patched.",

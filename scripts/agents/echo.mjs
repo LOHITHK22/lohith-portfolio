@@ -6,9 +6,12 @@ export function ledgerEntry({ runId, runUrl = null, at, trigger, plan, task = nu
   const selected = plan?.tasks?.find((t) => t.id === plan.selected) ?? null;
   // v5.1: an emergency stop at any checkpoint, or a publication safety refusal (stale base, changed patch or
   // tree, branch owned by other work), blocks the run.
-  const outcome = !selected
+  // A stop before detection leaves nothing selected: still "blocked", never "nothing-to-repair".
+  const outcome = stop
+    ? "blocked"
+    : !selected
     ? "nothing-to-repair"
-    : stop || proposal?.refused
+    : proposal?.refused
       ? "blocked"
       : !repair
       ? "stopped-before-repair"
