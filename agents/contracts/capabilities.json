@@ -1,0 +1,218 @@
+{
+  "schema": "portfolio.capabilities/v1",
+  "system": "lohith-portfolio engineering loop",
+  "independentOfJarvis": true,
+  "levels": [
+    {
+      "level": 0,
+      "name": "observe",
+      "autonomous": true
+    },
+    {
+      "level": 1,
+      "name": "recommend",
+      "autonomous": true
+    },
+    {
+      "level": 2,
+      "name": "repair",
+      "autonomous": true
+    },
+    {
+      "level": 3,
+      "name": "propose",
+      "autonomous": true
+    },
+    {
+      "level": 4,
+      "name": "merge",
+      "autonomous": false
+    },
+    {
+      "level": 5,
+      "name": "deploy",
+      "autonomous": false
+    }
+  ],
+  "limits": {
+    "maxProposalsPerDay": 3,
+    "maxActivePerDefect": 1,
+    "maxAttemptsPerTask": 2,
+    "maxOpenRepairPrs": 3,
+    "maxFilesPerRepair": 5,
+    "maxChangedLinesPerRepair": 100,
+    "maxConcurrentRepairs": 1,
+    "cooldownHours": 24,
+    "maxUsdPerRun": 0,
+    "allowDependencyChanges": false,
+    "autoMerge": false,
+    "autoDeploy": false
+  },
+  "stages": {
+    "observe": {
+      "input": "live site + repository",
+      "output": "raw page HTML and HTTP statuses",
+      "failure": "site unreachable -> sentinel-failure finding"
+    },
+    "detect": {
+      "input": "observations",
+      "output": "findings {detector,page,where,value}",
+      "failure": "detector error -> run recorded with errors, nothing repaired"
+    },
+    "investigate": {
+      "input": "findings",
+      "output": "typed tasks with evidence, expected and actual behaviour",
+      "failure": "incomplete evidence -> task marked unverified, never repaired"
+    },
+    "prioritize": {
+      "input": "tasks",
+      "output": "P0-P4 tier and score",
+      "failure": "unknown detector -> lowest priority, reported only"
+    },
+    "plan": {
+      "input": "tasks, open PRs/issues/branches, ECHO history, policy",
+      "output": "one decision per task; at most one selected",
+      "failure": "history or PR list unavailable -> verify-only, publication blocked"
+    },
+    "repair": {
+      "input": "selected task + clean checkout of main",
+      "output": "patch limited to the repair's allowed files",
+      "failure": "no edits -> rejected and escalated"
+    },
+    "verify": {
+      "input": "patch only, fresh runner, read-only token",
+      "output": "required checks + before/after findings + verified commit",
+      "failure": "any check missing, failed or on another commit -> rejected"
+    },
+    "propose": {
+      "input": "verifier verdict + policy gate",
+      "output": "agent/mend-* branch and draft PR (or the PR text when Actions may not open PRs)",
+      "failure": "gate closed -> not published, reason recorded"
+    },
+    "approval": {
+      "input": "draft PR",
+      "output": "human merge or close",
+      "failure": "closed unmerged -> recorded as human-rejected; ECHO stops proposing it"
+    },
+    "post-deploy": {
+      "input": "merged change on production",
+      "output": "detector re-run on the live site",
+      "failure": "defect still present -> task reopened and escalated"
+    },
+    "record": {
+      "input": "every stage's output",
+      "output": "ECHO ledger entry + durable task state on agent-data",
+      "failure": "publish failed -> run fails visibly; next run treats history as unavailable"
+    }
+  },
+  "requiredVerificationChecks": [
+    "lint",
+    "typecheck",
+    "agent unit tests",
+    "security scan",
+    "production build",
+    "serve and re-run detectors",
+    "browser smoke",
+    "browser regression tests"
+  ],
+  "repairs": [
+    {
+      "id": "site-url-production-fallback",
+      "detector": "absolute-url-host",
+      "risk": "low",
+      "allowedFiles": "/^(app\\/[\\w/[\\].-]+\\.(ts|tsx)|lib\\/site\\.ts)$/",
+      "maxChangedLines": 20,
+      "summary": "Production builds fall back to the real site address instead of http://localhost:3000 when NEXT_PUBLIC_SITE_URL is not set."
+    },
+    {
+      "id": "external-link-noopener",
+      "detector": "external-link-noopener",
+      "risk": "low",
+      "allowedFiles": "/^(app|components)\\/[\\w/[\\].-]+\\.tsx$/",
+      "maxChangedLines": 30,
+      "summary": "Links that open a new tab get rel=\"noopener noreferrer\", so the opened page cannot reach this one through window.opener."
+    },
+    {
+      "id": "crawl-basics",
+      "detector": "crawl-basics",
+      "risk": "low",
+      "allowedFiles": "/^app\\/(robots|sitemap)\\.ts$/",
+      "maxChangedLines": 60,
+      "summary": "Adds app/robots.ts and app/sitemap.ts (static routes) so /robots.txt and /sitemap.xml answer 200."
+    },
+    {
+      "id": "internal-link-route",
+      "detector": "broken-internal-link",
+      "risk": "low",
+      "allowedFiles": "/^(app|components)\\/[\\w/[\\].-]+\\.tsx$/",
+      "maxChangedLines": 20,
+      "summary": "Internal links that answer 404 point at the one sitemap route they match after case and slash normalisation."
+    },
+    {
+      "id": "sitemap-remove-dead",
+      "detector": "sitemap-invalid-entry",
+      "risk": "low",
+      "allowedFiles": "/^app\\/sitemap\\.ts$/",
+      "maxChangedLines": 10,
+      "summary": "Literal sitemap entries that do not answer 200 are removed from app/sitemap.ts (generated entries are escalated)."
+    },
+    {
+      "id": "decorative-image-alt",
+      "detector": "decorative-image-alt",
+      "risk": "low",
+      "allowedFiles": "/^(app|components)\\/[\\w/[\\].-]+\\.tsx$/",
+      "maxChangedLines": 20,
+      "summary": "Images the code already marks aria-hidden get alt=\"\", so screen readers skip them instead of reading the file name."
+    }
+  ],
+  "interfaces": {
+    "statusRead": {
+      "status": "available",
+      "auth": "none (public data branch)",
+      "urls": [
+        "https://raw.githubusercontent.com/LOHITHK22/lohith-portfolio/agent-data/activity.json",
+        "https://raw.githubusercontent.com/LOHITHK22/lohith-portfolio/agent-data/improvements/history.json",
+        "https://raw.githubusercontent.com/LOHITHK22/lohith-portfolio/agent-data/improvements/tasks.json"
+      ]
+    },
+    "capabilityDiscovery": {
+      "status": "available",
+      "url": "https://github.com/LOHITHK22/lohith-portfolio/blob/main/agents/contracts/capabilities.json"
+    },
+    "taskSubmission": {
+      "status": "designed, not implemented",
+      "transport": "repository_dispatch event portfolio.task.v1 (or workflow_dispatch of mend.yml with a task input)",
+      "auth": "GitHub App installation token for this repository, actions:write only",
+      "rules": [
+        "validated against task.v1.schema.json and validateTask()",
+        "may only name an existing typed repair",
+        "the defect is re-detected before any repair; unverifiable tasks are rejected",
+        "duplicates are matched by task id (same defect instances -> same id)"
+      ]
+    },
+    "approval": {
+      "status": "available",
+      "how": "human review of the draft pull request; merge and deploy are never automated"
+    },
+    "evaluation": {
+      "status": "available",
+      "how": "scripts/agents/verifier.mjs in a separate job; the submitter cannot change its rules"
+    },
+    "budget": {
+      "status": "available",
+      "how": "maxUsdPerRun is 0 and cannot be raised by configuration"
+    },
+    "cancellation": {
+      "status": "available",
+      "how": "repository variable AUTONOMY_EMERGENCY_STOP=true or agents/config.json autonomy.emergencyStop=true; re-checked before publication"
+    },
+    "evidence": {
+      "status": "available",
+      "how": "GitHub Actions artifacts mend-1-detect … mend-6-record, ECHO ledger and task store on agent-data"
+    }
+  },
+  "costs": {
+    "modelCallsUsdPerRun": 0,
+    "paidApis": false
+  }
+}

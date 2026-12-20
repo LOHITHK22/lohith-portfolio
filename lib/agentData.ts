@@ -133,11 +133,73 @@ export type LedgerEntry = {
   branch: string | null;
   costUsd: number;
   errors: string[];
+  // v5 (Phase 5.0) fields; absent on older entries.
+  kind?: "operational" | "test" | "demonstration";
+  durationMs?: number | null;
+  verifier?: { pass: boolean; reasons: string[]; files: string[]; changedLines: number; commit: string | null } | null;
+  gate?: { allowed: boolean; reasons: string[] } | null;
 };
 
+type PrState = "OPEN" | "MERGED" | "CLOSED" | "UNKNOWN";
+
+/** Operational runs only; fixture tests and demonstrations are counted separately and never mixed in. */
 export async function getImprovements() {
-  const { data, error } = await fetchData<{ updatedAt: string; entries: LedgerEntry[] }>("improvements/history.json");
-  return { entries: (data?.entries ?? []).filter((e) => e.trigger !== "local"), error };
+  const { data, error } = await fetchData<{ updatedAt: string; entries: LedgerEntry[]; prStates?: Record<string, PrState> }>("improvements/history.json");
+  const all = (data?.entries ?? []).filter((e) => e.trigger !== "local");
+  const entries = all.filter((e) => !e.kind || e.kind === "operational");
+  return { entries, nonOperational: all.length - entries.length, prStates: data?.prStates ?? {}, error };
+}
+
+export type EngineeringTask = {
+  id: string;
+  defect: string;
+  detector: string;
+  source: string;
+  priority: string;
+  disposition: string;
+  createdAt: string;
+  updatedAt: string;
+  retries: number;
+  evidence: { page: string; where: string; value: string }[];
+  proposedChange: { repair: string; summary: string } | null;
+  stages: { stage: string; status: string; at: string; executionId?: string }[];
+};
+
+/** Durable task state written by ECHO (agent-data/improvements/tasks.json). */
+export async function getTasks() {
+  const { data, error } = await fetchData<{ updatedAt: string; tasks: EngineeringTask[] }>("improvements/tasks.json");
+  return { tasks: data?.tasks ?? [], updatedAt: data?.updatedAt ?? null, error };
+}
+
+/** The live emergency stop (agent-data/control/autonomy.json), as MEND reads it: anything but a boolean is "fails closed". */
+export async function getControl(): Promise<"on" | "off" | "unset" | "unavailable"> {
+  const { data, error } = await fetchData<{ emergencyStop?: unknown }>("control/autonomy.json");
+  if (error) return "unavailable";
+  if (!data) return "unset";
+  return data.emergencyStop === true ? "on" : data.emergencyStop === false ? "off" : "unavailable";
+}
+
+const OPEN_DISPOSITIONS = ["open", "in-progress", "escalated", "reported", "deferred", "blocked", "proposed", "approved-not-pushed", "unverified"];
+
+/** Counts from records only. A rate is null (shown as "n/a") until there is something to divide. */
+export function engineeringMetrics(ledger: LedgerEntry[], tasks: EngineeringTask[], prStates: Record<string, PrState>) {
+  const attempted = ledger.filter((e) => e.implementation);
+  const verified = attempted.filter((e) => e.verifier?.pass || ["proposed", "approved-not-pushed", "verified-not-proposed"].includes(e.outcome));
+  const prs = ledger.filter((e) => e.pr);
+  const decided = prs.filter((e) => prStates[e.pr!] === "MERGED" || prStates[e.pr!] === "CLOSED");
+  const durations = ledger.map((e) => e.durationMs).filter((d): d is number => typeof d === "number");
+  return {
+    openTasks: tasks.filter((t) => OPEN_DISPOSITIONS.includes(t.disposition)).length,
+    attempted: attempted.length,
+    verified: verified.length,
+    rejected: ledger.filter((e) => e.outcome === "rejected").length,
+    pendingApproval: prs.filter((e) => prStates[e.pr!] === "OPEN" || !prStates[e.pr!]).length,
+    draftPrs: prs.length,
+    successRate: attempted.length ? verified.length / attempted.length : null,
+    falsePositiveRate: decided.length ? decided.filter((e) => prStates[e.pr!] === "CLOSED").length / decided.length : null,
+    avgDurationMs: durations.length ? durations.reduce((a, b) => a + b, 0) / durations.length : null,
+    costUsd: ledger.reduce((n, e) => n + (e.costUsd ?? 0), 0),
+  };
 }
 
 export type ScheduleStatus = { workflow: string; scheduledRuns: number; skipped: number; lastScheduled: { at: string; conclusion: string | null; url: string } | null };

@@ -1,0 +1,32 @@
+# Weekly improvement analysis (scripts/agents/improve.mjs): an evidence-backed backlog of recommendations from
+# the live site, the public repositories the portfolio links to and the latest monitoring run. Read-only: it
+# uploads the backlog as an artifact and writes nothing to the repository. The schedule runs only when the
+# repository variable IMPROVEMENT_SCHEDULE_ENABLED is "true" (off until approved).
+name: Weekly improvement analysis
+
+on:
+  workflow_dispatch:
+  push: # verification of this workflow on its feature branch (read-only)
+    branches: [feat/autonomous-portfolio-engineering-v5]
+    paths: ["scripts/agents/improve.mjs", ".github/workflows/weekly-improvement.yml"]
+  schedule:
+    - cron: "17 8 * * 1" # Mondays 08:17 UTC
+
+permissions:
+  contents: read
+
+jobs:
+  analyse:
+    if: github.event_name != 'schedule' || vars.IMPROVEMENT_SCHEDULE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node scripts/agents/improve.mjs https://lohithkovuri.store improve
+        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" } # read-only token, used only for GitHub API rate limits
+      - run: cat improve/backlog.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: { name: improvement-backlog, path: improve/, retention-days: 90 }

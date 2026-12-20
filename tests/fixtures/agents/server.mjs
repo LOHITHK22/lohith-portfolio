@@ -33,8 +33,29 @@ const ENABLED = {
       },
     ],
   },
+  "/data/control/autonomy.json": { emergencyStop: false },
+  "/data/improvements/tasks.json": {
+    schema: "portfolio.tasks/v1",
+    updatedAt: "2026-12-16T10:50:00.000Z",
+    tasks: [
+      {
+        id: "T-external-link-noopener-0a1b2c3d4e", defect: "external-link-noopener", detector: "external-link-noopener", source: "MEND", priority: "P3", disposition: "rejected",
+        createdAt: "2026-12-16T10:41:00.000Z", updatedAt: "2026-12-16T10:50:00.000Z", retries: 0,
+        evidence: [{ page: "/", where: "https://github.com/x", value: "<a target=\"_blank\">" }],
+        proposedChange: { repair: "external-link-noopener", summary: "fixture" },
+        stages: [
+          { stage: "detect", status: "done", at: "2026-12-16T10:41:00.000Z" },
+          { stage: "plan", status: "done", at: "2026-12-16T10:41:00.000Z" },
+          { stage: "repair", status: "done", at: "2026-12-16T10:43:00.000Z" },
+          { stage: "verify", status: "failed", at: "2026-12-16T10:49:00.000Z" },
+          { stage: "record", status: "done", at: "2026-12-16T10:50:00.000Z" },
+        ],
+      },
+    ],
+  },
   "/data/improvements/history.json": {
     updatedAt: "2026-12-16T10:50:00.000Z",
+    prStates: { "https://github.com/LOHITHK22/lohith-portfolio/pull/9001": "OPEN" },
     entries: [
       {
         id: "gh-2002-1", at: "2026-12-16T10:41:00.000Z", trigger: "workflow_dispatch", runUrl: RUN(2002),

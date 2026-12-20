@@ -6,8 +6,8 @@ name: MEND fixtures
 on:
   workflow_dispatch:
   push:
-    branches: [feat/autonomous-engineering]
-    paths: ["scripts/agents/mend/**", "scripts/agents/atlas.mjs", "scripts/agents/echo.mjs", ".github/workflows/mend-fixtures.yml"]
+    branches: [feat/autonomous-portfolio-engineering-v5]
+    paths: ["scripts/agents/mend/**", "scripts/agents/atlas.mjs", "scripts/agents/echo.mjs", "scripts/agents/tasks.mjs", "scripts/agents/policy.mjs", "scripts/agents/verifier.mjs", "scripts/agents/mend/publish.mjs", ".github/workflows/mend-fixtures.yml"]
 
 permissions:
   contents: read
@@ -19,10 +19,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scenario: [site-url, noopener, crawl-basics, duplicate, retry-bound, escalation, regression]
+        scenario: [site-url, noopener, crawl-basics, internal-link, internal-link-ambiguous, sitemap-dead, decorative-alt, missing-alt-unknown, duplicate, fixed-on-branch, retry-bound, escalation, regression, emergency-stop, history-missing, stale-commit, empty-evidence, unauthorized-file, stop-before-detection, stop-after-planning, stop-during-verification, stop-before-publication, stop-unavailable, publish-local, branch-collision, main-moved]
     env:
       S: ${{ matrix.scenario }}
-      OFFLINE: --out mend --offline true --repo ${{ github.repository }} --prs mend/fixture-prs.json --history mend/fixture-history.json
+      MEND_CONTROL_FILE: mend/control.json # the live emergency-stop control, flipped by the stop scenarios
+      FIX: --out mend --offline true --repo ${{ github.repository }} --prs mend/fixture-prs.json --branches mend/fixture-branches.json --issues mend/fixture-issues.json --pr-states mend/fixture-pr-states.json
     steps:
       - uses: actions/checkout@v4
         with: { path: agent, persist-credentials: false }
@@ -31,7 +32,13 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20, cache: npm, cache-dependency-path: target/package-lock.json }
       - name: Add the scenario's defects (local commit in the throwaway checkout)
-        run: node agent/scripts/agents/mend/fixtures.mjs setup "$S" target mend
+        run: node agent/scripts/agents/mend/fixtures.mjs setup "$S" target mend && cat mend/flags.env >> "$GITHUB_ENV"
+      - name: Secrets stay out of reach (no token in the environment, no credentials in either checkout)
+        run: |
+          if env | grep -qE '^(GITHUB_TOKEN|GH_TOKEN|ANTHROPIC_API_KEY|CLAUDE_CODE_OAUTH_TOKEN)='; then echo "a credential is in the environment"; exit 1; fi
+          test -z "$(git -C target config --get-regexp '^http\..*extraheader' || true)"
+          test -z "$(git -C agent config --get-regexp '^http\..*extraheader' || true)"
+          echo "no credentials available to the repair and verify steps"
       - run: npm ci --no-audit --no-fund
         working-directory: target
       - name: Build and serve the defective site (no NEXT_PUBLIC_SITE_URL, like production)
@@ -42,31 +49,65 @@ jobs:
           npx --yes wait-on@8 -t 60000 http://localhost:3300/
       - name: 1-5 detect, evidence, tasks, priority, owner, decision
         id: detect
-        run: node agent/scripts/agents/mend/run.mjs detect $OFFLINE --base http://localhost:3300 --pages "$(cat mend/pages.txt)"
+        run: node agent/scripts/agents/mend/run.mjs detect $FIX --history "$HISTORY" --target target --base http://localhost:3300 --pages "$(cat mend/pages.txt)"
       - name: "Task and escalation (offline: recorded, no issue opened)"
-        run: node agent/scripts/agents/mend/run.mjs task $OFFLINE
+        run: node agent/scripts/agents/mend/run.mjs task $FIX
       - run: fuser -k 3300/tcp || true
+      - name: "Stop scenarios: the owner sets the stop (or it becomes unreadable) after planning"
+        if: env.FLIP == 'after-planning' || env.FLIP == 'unavailable'
+        run: |
+          if [ "$FLIP" = unavailable ]; then rm mend/control.json; else echo '{"emergencyStop":true,"reason":"fixture: set after planning"}' > mend/control.json; fi
       - name: 6 isolated repair
         if: steps.detect.outputs.found == 'true'
         run: node agent/scripts/agents/mend/run.mjs repair --target target --out mend
+      - name: "Tamper case: the patch also changes a protected file"
+        if: steps.detect.outputs.found == 'true' && env.TAMPER != ''
+        run: echo "" >> "target/$TAMPER" && git -C target diff > mend/repair.patch && git -C target diff --stat
       - name: Back to the defective tree, then apply only the patch (as the separate verify job does)
-        if: steps.detect.outputs.found == 'true'
+        if: steps.detect.outputs.found == 'true' && hashFiles('mend/stop.json') == ''
         run: |
           git -C target reset -q --hard && git -C target clean -fdq
+          if [ "$ADVANCE" = 1 ]; then git -C target -c user.name=fixture -c user.email=fixture@localhost commit -q --allow-empty -m "fixture: main moved on"; fi
           if [ -s mend/repair.patch ]; then git -C target apply "$PWD/mend/repair.patch"; fi
           git -C target status --short
-      - name: 7 independent verification (lint, types, tests, build, re-detect)
-        if: steps.detect.outputs.found == 'true'
-        run: node agent/scripts/agents/mend/run.mjs verify --target target --out mend --port 3301 --pages "$(cat mend/pages.txt)"
-      - name: 8-11 before/after, policy, proposal (offline)
-        if: steps.detect.outputs.found == 'true'
-        run: node agent/scripts/agents/mend/run.mjs propose --target target $OFFLINE
+      - name: 7 independent verification (lint, types, tests, build, re-detect, browser tests)
+        if: steps.detect.outputs.found == 'true' && hashFiles('mend/stop.json') == ''
+        run: |
+          node agent/scripts/agents/mend/run.mjs verify --target target --out mend --port 3301 --pages "$(cat mend/pages.txt)" &
+          pid=$!
+          if [ "$FLIP" = verification ]; then
+            # The owner stops autonomy while the checks are running (verify has started, the build takes minutes).
+            for i in $(seq 1 300); do [ -f mend/verify.started ] && break; sleep 1; done
+            echo '{"emergencyStop":true,"reason":"fixture: set during verification"}' > mend/control.json
+            echo "stop set at $(date -u +%T), verification started at $(cat mend/verify.started)"
+          fi
+          wait $pid
+          if [ "$EMPTY_CHECKS" = 1 ]; then node -e 'const f="mend/verify.json";const v=JSON.parse(require("fs").readFileSync(f));v.checks={};require("fs").writeFileSync(f,JSON.stringify(v))'; fi
+      - name: "Stop scenario: set after verification, before publication"
+        if: env.FLIP == 'before-publication'
+        run: |
+          echo '{"emergencyStop":true,"reason":"fixture: set before publication"}' > mend/control.json
+      - name: "Publication scenarios: a local bare repository stands in for GitHub (real git push, no network)"
+        if: env.REMOTE != '' && hashFiles('mend/verify.json') != ''
+        run: |
+          R="$RUNNER_TEMP/remote.git"
+          git clone -q --bare target "$R"
+          B=$(node agent/scripts/agents/mend/fixtures.mjs branch "$S" mend)
+          C=$(git -C target -c user.name=fixture -c user.email=fixture@localhost commit-tree "HEAD^{tree}" -p HEAD -m "fixture: other work")
+          if [ "$REMOTE" = collision ]; then git -C target push -q "$R" "$C:refs/heads/$B" && echo "$C" > mend/collision-sha.txt; fi
+          if [ "$REMOTE" = main-moved ]; then git -C target push -q "$R" "$C:refs/heads/main"; fi
+          echo "REMOTE_ARGS=--remote $R" >> "$GITHUB_ENV"
+          echo "branch $B; remote main $(git -C "$R" rev-parse main)"
+      - name: 8-11 before/after, policy, publication checks, proposal (offline)
+        if: steps.detect.outputs.found == 'true' && hashFiles('mend/verify.json') != ''
+        run: node agent/scripts/agents/mend/run.mjs propose --target target $FIX --history "$HISTORY" $REMOTE_ARGS
       - name: 12 ECHO record (not published)
         if: always()
         run: node agent/scripts/agents/mend/run.mjs record --out mend --trigger fixture
       - name: Check the expected outcome
         if: always()
         run: |
+          set -o pipefail # tee must not hide a failed expectation
           node agent/scripts/agents/mend/fixtures.mjs check "$S" mend | tee mend/check.log
           { echo "### MEND fixture: $S"; echo '```json'; cat mend/fixture-result.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4

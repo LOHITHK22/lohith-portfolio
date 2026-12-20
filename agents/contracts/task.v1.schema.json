@@ -1,0 +1,244 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/LOHITHK22/lohith-portfolio/blob/main/agents/contracts/task.v1.schema.json",
+  "title": "portfolio.task/v1",
+  "description": "Typed engineering task. scripts/agents/tasks.mjs validateTask() is the reference validator.",
+  "type": "object",
+  "required": [
+    "schema",
+    "id",
+    "parentExecutionId",
+    "source",
+    "detector",
+    "createdAt",
+    "repository",
+    "commit",
+    "category",
+    "severity",
+    "priority",
+    "evidence",
+    "expected",
+    "actual",
+    "risk",
+    "allowedPaths",
+    "acceptance",
+    "retries",
+    "cost",
+    "disposition",
+    "stages"
+  ],
+  "properties": {
+    "schema": {
+      "const": "portfolio.task/v1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^T-"
+    },
+    "defect": {
+      "type": "string"
+    },
+    "parentExecutionId": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string"
+    },
+    "detector": {
+      "type": "string"
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "repository": {
+      "type": "string"
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{7,40}$"
+    },
+    "category": {
+      "type": "string"
+    },
+    "severity": {
+      "enum": [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "info"
+      ]
+    },
+    "priority": {
+      "enum": [
+        "P0",
+        "P1",
+        "P2",
+        "P3",
+        "P4"
+      ]
+    },
+    "verified": {
+      "type": "boolean"
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "detector",
+          "page",
+          "where",
+          "value"
+        ],
+        "properties": {
+          "detector": {
+            "type": "string"
+          },
+          "page": {
+            "type": "string"
+          },
+          "where": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "expected": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "expected": {
+      "type": "string"
+    },
+    "actual": {
+      "type": "string"
+    },
+    "proposedChange": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "repair": {
+          "enum": [
+            "site-url-production-fallback",
+            "external-link-noopener",
+            "crawl-basics",
+            "internal-link-route",
+            "sitemap-remove-dead",
+            "decorative-image-alt"
+          ]
+        },
+        "summary": {
+          "type": "string"
+        }
+      }
+    },
+    "risk": {
+      "type": "string"
+    },
+    "allowedPaths": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "acceptance": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "verification": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "retries": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "cost": {
+      "type": "object",
+      "required": [
+        "estimatedUsd",
+        "actualUsd"
+      ],
+      "properties": {
+        "estimatedUsd": {
+          "const": 0
+        },
+        "actualUsd": {
+          "const": 0
+        }
+      }
+    },
+    "disposition": {
+      "enum": [
+        "open",
+        "in-progress",
+        "proposed",
+        "approved-not-pushed",
+        "verified-not-proposed",
+        "rejected",
+        "escalated",
+        "reported",
+        "skipped",
+        "deferred",
+        "duplicate",
+        "blocked",
+        "unverified",
+        "human-accepted",
+        "human-rejected",
+        "resolved",
+        "regressed"
+      ]
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "stage",
+          "status",
+          "at"
+        ],
+        "properties": {
+          "stage": {
+            "enum": [
+              "observe",
+              "detect",
+              "investigate",
+              "prioritize",
+              "plan",
+              "repair",
+              "verify",
+              "propose",
+              "approval",
+              "post-deploy",
+              "record"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "executionId": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
