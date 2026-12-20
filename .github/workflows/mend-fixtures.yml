@@ -55,7 +55,8 @@ jobs:
       - run: fuser -k 3300/tcp || true
       - name: "Stop scenarios: the owner sets the stop (or it becomes unreadable) after planning"
         if: env.FLIP == 'after-planning' || env.FLIP == 'unavailable'
-        run: if [ "$FLIP" = unavailable ]; then rm mend/control.json; else echo '{"emergencyStop":true,"reason":"fixture: set after planning"}' > mend/control.json; fi
+        run: |
+          if [ "$FLIP" = unavailable ]; then rm mend/control.json; else echo '{"emergencyStop":true,"reason":"fixture: set after planning"}' > mend/control.json; fi
       - name: 6 isolated repair
         if: steps.detect.outputs.found == 'true'
         run: node agent/scripts/agents/mend/run.mjs repair --target target --out mend
@@ -84,7 +85,8 @@ jobs:
           if [ "$EMPTY_CHECKS" = 1 ]; then node -e 'const f="mend/verify.json";const v=JSON.parse(require("fs").readFileSync(f));v.checks={};require("fs").writeFileSync(f,JSON.stringify(v))'; fi
       - name: "Stop scenario: set after verification, before publication"
         if: env.FLIP == 'before-publication'
-        run: echo '{"emergencyStop":true,"reason":"fixture: set before publication"}' > mend/control.json
+        run: |
+          echo '{"emergencyStop":true,"reason":"fixture: set before publication"}' > mend/control.json
       - name: "Publication scenarios: a local bare repository stands in for GitHub (real git push, no network)"
         if: env.REMOTE != '' && hashFiles('mend/verify.json') != ''
         run: |
