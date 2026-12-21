@@ -1,5 +1,17 @@
 # Agent execution evidence
 
+## Phase 5.2: production integration (2026-12-20)
+
+- PR #24 merged (`44c65d2`), PR #25 merged (`6576c4e`, PRISM reference only). Production deployment 8698613791.
+- Production verification run 50578473626: site 43/43, `/agents` 25/25. Smoke: all main routes 200.
+- PRISM dry run 50578970903 against the new reference: success; home-desktop luminance difference 0.108
+  (3 regions on the left, where the recruiter card is light and the hero name differs from the reference capture).
+- Rulesets 30023458 (mandatory, no bypass) and 30023460 (review, admin PR bypass) active on `main`.
+- Emergency stop on (`agent-data` 664ebc5). MEND run 50578973783 (live site) and demonstration run 50579596355
+  (`demo/mend-site-url`, 19 findings): both stopped at `before-detection`, no branch, no PR, recorded in ECHO.
+- Closed PR #22's branch (`181bd07`) deleted after archiving; `refs/pull/22/head` still holds it. Same finding
+  is now planned `propose` instead of `defer`. No ledger entry links PR #22, so no "human rejected" lesson.
+
 ## Phase 5.1: hardening (final code commit `7e50af8`)
 
 All results below are for commit `7e50af8`. The only later commit adds this section; it changes docs only, so none of these results depend on it.

@@ -8,6 +8,11 @@ name: MEND
 
 on:
   workflow_dispatch:
+    inputs:
+      demo_branch:
+        description: "Demonstration only: an isolated demo/* test branch with a known harmless defect. MEND builds and serves it inside the job (never production), repairs against it, and the draft PR targets that branch, never main. Empty = the live site and main."
+        type: string
+        default: ""
   schedule:
     - cron: "41 10 * * 1" # Mondays 10:41 UTC; runs only when MEND_SCHEDULE_ENABLED is "true"
   push:
@@ -30,12 +35,15 @@ env:
   # not one already running. Detection still runs; nothing is repaired, pushed or proposed. See
   # docs/AUTONOMY_SECURITY.md.
   AUTONOMY_EMERGENCY_STOP: ${{ vars.AUTONOMY_EMERGENCY_STOP }}
+  DEMO_BRANCH: ${{ inputs.demo_branch || '' }}
+  # Demonstrations: repairs target the demo branch, open no issues, and are recorded as kind "demonstration".
+  MEND_ARGS: ${{ inputs.demo_branch && format('--base-branch {0} --no-issues true', inputs.demo_branch) || '' }}
 
 jobs:
   detect:
     if: github.event_name != 'schedule' || vars.MEND_SCHEDULE_ENABLED == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     permissions:
       contents: read # also lists agent/mend-* branches (a repair already parked on a branch)
       pull-requests: read # ATLAS checks open PRs so it never duplicates or competes with work under review
@@ -49,8 +57,21 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
+      - name: "Demonstration: build and serve the demo branch inside this job (not production)"
+        if: env.DEMO_BRANCH != ''
+        run: |
+          # Fail closed: demo/<name> only, never main, and the branch must exist.
+          if ! printf '%s' "$DEMO_BRANCH" | grep -Eq '^demo/[A-Za-z0-9._-]+$' || printf '%s' "$DEMO_BRANCH" | grep -q '\.\.'; then echo "::error::demo_branch must be demo/<name>"; exit 1; fi
+          git ls-remote --exit-code "https://github.com/${{ github.repository }}.git" "refs/heads/$DEMO_BRANCH" > /dev/null || { echo "::error::$DEMO_BRANCH does not exist"; exit 1; }
+          git clone -q --depth 1 --branch "$DEMO_BRANCH" "https://github.com/${{ github.repository }}.git" demo-site
+          cd demo-site && npm ci --no-audit --no-fund > ../demo-npm.log 2>&1
+          NEXT_PUBLIC_SITE_URL= npx next build > ../demo-build.log 2>&1 || (tail -40 ../demo-build.log; exit 1)
+          NEXT_PUBLIC_SITE_URL= npx next start -p 3300 > ../demo-server.log 2>&1 &
+          npx --yes wait-on@8 -t 60000 http://localhost:3300/
       - id: detect
-        run: node scripts/agents/mend/run.mjs detect --out mend
+        run: |
+          if [ -n "$DEMO_BRANCH" ]; then EXTRA="--target demo-site --base http://localhost:3300"; fi
+          node scripts/agents/mend/run.mjs detect --out mend $MEND_ARGS $EXTRA
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
       - uses: actions/upload-artifact@v4
         with: { name: mend-1-detect, path: mend/ }
@@ -68,7 +89,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/download-artifact@v4
         with: { pattern: mend-*, merge-multiple: true, path: mend }
-      - run: node scripts/agents/mend/run.mjs task --out mend
+      - run: node scripts/agents/mend/run.mjs task --out mend $MEND_ARGS
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
       - uses: actions/upload-artifact@v4
         with: { name: mend-2-task, path: mend/task.json }
@@ -119,19 +140,53 @@ jobs:
     needs: [detect, verify]
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # The environment holds the App private key and is restricted to runs of this workflow from main, so code
+    # from any other branch (demo/* included) never sees the key or a write token. Demo code is only built and
+    # run in detect and verify, which hold no secrets and a read-only token.
+    environment: mend-propose
     permissions:
-      contents: write # new agent/mend-<repair>-<task>-<execution> branches only, never forced (publish.mjs)
-      issues: write
-      pull-requests: write
+      contents: read # GITHUB_TOKEN cannot push: the repair branch is pushed with the App's contents token only
+      issues: write # comments on the MEND task issue (operational runs)
+      pull-requests: read # lists competing PRs; the draft PR is opened with the App's pull-requests token only
     steps:
       - uses: actions/checkout@v4
         with: { path: agent, persist-credentials: false }
-      - uses: actions/checkout@v4
-        with: { ref: "${{ needs.detect.outputs.base }}", path: target } # publish.mjs re-checks main is still this commit
+      # Two short-lived installation tokens (vars.MEND_APP_CLIENT_ID + secrets.MEND_APP_PRIVATE_KEY, both in the
+      # environment): one can only push the repair branch, the other can only open the draft PR. If the App is
+      # configured and a token cannot be minted, the job fails here: there is no fallback to GITHUB_TOKEN.
+      # Without the App, MEND refuses publication (appAuth) and records the run as blocked.
+      - id: app-branch
+        if: vars.MEND_APP_CLIENT_ID != '' && github.ref == 'refs/heads/main'
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.MEND_APP_CLIENT_ID }}
+          private-key: ${{ secrets.MEND_APP_PRIVATE_KEY }}
+          repositories: lohith-portfolio
+          permission-contents: write
+      - id: app-pr
+        if: vars.MEND_APP_CLIENT_ID != '' && github.ref == 'refs/heads/main'
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.MEND_APP_CLIENT_ID }}
+          private-key: ${{ secrets.MEND_APP_PRIVATE_KEY }}
+          repositories: lohith-portfolio
+          permission-pull-requests: write
+          permission-contents: read
+      - name: Check out the verified base with the branch token (App configured)
+        if: steps.app-branch.outputs.token != ''
+        uses: actions/checkout@v4
+        with: { ref: "${{ needs.detect.outputs.base }}", path: target, token: "${{ steps.app-branch.outputs.token }}" } # publish.mjs re-checks the base is still this commit
+      - name: "Check out the verified base read-only (no App: publication is refused)"
+        if: steps.app-branch.outputs.token == ''
+        uses: actions/checkout@v4
+        with: { ref: "${{ needs.detect.outputs.base }}", path: target, persist-credentials: false }
       - uses: actions/download-artifact@v4
         with: { pattern: mend-*, merge-multiple: true, path: mend }
-      - run: node agent/scripts/agents/mend/run.mjs propose --target target --out mend
-        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+      - run: node agent/scripts/agents/mend/run.mjs propose --target target --out mend $MEND_ARGS
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_GH_TOKEN: ${{ steps.app-pr.outputs.token }}
+          MEND_PUBLISH_AUTH: ${{ steps.app-branch.outputs.token != '' && steps.app-pr.outputs.token != '' && 'app' || 'none' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: mend-5-propose, path: mend/ }
@@ -156,6 +211,29 @@ jobs:
         with: { node-version: 20 }
       - uses: actions/download-artifact@v4
         with: { pattern: mend-*, merge-multiple: true, path: mend }
-      - run: node agent/scripts/agents/mend/run.mjs record --out mend --data data --publish true
+      - run: node agent/scripts/agents/mend/run.mjs record --out mend --data data --publish true --kind "${{ inputs.demo_branch && 'demonstration' || '' }}"
       - uses: actions/upload-artifact@v4
         with: { name: mend-6-record, path: mend/ledger-entry.json }
+
+  restore-stop:
+    # A demonstration runs with the emergency stop released by the owner. Whatever happens (success, failure,
+    # cancellation), turn it back on afterwards. Runs no checked-out code.
+    needs: [detect, task, repair, verify, propose, record]
+    if: always() && inputs.demo_branch != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # writes control/autonomy.json on agent-data only
+    steps:
+      - name: Re-enable the emergency stop
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}", REPO: "${{ github.repository }}", RUN_URL: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" }
+        run: |
+          for i in 1 2 3 4 5; do
+            sha=$(gh api "repos/$REPO/contents/control/autonomy.json?ref=agent-data" --jq .sha 2>/dev/null || true)
+            body=$(printf '{\n  "emergencyStop": true,\n  "reason": "re-enabled automatically after demonstration %s"\n}\n' "$RUN_URL" | base64 -w0)
+            if gh api -X PUT "repos/$REPO/contents/control/autonomy.json" -f message="control: emergency stop ON after demonstration" -f branch=agent-data -f content="$body" ${sha:+-f sha="$sha"} > /dev/null; then
+              gh api "repos/$REPO/contents/control/autonomy.json?ref=agent-data" --jq .content | base64 -d | grep -q '"emergencyStop": true' && { echo "emergency stop is on"; exit 0; }
+            fi
+            sleep 5
+          done
+          echo "::error::could not re-enable the emergency stop: set control/autonomy.json on agent-data to {\"emergencyStop\": true} now"; exit 1

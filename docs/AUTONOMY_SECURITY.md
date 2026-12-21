@@ -1,17 +1,17 @@
 # Autonomy security and permissions
 
-## Current repository configuration (read 2026-12-19, not changed)
+## Current repository configuration (Phase 5.2, 2026-12-20)
 
 | Setting | Value | Consequence |
 |---|---|---|
-| Branch protection on `main` | **none**; no rulesets | Anyone with write access, and any workflow token with `contents: write`, could push to `main`. The agents refuse to, in code: every push names a new `agent/mend-…` branch, `agent/*` or `agent-data`. That is a code guarantee, not a platform one. |
+| Branch protection on `main` | **two rulesets** (section A): A requires a PR, the `security` and `Vercel` checks, no force push, no deletion, with no bypass for anyone; B requires one approval, with the admin able to bypass only B, and only through a PR | Nothing, the agents included, can push to `main` or merge without both checks passing. |
 | Default workflow token permissions | `read` | Good: each job asks for what it needs. |
 | Actions may create or approve PRs | **off** (`can_approve_pull_request_reviews: false`) | `GITHUB_TOKEN` cannot open pull requests. FORGE branches wait as "open PR manually", and MEND's propose stage falls back to publishing the PR text and a compare link. **This blocks automatic draft PRs.** |
 | Allowed actions | all; SHA pinning not required | The only third-party action (`anthropics/claude-code-action`) is pinned to commit `bbf0250c…`. Others are first-party `actions/*` at major tags. |
 | Merge methods | merge, squash and rebase allowed | Unchanged. |
 | Repository secrets | `CLAUDE_CODE_OAUTH_TOKEN` only | No `ANTHROPIC_API_KEY`. The token is used only by `prism-implement.yml`, after the owner adds a label. |
 | Variables | `AGENTS_SCHEDULE_ENABLED=true`, `MEND_SCHEDULE_ENABLED=false` | Daily monitoring is on; scheduled repairs are off. `AUTONOMY_EMERGENCY_STOP` and `IMPROVEMENT_SCHEDULE_ENABLED` are unset. |
-| Live emergency-stop control | `control/autonomy.json` on `agent-data`: **does not exist yet** | MEND treats a missing control as stopped. Until it is created (activation roadmap, gate G4), MEND detects and records but prepares and publishes nothing. |
+| Live emergency-stop control | `control/autonomy.json` on `agent-data` = `{"emergencyStop": true}` (commit 664ebc5) | MEND detects and records; it repairs, pushes and opens nothing. Kept on until the GitHub App exists and one demonstration has passed. |
 
 ## How the pipeline separates privileges (mend.yml)
 
@@ -86,74 +86,24 @@ The first checkpoint that sees a stop writes `stop.json`. Every later stage refu
 
 **Demonstrated:** see `docs/AGENT_EXECUTION_EVIDENCE.md`. The CI fixtures cover stops before detection, after planning, during verification, before publication, and an unavailable state. The unit tests cover stops before the publication checks, before the branch push and before the draft PR.
 
-## A. Main branch ruleset (prepared; apply only after approval)
+## A. Rulesets on `main` (applied 2026-12-20)
 
-**Goals:**
-- Pull requests are required.
-- Checks must pass.
-- No force pushes and no deletion.
-- No direct pushes, not even from you.
-- Agents get no bypass.
-- You can still merge your own PRs: GitHub never lets an author approve their own PR, so a plain 1-approval rule would block you permanently. Instead, the Repository admin role (you) may bypass **only when merging a pull request**, and never by pushing directly.
-- An agent PR needs one approval. No agent can give it: authors cannot approve their own PRs, and the "Actions may approve PRs" setting stays off.
+Before: no rulesets and no branch protection.
 
-**UI:** Settings → Rules → Rulesets → New ruleset → New branch ruleset.
+| Ruleset | id | Rules | Bypass |
+|---|---|---|---|
+| `main: mandatory protection` | 30023458 | `pull_request` (0 approvals), `deletion`, `non_fast_forward`, `required_status_checks`: `security` (GitHub Actions, integration 15368) and `Vercel` (Vercel, integration 8329) | **none**: no admin, no App, no agent |
+| `main: human review` | 30023460 | `pull_request`: 1 approval, dismiss stale approvals on push, approval of the most recent push required | Repository admin role, **pull_request mode only** (the owner can merge their own PR without a second reviewer, never push directly) |
 
-| Field | Value |
-|---|---|
-| Name | `main protection` |
-| Enforcement | Active |
-| Bypass list | **Repository admin**, mode **"For pull requests only"**. Nothing else: no apps, no `github-actions`, no deploy keys. |
-| Target branches | Include default branch |
-| Restrict deletions | on |
-| Block force pushes | on |
-| Require a pull request before merging | on. Required approvals: **1**. Dismiss stale approvals on new commits: on. Require approval of the most recent reviewable push: on. Allowed merge methods: merge, squash. |
-| Require status checks to pass | on. **`security`** (source GitHub Actions) and **`Vercel`** (source Vercel). "Require branches to be up to date": off. |
+Both target `~DEFAULT_BRANCH`. Rules from the two sets add up: every PR needs both checks, whoever merges it.
 
-**Why only these two checks:**
-- They are the only ones that run on *every* PR to `main`.
-- `security` runs the secret scan, the security tests, a production build and a browser-output check.
-- `test` (agent unit tests) and the Agents-page suite are path-filtered. `v2 verification` skips its jobs except for one head branch. A required check that never reports would block every unrelated PR.
-- If you want e2e on every PR, first change `v2-verification.yml` to run on all PRs to `main` (about 15 Actions minutes per PR, free on a public repository). Then add its job `Lint, types, unit tests, build, full e2e` to this list.
+**Why only these two checks:** they ran on every PR to `main` since the security workflow was added (PRs #17–#25; #19 predates the workflow's first run on PRs). `test` (agent unit tests) and the Agents page checks are path-filtered, and the v2 verification jobs run on dispatch only, so requiring them would block every PR that does not touch their paths.
 
-**Same ruleset as an API call.** You would run this, or approve me running it:
+**The owner cannot be locked out:** no rule needs anyone but the owner. A failing `security` or `Vercel` check is fixed through a new commit; in an emergency the owner can disable either ruleset (Settings → Rules → Rulesets).
 
-```sh
-gh api -X POST repos/LOHITHK22/lohith-portfolio/rulesets --input - <<'JSON'
-{
-  "name": "main protection",
-  "target": "branch",
-  "enforcement": "active",
-  "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
-  "bypass_actors": [ { "actor_type": "RepositoryRole", "actor_id": 5, "bypass_mode": "pull_request" } ],
-  "rules": [
-    { "type": "deletion" },
-    { "type": "non_fast_forward" },
-    { "type": "pull_request", "parameters": {
-        "required_approving_review_count": 1, "dismiss_stale_reviews_on_push": true,
-        "require_code_owner_review": false, "require_last_push_approval": true,
-        "required_review_thread_resolution": false, "allowed_merge_methods": ["merge", "squash"] } },
-    { "type": "required_status_checks", "parameters": {
-        "strict_required_status_checks_policy": false, "do_not_enforce_on_create": false,
-        "required_status_checks": [ { "context": "security", "integration_id": 15368 }, { "context": "Vercel", "integration_id": 8329 } ] } }
-  ]
-}
-JSON
-```
+**Rollback:** `gh api -X DELETE repos/LOHITHK22/lohith-portfolio/rulesets/30023460` and `…/30023458`, or set enforcement to Disabled. JSON used to create them: `docs/rulesets/main-mandatory.json` and `docs/rulesets/main-review.json`.
 
-The IDs are read from this repository's checks on PR #25:
-- `actor_id` 5 is the built-in Repository admin role.
-- `15368` is GitHub Actions; the `security` check run comes from it.
-- `8329` is Vercel; the `Vercel` commit status comes from it.
-
-**After applying it:**
-- No workflow pushes to `main` (checked: the agents push only to `agent-data` and `agent/*`), so nothing breaks.
-- To merge your own PR, choose "Merge without waiting for requirements (bypass rules)". It is offered to admins and is logged.
-- `docs/AGENTS.md` still suggests the older "Settings → Branches" rule and the Actions PR setting. This section supersedes both.
-
-**Rollback:** Settings → Rules → `main protection` → Delete, or set Enforcement to Disabled.
-
-## B. Repository-scoped GitHub App (prepared; create and install only after approval)
+## B. Repository-scoped GitHub App "Lohith Portfolio Engineering" (workflow ready; the owner creates and installs it)
 
 **Why an App, not the Actions setting:**
 - Ticking "Allow GitHub Actions to create and approve pull requests" also lets any workflow token *approve* PRs. That would undo the approval rule above.
@@ -184,28 +134,40 @@ There is no merge authority beyond what Contents write implies. The ruleset's re
   - **PR step:** cannot push.
 - Two separate Apps would be stricter still. That only adds value if the two private keys are stored separately, so one App is the practical choice.
 
-**Setup steps (you):**
-1. github.com → Settings → Developer settings → GitHub Apps → New GitHub App.
-   - Name: `lohith-portfolio-mend`.
-   - Homepage URL: the repository URL.
-   - Webhook: **untick Active**.
-   - Repository permissions: Contents **Read and write**, Pull requests **Read and write**, Metadata **Read-only** (automatic). Everything else: No access.
-   - Where can this App be installed: **Only on this account**.
-2. Create the App. Note its **App ID**. Generate a **private key** (a `.pem` download).
-3. Install App → Only select repositories → `lohith-portfolio`.
-4. Repository → Settings → Secrets and variables → Actions:
-   - variable `MEND_APP_ID` = the App ID;
-   - secret `MEND_APP_PRIVATE_KEY` = the `.pem` contents.
+**Setup steps (you; never paste the key into a chat):**
+1. github.com → your avatar → Settings → Developer settings → GitHub Apps → **New GitHub App**.
+   - GitHub App name: `Lohith Portfolio Engineering`.
+   - Homepage URL: `https://github.com/LOHITHK22/lohith-portfolio`.
+   - Webhook: **untick Active** (no URL, no secret).
+   - Repository permissions: **Contents: Read and write**, **Pull requests: Read and write**, Metadata: Read-only (automatic). Leave every other repository, organization and account permission at **No access** (Issues stays off: `GITHUB_TOKEN` writes issue comments).
+   - Where can this GitHub App be installed: **Only on this account**.
+2. Create GitHub App. On its page note the **Client ID** (starts with `Iv`). Under Private keys → **Generate a private key**; a `.pem` file downloads.
+3. Left menu → **Install App** → your account → **Only select repositories** → `lohith-portfolio` → Install.
+4. Repository → **Settings → Environments → `mend-propose`** (already created; deployment branches: `main` only).
+   Do **not** use Settings → Secrets and variables → Actions: a repository secret would be readable by every
+   workflow, and this one must be readable by MEND's propose job only.
+   - Environment secrets → **Add environment secret**: name `MEND_APP_PRIVATE_KEY`, value = the whole `.pem`
+     contents (open it in a text editor, copy everything from `-----BEGIN` to `END … KEY-----`, paste).
+   - Environment variables → **Add environment variable**: name `MEND_APP_CLIENT_ID`, value = the Client ID.
 
-   Then delete the downloaded file.
-5. Approve a follow-up PR that changes `mend.yml`'s propose job:
-   - split it into a branch step and a PR step;
-   - each step uses `actions/create-github-app-token` (pinned to a commit SHA) with the narrowed permissions above;
-   - `GH_TOKEN` is used only in the PR step.
+   Then delete the downloaded `.pem` file. Costs nothing.
 
-   It is prepared after the App exists, because it cannot be tested before.
+**How the workflow uses it (`mend.yml`, propose job):**
+- `environment: mend-propose`: GitHub hands the secret only to jobs of runs from `main` that name this
+  environment. A run dispatched from any other branch fails at this job instead of reaching the key.
+- Two installation tokens from `actions/create-github-app-token` (pinned `acaece7d`, v3.5.0): `contents: write`
+  only, used by the checkout that pushes the repair branch; `pull-requests: write` + `contents: read`, passed only
+  to `gh pr create`.
+- `GITHUB_TOKEN` in that job is `contents: read`, `issues: write`, `pull-requests: read`: it can comment on the
+  task issue, never push or open a PR.
+- If the App is configured but a token cannot be minted, the job fails. If the App is not configured, MEND
+  refuses publication (`appAuth`, stage `auth`) and ECHO records the run as blocked. Never a fallback.
+- Demonstration code (`demo/*`) is built and run only in `detect` and `verify`: no secrets, read-only tokens,
+  no persisted credentials. The workflow itself always comes from `main`.
+- After a demonstration, the `restore-stop` job (`if: always()`) sets the emergency stop back on, also when the
+  run failed or was cancelled. Enforced by `scripts/agents/tests/workflow-permissions.test.mjs`.
 
-**Rollback:** uninstall the App, or suspend it from its installation page. Delete `MEND_APP_PRIVATE_KEY`. MEND then falls back to publishing the PR text and a compare link.
+**Rollback:** uninstall the App, or suspend it from its installation page. Delete the `MEND_APP_PRIVATE_KEY` environment secret (or the whole `mend-propose` environment). MEND then refuses publication and records the run as blocked.
 
 ## Optional
 - A ruleset on `agent/**` that allows creation only by the App and the owner.

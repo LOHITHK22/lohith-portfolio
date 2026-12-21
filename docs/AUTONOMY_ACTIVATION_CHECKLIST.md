@@ -1,5 +1,24 @@
 # Autonomy activation roadmap
 
+**Status 2026-12-20 (Phase 5.2):** steps 1–4 done (PR #24 and #25 merged, production verified, two rulesets on
+`main`, control file created with the stop **on**). Next: step 5 (create and install the App: owner), then the
+demonstration below, then turn the stop off for a single owner-run repair.
+
+## Controlled demonstration (isolated, never production)
+- Test branch `demo/mend-site-url`: `main` plus one harmless known defect (`lib/site.ts` falls back to localhost).
+- Run: Actions → MEND → Run workflow → branch `main` (or the branch carrying this workflow) → `demo_branch` = `demo/mend-site-url`.
+- MEND builds and serves the demo branch inside the detect job (never the live site), binds every later job to
+  its commit, opens **no issue**, pushes `agent/mend-site-url-production-fallback-…`, and opens a draft PR whose
+  base is `demo/mend-site-url`, never `main`. ECHO records it as kind `demonstration`; `/agents` lists it apart
+  from production repairs.
+- With the stop on (verified 2026-12-20, run 50579596355): 19 findings detected, MEND blocked at
+  `before-detection`, no branch, no PR. The ledger said `nothing-to-repair` (a stop before detection selects
+  nothing); ECHO now records such runs as `blocked`.
+- Needs the App (key in the `mend-propose` environment) and the stop off for that one run. The run's `restore-stop`
+  job turns it back on afterwards, even if the run fails or is cancelled.
+- Cleanup: close the draft PR, delete its branch and `demo/mend-site-url`.
+
+
 Every gate marked **APPROVAL** changes repository settings, production or a shared branch, so it needs the
 owner's explicit yes for that gate alone. Approving one gate does not approve the next.
 Nothing below has been done yet, except where stated.

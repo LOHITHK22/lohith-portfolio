@@ -29,7 +29,7 @@ import { makeTask, recordStage, validateTask, mergeTasks } from "../tasks.mjs";
 import { loadPolicy, gate, stopped } from "../policy.mjs";
 import { verifyRepair, parsePatch, scanSecrets } from "../verifier.mjs";
 import { isProtected } from "../policy.mjs";
-import { readStop, fileControl, gitControl, branchName, publish, taskDigest, sha256, gitIn } from "./publish.mjs";
+import { readStop, fileControl, gitControl, branchName, publish, taskDigest, sha256, gitIn, resolveBaseBranch, appAuth } from "./publish.mjs";
 
 const [stage, ...rest] = process.argv.slice(2);
 const args = {};
@@ -43,6 +43,12 @@ const write = (f, v) => fs.writeFileSync(path.join(OUT, f), typeof v === "string
 const SITE = args.site ?? "https://lohithkovuri.store";
 const BASE = args.base ?? SITE;
 const OFFLINE = args.offline === "true";
+// The branch repairs are made against: main, or (demonstrations only) an isolated demo/* test branch whose draft
+// PR targets that branch, never main.
+const BASE_BRANCH = resolveBaseBranch(args["base-branch"]);
+const NO_ISSUES = OFFLINE || args["no-issues"] === "true"; // demonstrations record their task but open no issue
+// Draft-PR calls use only the App's pull-requests token (no fallback); issue comments keep GH_TOKEN.
+const PR_ENV = { env: { ...process.env, GH_TOKEN: process.env.PR_GH_TOKEN ?? "" } };
 const PAGES = (args.pages ?? "/,/recruiter,/event,/projects/pipelinemedic-ai").split(",");
 const REPO = args.repo ?? process.env.GITHUB_REPOSITORY;
 const DATA_BRANCH = "agent-data";
@@ -72,7 +78,7 @@ function checkpoint(name) {
 }
 const lsRemoteMain = () => {
   try {
-    return sh("git", ["ls-remote", `https://github.com/${REPO}.git`, "refs/heads/main"]).split(/\s+/)[0] || null;
+    return sh("git", ["ls-remote", `https://github.com/${REPO}.git`, `refs/heads/${BASE_BRANCH}`]).split(/\s+/)[0] || null;
   } catch {
     return null;
   }
@@ -251,7 +257,7 @@ const stages = {
   async task() {
     const { site, at } = read("detect.json");
     const p = read("plan.json");
-    if (!OFFLINE) sh("gh", ["label", "create", "mend", "-R", REPO, "--color", "0e8a16", "--description", "Autonomous improvement pipeline (MEND)", "--force"]);
+    if (!NO_ISSUES) sh("gh", ["label", "create", "mend", "-R", REPO, "--color", "0e8a16", "--description", "Autonomous improvement pipeline (MEND)", "--force"]);
     const issueFor = (t) => {
       const title = t.detector === "absolute-url-host"
         ? `[mend] Published URLs point at ${[...new Set(t.findings.map((f) => new URL(f.value).origin))].join(", ")} instead of ${site}`
@@ -266,7 +272,7 @@ const stages = {
         `Decision: **${t.decision.action}**: ${t.decision.reason}.`,
         process.env.RUN_URL ? `\nRun: ${process.env.RUN_URL}` : "",
       ].join("\n");
-      if (OFFLINE) return { number: null, url: null, offline: true, wouldOpen: title, body };
+      if (NO_ISSUES) return { number: null, url: null, offline: true, wouldOpen: title, body };
       const open = JSON.parse(sh("gh", ["issue", "list", "-R", REPO, "--label", "mend", "--state", "open", "--search", `"${title}" in:title`, "--json", "number,url,title"]));
       const existing = open.find((i) => i.title === title);
       if (existing) {
@@ -493,7 +499,8 @@ const stages = {
     const pub = publish({
       git: gitIn(target), remote, base: p.base, patch: fs.readFileSync(path.join(OUT, "repair.patch"), "utf8"), patchFile: path.resolve(OUT, "repair.patch"),
       verified: { base: verify.base, patchSha: verify.patchSha, tree: verify.tree, taskSha: verify.taskSha },
-      task: typedTask, repair: repair.id, executionId: p.executionId, at: detect.at,
+      task: typedTask, repair: repair.id, executionId: p.executionId, at: detect.at, baseBranch: BASE_BRANCH,
+      auth: OFFLINE ? { ok: true } : appAuth(process.env),
       message: `fix: ${repair.summary}\n\nMEND repair ${repair.id}${task.number ? ` for #${task.number}` : ""}. Verified in a separate job before this push.`,
       stop: checkpoint,
       competing: () => {
@@ -501,18 +508,18 @@ const stages = {
         if (!prs) return ["open PRs could not be listed (fail closed)"];
         return [...prs.filter((x) => x.headRefName?.startsWith(prefix) && x.headRefName !== branch).map((x) => `PR #${x.number}`), ...branches.filter((b) => b.startsWith(prefix) && b !== branch)];
       },
-      findPr: (b) => (OFFLINE ? (fs.existsSync(sink) ? JSON.parse(fs.readFileSync(sink, "utf8")).find((x) => x.head === b)?.url ?? null : null) : ghJson(["pr", "list", "-R", REPO, "--head", b, "--state", "open", "--json", "url"])?.[0]?.url ?? null),
+      findPr: (b) => (OFFLINE ? (fs.existsSync(sink) ? JSON.parse(fs.readFileSync(sink, "utf8")).find((x) => x.head === b)?.url ?? null : null) : (() => { try { return JSON.parse(sh("gh", ["pr", "list", "-R", REPO, "--head", b, "--state", "open", "--json", "url"], PR_ENV))[0]?.url ?? null; } catch { return null; } })()),
       createPr: (b) => {
         if (OFFLINE) {
           const list = fs.existsSync(sink) ? JSON.parse(fs.readFileSync(sink, "utf8")) : [];
           const url = `local://draft-pr/${list.length + 1}`;
-          fs.writeFileSync(sink, JSON.stringify([...list, { url, head: b, base: "main", draft: true, title }], null, 2));
+          fs.writeFileSync(sink, JSON.stringify([...list, { url, head: b, base: BASE_BRANCH, draft: true, title }], null, 2));
           return url;
         }
-        return sh("gh", ["pr", "create", "-R", REPO, "--draft", "--base", "main", "--head", b, "--title", title, "--body-file", path.join(OUT, "pr.md")]).trim();
+        return sh("gh", ["pr", "create", "-R", REPO, "--draft", "--base", BASE_BRANCH, "--head", b, "--title", title, "--body-file", path.join(OUT, "pr.md")], PR_ENV).trim();
       },
     });
-    const compare = REPO ? `https://github.com/${REPO}/compare/main...${branch}?expand=1` : null;
+    const compare = REPO ? `https://github.com/${REPO}/compare/${BASE_BRANCH}...${branch}?expand=1` : null;
     write("proposal.json", { ...pub, remote: OFFLINE ? remote : "origin", title, compare, refused: !pub.published });
     if (!pub.published) {
       verdict.propose = false;
@@ -562,7 +569,7 @@ const stages = {
       gate: readOpt("gate.json"),
       historyLoaded: readOpt("plan.json")?.historyLoaded ?? null,
       finishedAt: new Date().toISOString(),
-      kind: args.kind ?? null,
+      kind: args.kind || null,
       stop: readOpt("stop.json"),
       tasks: finalTasks(),
     });

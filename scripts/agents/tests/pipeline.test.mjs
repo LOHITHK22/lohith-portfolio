@@ -77,6 +77,7 @@ test("ECHO: ledger outcomes and bounded-retry counting", () => {
   const h = appendEntry(appendEntry({ entries: [] }, rejected), { ...rejected, id: "r2" });
   assert.equal(rejectedAttempts(h, "absolute-url-host", "site-url-production-fallback"), 2);
   assert.equal(ledgerEntry({ runId: "r3", at: "t", trigger: "push", plan: { tasks: [], selected: null } }).outcome, "nothing-to-repair");
+  assert.equal(ledgerEntry({ runId: "r4", at: "t", trigger: "push", plan: { tasks: [], selected: null }, stop: { checkpoint: "before-detection", reason: "on", at: "t" } }).outcome, "blocked");
   const vo = plan([F("absolute-url-host")], { openPrs: [{ number: 22, headRefName: "agent/mend-site-url-production-fallback-x" }] });
   const e = ledgerEntry({ runId: "r4", at: "t", trigger: "push", plan: vo, repair: { repair: "site-url-production-fallback", files: [] }, evaluation: { propose: false, reasons: ["open PR #22 already changes app/layout.tsx", "verify-only: x"], changedLines: 1 } });
   assert.equal(e.outcome, "verified-not-proposed");
