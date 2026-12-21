@@ -1,4 +1,4 @@
 {
-  "emergencyStop": true,
-  "reason": "re-enabled automatically after demonstration https://github.com/LOHITHK22/lohith-portfolio/actions/runs/50583198853"
+  "emergencyStop": false,
+  "reason": "Released by the owner for exactly one demonstration against demo/mend-site-url (2026-12-21); the run restores it"
 }
