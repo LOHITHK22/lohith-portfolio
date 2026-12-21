@@ -1,0 +1,1557 @@
+{
+  "screens": [
+    {
+      "id": "home-desktop",
+      "path": "/",
+      "width": 1440,
+      "height": 900,
+      "reference": "agents/prism/reference/design-a-1440x900.png",
+      "audit": {
+        "overflowX": 0,
+        "smallTargets": [
+          {
+            "label": "",
+            "w": 16,
+            "h": 16
+          }
+        ],
+        "smallTargetCount": 1,
+        "smallText": [
+          {
+            "text": "Resume · PDF",
+            "px": 10.4
+          },
+          {
+            "text": "PipelineMedic AI · incident graph",
+            "px": 10.5
+          },
+          {
+            "text": "code",
+            "px": 9.5
+          },
+          {
+            "text": "LLM",
+            "px": 9.5
+          },
+          {
+            "text": "LLM",
+            "px": 9.5
+          },
+          {
+            "text": "code",
+            "px": 9.5
+          },
+          {
+            "text": "code",
+            "px": 9.5
+          },
+          {
+            "text": "code",
+            "px": 9.5
+          },
+          {
+            "text": "code",
+            "px": 9.5
+          },
+          {
+            "text": "backend/app/tools/registry.py",
+            "px": 10.5
+          },
+          {
+            "text": "CRITICAL_HARD_BLOCK = {\n    \"drop_databa",
+            "px": 10.5
+          },
+          {
+            "text": "2023",
+            "px": 10
+          }
+        ],
+        "smallTextCount": 12,
+        "upscaled": []
+      }
+    },
+    {
+      "id": "home-mobile",
+      "path": "/",
+      "width": 390,
+      "height": 844,
+      "audit": {
+        "overflowX": 0,
+        "smallTargets": [
+          {
+            "label": "",
+            "w": 16,
+            "h": 16
+          }
+        ],
+        "smallTargetCount": 1,
+        "smallText": [
+          {
+            "text": "code",
+            "px": 9.5
+          },
+          {
+            "text": "LLM",
+            "px": 9.5
+          },
+          {
+            "text": "code",
+            "px": 9.5
+          },
+          {
+            "text": "code",
+            "px": 9.5
+          },
+          {
+            "text": "2023",
+            "px": 10
+          }
+        ],
+        "smallTextCount": 5,
+        "upscaled": []
+      }
+    },
+    {
+      "id": "event-desktop",
+      "path": "/event",
+      "width": 1440,
+      "height": 900,
+      "audit": {
+        "overflowX": 0,
+        "smallTargets": [
+          {
+            "label": "Lohith.",
+            "w": 65,
+            "h": 28
+          },
+          {
+            "label": "Projects",
+            "w": 79,
+            "h": 36
+          },
+          {
+            "label": "Architecture",
+            "w": 107,
+            "h": 36
+          },
+          {
+            "label": "Connect",
+            "w": 81,
+            "h": 36
+          },
+          {
+            "label": "View Resume",
+            "w": 150,
+            "h": 38
+          },
+          {
+            "label": "GitHub",
+            "w": 105,
+            "h": 38
+          },
+          {
+            "label": "LinkedIn",
+            "w": 115,
+            "h": 38
+          },
+          {
+            "label": "Contact",
+            "w": 112,
+            "h": 38
+          },
+          {
+            "label": "Save contact",
+            "w": 146,
+            "h": 38
+          },
+          {
+            "label": "Case study",
+            "w": 76,
+            "h": 20
+          },
+          {
+            "label": "Source",
+            "w": 47,
+            "h": 20
+          },
+          {
+            "label": "Case study",
+            "w": 76,
+            "h": 20
+          },
+          {
+            "label": "Case study",
+            "w": 76,
+            "h": 20
+          },
+          {
+            "label": "agents/tool_transport.py",
+            "w": 191,
+            "h": 16
+          },
+          {
+            "label": "Default",
+            "w": 74,
+            "h": 28
+          },
+          {
+            "label": "MCP_ALLOW_STATE_CHANGING_TOOLS=true",
+            "w": 276,
+            "h": 28
+          },
+          {
+            "label": "View the repository",
+            "w": 110,
+            "h": 15
+          },
+          {
+            "label": "SVG",
+            "w": 41,
+            "h": 16
+          },
+          {
+            "label": "Print PNG (2048 px)",
+            "w": 130,
+            "h": 16
+          },
+          {
+            "label": "View Resume",
+            "w": 150,
+            "h": 38
+          },
+          {
+            "label": "GitHub",
+            "w": 105,
+            "h": 38
+          },
+          {
+            "label": "LinkedIn",
+            "w": 115,
+            "h": 38
+          },
+          {
+            "label": "Contact",
+            "w": 112,
+            "h": 38
+          },
+          {
+            "label": "Save contact",
+            "w": 146,
+            "h": 38
+          },
+          {
+            "label": "Prepare for Offline Demo",
+            "w": 226,
+            "h": 38
+          },
+          {
+            "label": "Kiosk mode",
+            "w": 67,
+            "h": 15
+          },
+          {
+            "label": "No-JavaScript fallback",
+            "w": 895,
+            "h": 35
+          }
+        ],
+        "smallTargetCount": 27,
+        "smallText": [],
+        "smallTextCount": 0,
+        "upscaled": []
+      }
+    },
+    {
+      "id": "event-mobile",
+      "path": "/event",
+      "width": 390,
+      "height": 844,
+      "audit": {
+        "overflowX": 0,
+        "smallTargets": [],
+        "smallTargetCount": 0,
+        "smallText": [
+          {
+            "text": "01",
+            "px": 10
+          },
+          {
+            "text": "02",
+            "px": 10
+          },
+          {
+            "text": "03",
+            "px": 10
+          },
+          {
+            "text": "04",
+            "px": 10
+          },
+          {
+            "text": "05",
+            "px": 10
+          },
+          {
+            "text": "06",
+            "px": 10
+          },
+          {
+            "text": "07",
+            "px": 10
+          },
+          {
+            "text": "08",
+            "px": 10
+          },
+          {
+            "text": "09",
+            "px": 10
+          }
+        ],
+        "smallTextCount": 9,
+        "upscaled": []
+      }
+    }
+  ],
+  "eventStates": [
+    {
+      "id": "landing-390x844",
+      "state": "landing",
+      "path": "/event",
+      "width": 390,
+      "height": 844,
+      "ok": true,
+      "audit": {
+        "overflowX": 0,
+        "cls": 0,
+        "controls": 11,
+        "smallTargetCount": 0,
+        "smallTargets": [],
+        "smallTextCount": 0,
+        "smallText": [],
+        "overlapCount": 0,
+        "overlaps": [],
+        "contrastChecked": 15,
+        "lowContrastCount": 0,
+        "lowContrast": []
+      }
+    },
+    {
+      "id": "contact-qr-390x844",
+      "state": "contact-qr",
+      "path": "/event",
+      "width": 390,
+      "height": 844,
+      "ok": true,
+      "audit": {
+        "overflowX": 0,
+        "cls": null,
+        "controls": 10,
+        "smallTargetCount": 0,
+        "smallTargets": [],
+        "smallTextCount": 0,
+        "smallText": [],
+        "overlapCount": 0,
+        "overlaps": [],
+        "contrastChecked": 16,
+        "lowContrastCount": 0,
+        "lowContrast": []
+      }
+    },
+    {
+      "id": "mcp-expanded-390x844",
+      "state": "mcp-expanded",
+      "path": "/event",
+      "width": 390,
+      "height": 844,
+      "ok": true,
+      "audit": {
+        "overflowX": 0,
+        "cls": null,
+        "controls": 3,
+        "smallTargetCount": 0,
+        "smallTargets": [],
+        "smallTextCount": 22,
+        "smallText": [
+          {
+            "text": "get_kafka_consumer_lag",
+            "px": 10
+          },
+          {
+            "text": "get_topic_metadata",
+            "px": 10
+          },
+          {
+            "text": "get_recent_pipeline_errors",
+            "px": 10
+          },
+          {
+            "text": "get_flink_job_status",
+            "px": 10
+          },
+          {
+            "text": "get_airflow_dag_status",
+            "px": 10
+          },
+          {
+            "text": "get_airflow_task_logs",
+            "px": 10
+          },
+          {
+            "text": "get_database_schema",
+            "px": 10
+          },
+          {
+            "text": "get_schema_versions",
+            "px": 10
+          },
+          {
+            "text": "compare_schema_versions",
+            "px": 10
+          },
+          {
+            "text": "validate_pipeline_health",
+            "px": 10
+          },
+          {
+            "text": "quarantine_message",
+            "px": 10
+          },
+          {
+            "text": "request_human_approval",
+            "px": 10
+          },
+          {
+            "text": "rerun_airflow_task",
+            "px": 10
+          },
+          {
+            "text": "restart_flink_job",
+            "px": 10
+          },
+          {
+            "text": "change_flink_parallelism",
+            "px": 10
+          },
+          {
+            "text": "apply_safe_config_patch",
+            "px": 10
+          },
+          {
+            "text": "rollback_change",
+            "px": 10
+          },
+          {
+            "text": "drop_database_table",
+            "px": 10
+          },
+          {
+            "text": "truncate_topic",
+            "px": 10
+          },
+          {
+            "text": "delete_dag",
+            "px": 10
+          },
+          {
+            "text": "run_arbitrary_sql",
+            "px": 10
+          },
+          {
+            "text": "run_shell_command",
+            "px": 10
+          }
+        ],
+        "overlapCount": 0,
+        "overlaps": [],
+        "contrastChecked": 1,
+        "lowContrastCount": 0,
+        "lowContrast": []
+      }
+    },
+    {
+      "id": "mobile-nav-390x844",
+      "state": "mobile-nav",
+      "path": "/event",
+      "width": 390,
+      "height": 844,
+      "ok": true,
+      "audit": {
+        "overflowX": 0,
+        "cls": null,
+        "controls": 3,
+        "smallTargetCount": 0,
+        "smallTargets": [],
+        "smallTextCount": 0,
+        "smallText": [],
+        "overlapCount": 0,
+        "overlaps": [],
+        "contrastChecked": 4,
+        "lowContrastCount": 0,
+        "lowContrast": []
+      }
+    },
+    {
+      "id": "demo-playing-390x844",
+      "state": "demo-playing",
+      "path": "/event",
+      "width": 390,
+      "height": 844,
+      "ok": true,
+      "audit": {
+        "overflowX": 0,
+        "cls": null,
+        "controls": 14,
+        "smallTargetCount": 0,
+        "smallTargets": [],
+        "smallTextCount": 8,
+        "smallText": [
+          {
+            "text": "ASTRA",
+            "px": 9
+          },
+          {
+            "text": "NOVA",
+            "px": 9
+          },
+          {
+            "text": "FORGE",
+            "px": 9
+          },
+          {
+            "text": "ATLAS",
+            "px": 9
+          },
+          {
+            "text": "PULSE",
+            "px": 9
+          },
+          {
+            "text": "SENTINEL",
+            "px": 9
+          },
+          {
+            "text": "ECHO",
+            "px": 9
+          },
+          {
+            "text": "Mission brief",
+            "px": 10
+          }
+        ],
+        "overlapCount": 0,
+        "overlaps": [],
+        "contrastChecked": 15,
+        "lowContrastCount": 6,
+        "lowContrast": [
+          {
+            "text": "NOVA",
+            "px": 9,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "FORGE",
+            "px": 9,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "ATLAS",
+            "px": 9,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "PULSE",
+            "px": 9,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "SENTINEL",
+            "px": 9,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "ECHO",
+            "px": 9,
+            "ratio": 4.28,
+            "need": 4.5
+          }
+        ]
+      }
+    },
+    {
+      "id": "demo-paused-390x844",
+      "state": "demo-paused",
+      "path": "/event",
+      "width": 390,
+      "height": 844,
+      "ok": true,
+      "audit": {
+        "overflowX": 0,
+        "cls": null,
+        "controls": 14,
+        "smallTargetCount": 0,
+        "smallTargets": [],
+        "smallTextCount": 8,
+        "smallText": [
+          {
+            "text": "ASTRA",
+            "px": 9
+          },
+          {
+            "text": "NOVA",
+            "px": 9
+          },
+          {
+            "text": "FORGE",
+            "px": 9
+          },
+          {
+            "text": "ATLAS",
+            "px": 9
+          },
+          {
+            "text": "PULSE",
+            "px": 9
+          },
+          {
+            "text": "SENTINEL",
+            "px": 9
+          },
+          {
+            "text": "ECHO",
+            "px": 9
+          },
+          {
+            "text": "Mission brief",
+            "px": 10
+          }
+        ],
+        "overlapCount": 0,
+        "overlaps": [],
+        "contrastChecked": 15,
+        "lowContrastCount": 6,
+        "lowContrast": [
+          {
+            "text": "NOVA",
+            "px": 9,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "FORGE",
+            "px": 9,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "ATLAS",
+            "px": 9,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "PULSE",
+            "px": 9,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "SENTINEL",
+            "px": 9,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "ECHO",
+            "px": 9,
+            "ratio": 4.28,
+            "need": 4.5
+          }
+        ]
+      }
+    },
+    {
+      "id": "landing-820x1180",
+      "state": "landing",
+      "path": "/event",
+      "width": 820,
+      "height": 1180,
+      "ok": true,
+      "audit": {
+        "overflowX": 0,
+        "cls": 0,
+        "controls": 12,
+        "smallTargetCount": 9,
+        "smallTargets": [
+          {
+            "label": "Lohith.",
+            "w": 65.1,
+            "h": 28
+          },
+          {
+            "label": "Projects",
+            "w": 78.6,
+            "h": 36
+          },
+          {
+            "label": "Architecture",
+            "w": 106.6,
+            "h": 36
+          },
+          {
+            "label": "Connect",
+            "w": 80.6,
+            "h": 36
+          },
+          {
+            "label": "View Resume",
+            "w": 149.6,
+            "h": 38
+          },
+          {
+            "label": "GitHub",
+            "w": 104.9,
+            "h": 38
+          },
+          {
+            "label": "LinkedIn",
+            "w": 115.3,
+            "h": 38
+          },
+          {
+            "label": "Contact",
+            "w": 111.6,
+            "h": 38
+          },
+          {
+            "label": "Save contact",
+            "w": 146.1,
+            "h": 38
+          }
+        ],
+        "smallTextCount": 0,
+        "smallText": [],
+        "overlapCount": 0,
+        "overlaps": [],
+        "contrastChecked": 29,
+        "lowContrastCount": 0,
+        "lowContrast": []
+      }
+    },
+    {
+      "id": "contact-qr-820x1180",
+      "state": "contact-qr",
+      "path": "/event",
+      "width": 820,
+      "height": 1180,
+      "ok": true,
+      "audit": {
+        "overflowX": 0,
+        "cls": null,
+        "controls": 10,
+        "smallTargetCount": 10,
+        "smallTargets": [
+          {
+            "label": "SVG",
+            "w": 40.5,
+            "h": 16
+          },
+          {
+            "label": "Print PNG (2048 px)",
+            "w": 130.5,
+            "h": 16
+          },
+          {
+            "label": "View Resume",
+            "w": 149.6,
+            "h": 38
+          },
+          {
+            "label": "GitHub",
+            "w": 104.9,
+            "h": 38
+          },
+          {
+            "label": "LinkedIn",
+            "w": 115.3,
+            "h": 38
+          },
+          {
+            "label": "Contact",
+            "w": 111.6,
+            "h": 38
+          },
+          {
+            "label": "Save contact",
+            "w": 146.1,
+            "h": 38
+          },
+          {
+            "label": "Prepare for Offline Demo",
+            "w": 225.5,
+            "h": 38
+          },
+          {
+            "label": "Kiosk mode",
+            "w": 66.7,
+            "h": 15
+          },
+          {
+            "label": "No-JavaScript fallback",
+            "w": 129.3,
+            "h": 15
+          }
+        ],
+        "smallTextCount": 0,
+        "smallText": [],
+        "overlapCount": 0,
+        "overlaps": [],
+        "contrastChecked": 16,
+        "lowContrastCount": 0,
+        "lowContrast": []
+      }
+    },
+    {
+      "id": "mcp-expanded-820x1180",
+      "state": "mcp-expanded",
+      "path": "/event",
+      "width": 820,
+      "height": 1180,
+      "ok": true,
+      "audit": {
+        "overflowX": 0,
+        "cls": null,
+        "controls": 4,
+        "smallTargetCount": 4,
+        "smallTargets": [
+          {
+            "label": "mcp_server.py",
+            "w": 111.6,
+            "h": 16
+          },
+          {
+            "label": "Default",
+            "w": 74.4,
+            "h": 28
+          },
+          {
+            "label": "MCP_ALLOW_STATE_CHANGING_TOOLS=true",
+            "w": 276,
+            "h": 28
+          },
+          {
+            "label": "View the repository",
+            "w": 109.6,
+            "h": 15
+          }
+        ],
+        "smallTextCount": 0,
+        "smallText": [],
+        "overlapCount": 0,
+        "overlaps": [],
+        "contrastChecked": 1,
+        "lowContrastCount": 0,
+        "lowContrast": []
+      }
+    },
+    {
+      "id": "mobile-nav-820x1180",
+      "state": "mobile-nav",
+      "path": "/event",
+      "width": 820,
+      "height": 1180,
+      "ok": true,
+      "audit": {
+        "overflowX": 0,
+        "cls": null,
+        "controls": 4,
+        "smallTargetCount": 4,
+        "smallTargets": [
+          {
+            "label": "Lohith.",
+            "w": 65.1,
+            "h": 28
+          },
+          {
+            "label": "Projects",
+            "w": 78.6,
+            "h": 36
+          },
+          {
+            "label": "Architecture",
+            "w": 106.6,
+            "h": 36
+          },
+          {
+            "label": "Connect",
+            "w": 80.6,
+            "h": 36
+          }
+        ],
+        "smallTextCount": 0,
+        "smallText": [],
+        "overlapCount": 0,
+        "overlaps": [],
+        "contrastChecked": 5,
+        "lowContrastCount": 0,
+        "lowContrast": []
+      }
+    },
+    {
+      "id": "demo-playing-820x1180",
+      "state": "demo-playing",
+      "path": "/event",
+      "width": 820,
+      "height": 1180,
+      "ok": true,
+      "audit": {
+        "overflowX": 0,
+        "cls": null,
+        "controls": 14,
+        "smallTargetCount": 0,
+        "smallTargets": [],
+        "smallTextCount": 0,
+        "smallText": [],
+        "overlapCount": 0,
+        "overlaps": [],
+        "contrastChecked": 17,
+        "lowContrastCount": 6,
+        "lowContrast": [
+          {
+            "text": "NOVA",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "FORGE",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "ATLAS",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "PULSE",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "SENTINEL",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "ECHO",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          }
+        ]
+      }
+    },
+    {
+      "id": "demo-paused-820x1180",
+      "state": "demo-paused",
+      "path": "/event",
+      "width": 820,
+      "height": 1180,
+      "ok": true,
+      "audit": {
+        "overflowX": 0,
+        "cls": null,
+        "controls": 14,
+        "smallTargetCount": 0,
+        "smallTargets": [],
+        "smallTextCount": 0,
+        "smallText": [],
+        "overlapCount": 0,
+        "overlaps": [],
+        "contrastChecked": 17,
+        "lowContrastCount": 6,
+        "lowContrast": [
+          {
+            "text": "NOVA",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "FORGE",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "ATLAS",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "PULSE",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "SENTINEL",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "ECHO",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          }
+        ]
+      }
+    },
+    {
+      "id": "landing-1440x900",
+      "state": "landing",
+      "path": "/event",
+      "width": 1440,
+      "height": 900,
+      "ok": true,
+      "audit": {
+        "overflowX": 0,
+        "cls": 0.001,
+        "controls": 12,
+        "smallTargetCount": 0,
+        "smallTargets": [],
+        "smallTextCount": 0,
+        "smallText": [],
+        "overlapCount": 0,
+        "overlaps": [],
+        "contrastChecked": 29,
+        "lowContrastCount": 0,
+        "lowContrast": []
+      }
+    },
+    {
+      "id": "contact-qr-1440x900",
+      "state": "contact-qr",
+      "path": "/event",
+      "width": 1440,
+      "height": 900,
+      "ok": true,
+      "audit": {
+        "overflowX": 0,
+        "cls": null,
+        "controls": 10,
+        "smallTargetCount": 0,
+        "smallTargets": [],
+        "smallTextCount": 0,
+        "smallText": [],
+        "overlapCount": 0,
+        "overlaps": [],
+        "contrastChecked": 16,
+        "lowContrastCount": 0,
+        "lowContrast": []
+      }
+    },
+    {
+      "id": "mcp-expanded-1440x900",
+      "state": "mcp-expanded",
+      "path": "/event",
+      "width": 1440,
+      "height": 900,
+      "ok": true,
+      "audit": {
+        "overflowX": 0,
+        "cls": null,
+        "controls": 9,
+        "smallTargetCount": 0,
+        "smallTargets": [],
+        "smallTextCount": 0,
+        "smallText": [],
+        "overlapCount": 0,
+        "overlaps": [],
+        "contrastChecked": 9,
+        "lowContrastCount": 0,
+        "lowContrast": []
+      }
+    },
+    {
+      "id": "demo-playing-1440x900",
+      "state": "demo-playing",
+      "path": "/event",
+      "width": 1440,
+      "height": 900,
+      "ok": true,
+      "audit": {
+        "overflowX": 0,
+        "cls": null,
+        "controls": 14,
+        "smallTargetCount": 0,
+        "smallTargets": [],
+        "smallTextCount": 0,
+        "smallText": [],
+        "overlapCount": 0,
+        "overlaps": [],
+        "contrastChecked": 17,
+        "lowContrastCount": 6,
+        "lowContrast": [
+          {
+            "text": "NOVA",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "FORGE",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "ATLAS",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "PULSE",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "SENTINEL",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "ECHO",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          }
+        ]
+      }
+    },
+    {
+      "id": "demo-paused-1440x900",
+      "state": "demo-paused",
+      "path": "/event",
+      "width": 1440,
+      "height": 900,
+      "ok": true,
+      "audit": {
+        "overflowX": 0,
+        "cls": null,
+        "controls": 14,
+        "smallTargetCount": 0,
+        "smallTargets": [],
+        "smallTextCount": 0,
+        "smallText": [],
+        "overlapCount": 0,
+        "overlaps": [],
+        "contrastChecked": 17,
+        "lowContrastCount": 6,
+        "lowContrast": [
+          {
+            "text": "NOVA",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "FORGE",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "ATLAS",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "PULSE",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "SENTINEL",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "ECHO",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          }
+        ]
+      }
+    },
+    {
+      "id": "landing-1920x1080",
+      "state": "landing",
+      "path": "/event",
+      "width": 1920,
+      "height": 1080,
+      "ok": true,
+      "audit": {
+        "overflowX": 0,
+        "cls": 0,
+        "controls": 16,
+        "smallTargetCount": 0,
+        "smallTargets": [],
+        "smallTextCount": 0,
+        "smallText": [],
+        "overlapCount": 0,
+        "overlaps": [],
+        "contrastChecked": 36,
+        "lowContrastCount": 0,
+        "lowContrast": []
+      }
+    },
+    {
+      "id": "contact-qr-1920x1080",
+      "state": "contact-qr",
+      "path": "/event",
+      "width": 1920,
+      "height": 1080,
+      "ok": true,
+      "audit": {
+        "overflowX": 0,
+        "cls": null,
+        "controls": 10,
+        "smallTargetCount": 0,
+        "smallTargets": [],
+        "smallTextCount": 0,
+        "smallText": [],
+        "overlapCount": 0,
+        "overlaps": [],
+        "contrastChecked": 16,
+        "lowContrastCount": 0,
+        "lowContrast": []
+      }
+    },
+    {
+      "id": "mcp-expanded-1920x1080",
+      "state": "mcp-expanded",
+      "path": "/event",
+      "width": 1920,
+      "height": 1080,
+      "ok": true,
+      "audit": {
+        "overflowX": 0,
+        "cls": null,
+        "controls": 11,
+        "smallTargetCount": 0,
+        "smallTargets": [],
+        "smallTextCount": 0,
+        "smallText": [],
+        "overlapCount": 0,
+        "overlaps": [],
+        "contrastChecked": 13,
+        "lowContrastCount": 0,
+        "lowContrast": []
+      }
+    },
+    {
+      "id": "demo-playing-1920x1080",
+      "state": "demo-playing",
+      "path": "/event",
+      "width": 1920,
+      "height": 1080,
+      "ok": true,
+      "audit": {
+        "overflowX": 0,
+        "cls": null,
+        "controls": 14,
+        "smallTargetCount": 0,
+        "smallTargets": [],
+        "smallTextCount": 0,
+        "smallText": [],
+        "overlapCount": 0,
+        "overlaps": [],
+        "contrastChecked": 17,
+        "lowContrastCount": 6,
+        "lowContrast": [
+          {
+            "text": "NOVA",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "FORGE",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "ATLAS",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "PULSE",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "SENTINEL",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "ECHO",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          }
+        ]
+      }
+    },
+    {
+      "id": "demo-paused-1920x1080",
+      "state": "demo-paused",
+      "path": "/event",
+      "width": 1920,
+      "height": 1080,
+      "ok": true,
+      "audit": {
+        "overflowX": 0,
+        "cls": null,
+        "controls": 14,
+        "smallTargetCount": 0,
+        "smallTargets": [],
+        "smallTextCount": 0,
+        "smallText": [],
+        "overlapCount": 0,
+        "overlaps": [],
+        "contrastChecked": 17,
+        "lowContrastCount": 6,
+        "lowContrast": [
+          {
+            "text": "NOVA",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "FORGE",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "ATLAS",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "PULSE",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "SENTINEL",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          },
+          {
+            "text": "ECHO",
+            "px": 11,
+            "ratio": 4.28,
+            "need": 4.5
+          }
+        ]
+      }
+    }
+  ],
+  "drift": [
+    {
+      "screen": "home-desktop",
+      "overall": 0.108,
+      "drifted": [
+        {
+          "region": "middle left",
+          "diff": 0.198
+        },
+        {
+          "region": "middle centre-left",
+          "diff": 0.191
+        },
+        {
+          "region": "bottom left",
+          "diff": 0.175
+        }
+      ]
+    }
+  ],
+  "code": {
+    "fileCount": 104,
+    "large": [
+      {
+        "file": "components/agentHq/render.ts",
+        "lines": 1650
+      },
+      {
+        "file": "components/agentHq/AgentHQ.tsx",
+        "lines": 1363
+      },
+      {
+        "file": "lib/agentHq/sim.ts",
+        "lines": 983
+      },
+      {
+        "file": "components/AILab.tsx",
+        "lines": 891
+      },
+      {
+        "file": "components/playground/IncidentCommander.tsx",
+        "lines": 830
+      },
+      {
+        "file": "lib/incidentCommander/scenarios.ts",
+        "lines": 784
+      },
+      {
+        "file": "components/AgentTeamExperience.tsx",
+        "lines": 724
+      },
+      {
+        "file": "components/playground/SqlDetective.tsx",
+        "lines": 693
+      }
+    ],
+    "unused": [],
+    "todos": []
+  },
+  "sentinel": {
+    "failures": [
+      {
+        "title": "[sentinel] e2e tests is failing on main",
+        "detail": "Step \"e2e tests\" failed in the scheduled CI job. See the run log: https://github.com/LOHITHK22/lohith-portfolio/actions/runs/50878192069",
+        "url": "https://github.com/LOHITHK22/lohith-portfolio/issues/27"
+      }
+    ]
+  },
+  "pulse": {
+    "measurements": [
+      {
+        "page": "/",
+        "samples": 3,
+        "ttfb": 35,
+        "fcp": 184,
+        "lcp": 184,
+        "cls": 0,
+        "load": 158,
+        "transferKB": 676,
+        "jsKB": 208,
+        "mediaKB": 286,
+        "requests": 37,
+        "heapMB": 5,
+        "stalls": 0,
+        "videoFirstFrame": 290
+      },
+      {
+        "page": "/recruiter",
+        "samples": 3,
+        "ttfb": 34,
+        "fcp": 144,
+        "lcp": 152,
+        "cls": 0,
+        "load": 154,
+        "transferKB": 315,
+        "jsKB": 182,
+        "mediaKB": 0,
+        "requests": 25,
+        "heapMB": 5,
+        "stalls": 0,
+        "videoFirstFrame": null
+      },
+      {
+        "page": "/event",
+        "samples": 3,
+        "ttfb": 36,
+        "fcp": 280,
+        "lcp": 300,
+        "cls": 0.001,
+        "load": 234,
+        "transferKB": 391,
+        "jsKB": 185,
+        "mediaKB": 0,
+        "requests": 25,
+        "heapMB": 4,
+        "stalls": 0,
+        "videoFirstFrame": null
+      }
+    ],
+    "regressions": []
+  },
+  "nova": [
+    {
+      "detector": "nova-video-shimmer",
+      "page": "/",
+      "where": "390x844@3x",
+      "value": "/video/intro-v3/b-portrait-av1-crf30.webm: edge shimmer 12.3 (max 6)"
+    },
+    {
+      "detector": "nova-typography",
+      "page": "/",
+      "where": "390x844@3x",
+      "value": "\"APPLIED AIDATA ENGINEERINGAUTONOMOUS SYS\" 13.12px (min 14)"
+    },
+    {
+      "detector": "nova-typography",
+      "page": "/recruiter",
+      "where": "1920x1080@1x",
+      "value": "\"Professional impact\" 12.8px (min 14)"
+    }
+  ],
+  "sync": {
+    "repos": [
+      {
+        "repo": "LOHITHK22/PipelineMedic-AI",
+        "notable": []
+      },
+      {
+        "repo": "LOHITHK22/vendorops-ai",
+        "notable": []
+      },
+      {
+        "repo": "LOHITHK22/meeting-intelligence-agent",
+        "notable": []
+      },
+      {
+        "repo": "LOHITHK22/RAG-Powered-Document-Chatbot",
+        "notable": []
+      },
+      {
+        "repo": "LOHITHK22/lohith-portfolio",
+        "notable": []
+      }
+    ]
+  }
+}

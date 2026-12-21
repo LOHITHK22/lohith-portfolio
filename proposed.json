@@ -1,6 +1,36 @@
 {
   "items": [
     {
+      "id": "https://arxiv.org/abs/2612.30988",
+      "title": "LLM-based Multi-Agent Coordination for Supply Chain Disruption Recovery under Partial Information",
+      "url": "https://arxiv.org/abs/2612.30988v1",
+      "proposedAt": "2026-12-21T19:29:18.551Z"
+    },
+    {
+      "id": "https://arxiv.org/abs/2612.30020",
+      "title": "KNIT: Recovering the Passage That Top-k Truncation Cuts",
+      "url": "https://arxiv.org/abs/2612.30020v1",
+      "proposedAt": "2026-12-21T19:29:18.551Z"
+    },
+    {
+      "id": "https://huggingface.co/blog/nvidia/from-prompt-to-action-agentic-control-of-microduck",
+      "title": "From Prompt to Action: Agentic Control of Microduck in Isaac Sim and Jetson Orin Nano",
+      "url": "https://huggingface.co/blog/nvidia/from-prompt-to-action-agentic-control-of-microduck",
+      "proposedAt": "2026-12-21T19:29:18.551Z"
+    },
+    {
+      "id": "https://openai.com/index/faster-inference-with-etched",
+      "title": "From better models to faster inference with Etched",
+      "url": "https://openai.com/index/faster-inference-with-etched",
+      "proposedAt": "2026-12-21T19:29:18.551Z"
+    },
+    {
+      "id": "https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/%40modelcontextprotocol%2Fserver-legacy%402.6.0",
+      "title": "MCP TypeScript SDK @modelcontextprotocol/server-legacy@2.6.0",
+      "url": "https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/%40modelcontextprotocol%2Fserver-legacy%402.6.0",
+      "proposedAt": "2026-12-21T19:29:18.551Z"
+    },
+    {
       "id": "https://arxiv.org/abs/2612.25038",
       "title": "Multi-Agent Zero Trust Framework for Cyber Attacks Detection and Mitigation",
       "url": "https://arxiv.org/abs/2612.25038v1",

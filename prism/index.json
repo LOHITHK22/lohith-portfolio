@@ -1,26 +1,61 @@
 {
-  "updatedAt": "2026-12-20T15:34:46.330Z",
+  "updatedAt": "2026-12-21T19:29:18.551Z",
   "items": [
     {
-      "title": "Enlarge 7 small tap target(s) on / (mobile)",
-      "id": "tap-targets-home-mobile",
-      "category": "ux",
-      "priority": 62,
+      "id": "fix-sentinel-e2e-tests-is-failing-on-main",
+      "title": "Fix: e2e tests is failing on main",
+      "tier": "P0",
+      "category": "technical",
+      "priority": 100,
       "source": "rules",
       "ownerAction": false,
-      "prompt": "prism/2026-10-31/tap-targets-home-mobile.md",
+      "prompt": "prism/2026-12-21/fix-sentinel-e2e-tests-is-failing-on-main.md",
+      "issue": {
+        "number": 28,
+        "url": "https://github.com/LOHITHK22/lohith-portfolio/issues/28"
+      },
+      "proposedAt": "2026-12-21",
+      "runUrl": "https://github.com/LOHITHK22/lohith-portfolio/actions/runs/50878192069",
+      "state": "awaiting-approval"
+    },
+    {
+      "id": "contrast-event",
+      "title": "Raise contrast of 6 text element(s) on /event to WCAG AA",
+      "tier": "P1",
+      "category": "ux",
+      "priority": 78,
+      "source": "rules",
+      "ownerAction": false,
+      "prompt": "prism/2026-12-21/contrast-event.md",
+      "issue": {
+        "number": 29,
+        "url": "https://github.com/LOHITHK22/lohith-portfolio/issues/29"
+      },
+      "proposedAt": "2026-12-21",
+      "runUrl": "https://github.com/LOHITHK22/lohith-portfolio/actions/runs/50878192069",
+      "state": "awaiting-approval"
+    },
+    {
+      "title": "Enlarge 1 small tap target(s) on / (mobile)",
+      "id": "tap-targets-home-mobile",
+      "category": "ux",
+      "priority": 56,
+      "source": "rules",
+      "ownerAction": false,
+      "prompt": "prism/2026-12-21/tap-targets-home-mobile.md",
       "issue": {
         "number": 1,
         "url": "https://github.com/LOHITHK22/lohith-portfolio/issues/1"
       },
-      "proposedAt": "2026-10-31",
-      "runUrl": "https://github.com/LOHITHK22/lohith-portfolio/actions/runs/41180154285",
+      "proposedAt": "2026-12-21",
+      "runUrl": "https://github.com/LOHITHK22/lohith-portfolio/actions/runs/50878192069",
       "state": "merged",
       "pr": {
         "number": 4,
         "url": "https://github.com/LOHITHK22/lohith-portfolio/pull/4",
         "state": "merged"
-      }
+      },
+      "tier": "P1"
     },
     {
       "title": "Raise 31 text element(s) below 11px on /event (1440px wide)",
@@ -72,9 +107,9 @@
     }
   ],
   "lastRun": {
-    "at": "2026-10-31T07:24:14.216Z",
+    "at": "2026-12-21T19:29:18.551Z",
     "status": "success",
-    "summary": "3 screen(s) captured, 9 candidate(s) found, 3 new prompt(s) written. Generation: rule-based (no ANTHROPIC_API_KEY secret; rule-based prompts only).",
+    "summary": "4 screen(s) captured, 7 candidate(s) found, 3 new prompt(s) written. Generation: rule-based (no ANTHROPIC_API_KEY secret; rule-based prompts only).",
     "llm": {
       "model": null,
       "costUsd": 0,
@@ -84,8 +119,21 @@
     "drift": [
       {
         "screen": "home-desktop",
-        "overall": 0.044,
-        "drifted": []
+        "overall": 0.108,
+        "drifted": [
+          {
+            "region": "middle left",
+            "diff": 0.198
+          },
+          {
+            "region": "middle centre-left",
+            "diff": 0.191
+          },
+          {
+            "region": "bottom left",
+            "diff": 0.175
+          }
+        ]
       }
     ]
   }
