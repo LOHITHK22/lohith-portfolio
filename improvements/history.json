@@ -1,6 +1,171 @@
 {
-  "updatedAt": "2026-12-20T04:14:14.261Z",
+  "updatedAt": "2026-12-21T23:30:54.859Z",
   "entries": [
+    {
+      "id": "gh-50925613573-1",
+      "at": "2026-12-21T23:30:54.859Z",
+      "trigger": "workflow_dispatch",
+      "runUrl": "https://github.com/LOHITHK22/lohith-portfolio/actions/runs/50925613573",
+      "discovered": [
+        {
+          "id": "absolute-url-host",
+          "title": "Published URLs point at the wrong origin",
+          "owner": "MEND",
+          "tier": "P1",
+          "findings": 19,
+          "action": "propose",
+          "reason": "typed repair available and nothing under review overlaps it"
+        }
+      ],
+      "selected": {
+        "id": "absolute-url-host",
+        "repair": "site-url-production-fallback",
+        "action": "propose"
+      },
+      "issue": null,
+      "implementation": {
+        "repair": "site-url-production-fallback",
+        "files": [
+          "lib/site.ts"
+        ],
+        "changedLines": 1
+      },
+      "verification": {
+        "checks": {
+          "lint": true,
+          "typecheck": true,
+          "agent unit tests": true,
+          "security scan": true,
+          "production build": true,
+          "browser smoke": true,
+          "browser regression tests": true,
+          "serve and re-run detectors": true
+        },
+        "attempts": {
+          "lint": 1,
+          "typecheck": 1,
+          "agent unit tests": 1,
+          "security scan": 1,
+          "production build": 1,
+          "serve and re-run detectors": 1,
+          "browser smoke": 1,
+          "browser regression tests": 1
+        },
+        "findingsAfter": 0
+      },
+      "comparison": {
+        "resolved": [
+          "absolute-url-host|/|og:url",
+          "absolute-url-host|/|og:image",
+          "absolute-url-host|/|json-ld url",
+          "absolute-url-host|/|json-ld image",
+          "absolute-url-host|/recruiter|og:url",
+          "absolute-url-host|/recruiter|og:image",
+          "absolute-url-host|/recruiter|canonical",
+          "absolute-url-host|/recruiter|json-ld url",
+          "absolute-url-host|/recruiter|json-ld image",
+          "absolute-url-host|/event|og:url",
+          "absolute-url-host|/event|og:image",
+          "absolute-url-host|/event|canonical",
+          "absolute-url-host|/event|json-ld url",
+          "absolute-url-host|/event|json-ld image",
+          "absolute-url-host|/projects/pipelinemedic-ai|og:url",
+          "absolute-url-host|/projects/pipelinemedic-ai|og:image",
+          "absolute-url-host|/projects/pipelinemedic-ai|canonical",
+          "absolute-url-host|/projects/pipelinemedic-ai|json-ld url",
+          "absolute-url-host|/projects/pipelinemedic-ai|json-ld image"
+        ],
+        "remaining": [],
+        "regressions": []
+      },
+      "outcome": "proposed",
+      "reasons": [],
+      "stop": null,
+      "publication": {
+        "stage": "done",
+        "published": true,
+        "reused": false,
+        "commit": "2b44f5f27e437757fb7507c17bdaa963b2cf817c"
+      },
+      "pr": "https://github.com/LOHITHK22/lohith-portfolio/pull/31",
+      "branch": "agent/mend-site-url-production-fallback-1c59850f1f-gh-50925613573-1",
+      "costUsd": 0,
+      "errors": [],
+      "kind": "demonstration",
+      "finishedAt": "2026-12-21T23:33:49.448Z",
+      "durationMs": 174589,
+      "duplicates": 0,
+      "historyLoaded": true,
+      "verifier": {
+        "pass": true,
+        "reasons": [],
+        "files": [
+          "lib/site.ts"
+        ],
+        "changedLines": 1,
+        "commit": "5d1b3c491322ead46e95552b14af4bd7e577e175"
+      },
+      "gate": {
+        "allowed": true,
+        "reasons": []
+      },
+      "tasks": [
+        {
+          "id": "T-absolute-url-host-1c59850f1f",
+          "defect": "absolute-url-host",
+          "priority": "P1",
+          "disposition": "proposed",
+          "retries": 0,
+          "stages": [
+            {
+              "stage": "observe",
+              "status": "done",
+              "at": "2026-12-21T23:30:54.859Z"
+            },
+            {
+              "stage": "detect",
+              "status": "done",
+              "at": "2026-12-21T23:30:54.859Z"
+            },
+            {
+              "stage": "investigate",
+              "status": "done",
+              "at": "2026-12-21T23:30:54.859Z"
+            },
+            {
+              "stage": "prioritize",
+              "status": "done",
+              "at": "2026-12-21T23:30:54.859Z"
+            },
+            {
+              "stage": "plan",
+              "status": "done",
+              "at": "2026-12-21T23:30:54.859Z"
+            },
+            {
+              "stage": "repair",
+              "status": "done",
+              "at": "2026-12-21T23:33:49.448Z"
+            },
+            {
+              "stage": "verify",
+              "status": "passed",
+              "at": "2026-12-21T23:33:49.448Z"
+            },
+            {
+              "stage": "propose",
+              "status": "pr-opened",
+              "at": "2026-12-21T23:33:49.448Z"
+            },
+            {
+              "stage": "record",
+              "status": "done",
+              "at": "2026-12-21T23:33:49.448Z"
+            }
+          ]
+        }
+      ]
+    },
     {
       "id": "gh-50579596355-1",
       "at": "2026-12-20T04:14:14.261Z",
