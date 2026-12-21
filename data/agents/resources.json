@@ -1,4 +1,65 @@
 {
-  "updatedAt": null,
-  "items": []
+  "updatedAt": "2026-12-21T19:29:18.551Z",
+  "items": [
+    {
+      "id": "https://arxiv.org/abs/2612.30988",
+      "title": "LLM-based Multi-Agent Coordination for Supply Chain Disruption Recovery under Partial Information",
+      "url": "https://arxiv.org/abs/2612.30988v1",
+      "source": "arXiv · LLM agent evaluation",
+      "category": "agents",
+      "kind": "paper",
+      "published": "2026-12-18T15:37:46.000Z",
+      "summary": "Supply chain disruption recovery requires timely coordination among firms with partial information. We investigate large language model (LLM)-based coordination in simulated production recovery involving a buyer, supplier, and carrier. We evaluate three LLM-based multi-agent…",
+      "addedAt": "2026-12-21T19:29:18.551Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    },
+    {
+      "id": "https://arxiv.org/abs/2612.30020",
+      "title": "KNIT: Recovering the Passage That Top-k Truncation Cuts",
+      "url": "https://arxiv.org/abs/2612.30020v1",
+      "source": "arXiv · retrieval-augmented generation",
+      "category": "rag",
+      "kind": "paper",
+      "published": "2026-12-18T04:27:02.000Z",
+      "summary": "Retrieval-augmented generation (RAG) passes the top k passages of a retrieval pipeline to the LLM that answers. For a multi-hop question, the evidence is complete only when the top k holds every passage of the question's evidence chain. But top-k selection scores each passage…",
+      "addedAt": "2026-12-21T19:29:18.551Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    },
+    {
+      "id": "https://huggingface.co/blog/nvidia/from-prompt-to-action-agentic-control-of-microduck",
+      "title": "From Prompt to Action: Agentic Control of Microduck in Isaac Sim and Jetson Orin Nano",
+      "url": "https://huggingface.co/blog/nvidia/from-prompt-to-action-agentic-control-of-microduck",
+      "source": "Hugging Face blog",
+      "category": "agents",
+      "kind": "article",
+      "published": "2026-12-21T17:08:49.000Z",
+      "summary": "",
+      "addedAt": "2026-12-21T19:29:18.551Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    },
+    {
+      "id": "https://openai.com/index/faster-inference-with-etched",
+      "title": "From better models to faster inference with Etched",
+      "url": "https://openai.com/index/faster-inference-with-etched",
+      "source": "OpenAI news",
+      "category": "llms",
+      "kind": "article",
+      "published": "2026-12-18T00:00:00.000Z",
+      "summary": "OpenAI models sped up inference on Etched chips. In 28 hours, they built and optimized a Kimi-K3 kernel to reach 97% of its estimated performance ceiling.",
+      "addedAt": "2026-12-21T19:29:18.551Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    },
+    {
+      "id": "https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/%40modelcontextprotocol%2Fserver-legacy%402.6.0",
+      "title": "MCP TypeScript SDK @modelcontextprotocol/server-legacy@2.6.0",
+      "url": "https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/%40modelcontextprotocol%2Fserver-legacy%402.6.0",
+      "source": "MCP TypeScript SDK releases",
+      "category": "mcp",
+      "kind": "release",
+      "published": "2026-12-17T18:50:55.000Z",
+      "summary": "Patch Changes #3355 e22ae49 Thanks @felixweinberger ! - The Express helper and OAuth handlers used body-parser's default, which decompresses request bodies. SDK clients do not compress request bodies, and the other adapters do not decompress them. Set inflate: false for…",
+      "addedAt": "2026-12-21T19:29:18.551Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    }
+  ]
 }
