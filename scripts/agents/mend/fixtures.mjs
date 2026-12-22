@@ -65,9 +65,9 @@ export const SCENARIOS = {
     expect: { selected: "decorative-image-alt", action: "propose", outcome: "approved-not-pushed", resolved: true, repairFiles: ["components/recruiter/RecruiterProfile.tsx"], verifier: true },
   },
   "missing-alt-unknown": {
-    about: "An image without alt whose meaning is unknown: reported for a human, never repaired (the text would be invented).",
+    about: "An image without alt whose meaning is unknown: escalated to a human, never repaired (the text would be invented).",
     inject: (t) => onRecruiter(t, '<img src="/favicon.ico" width={1} height={1} />'), prs: [], history: { entries: [] },
-    expect: { selected: null, outcome: "nothing-to-repair", decisions: { "image-missing-alt": "report" } },
+    expect: { selected: null, outcome: "nothing-to-repair", decisions: { "image-missing-alt": "escalate" }, escalated: ["image-missing-alt"] },
   },
   duplicate: {
     about: "An open agent PR already proposes the repair: verify it, open nothing new.",

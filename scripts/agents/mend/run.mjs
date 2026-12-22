@@ -6,13 +6,15 @@
 //                 most one repairable task (open PRs and the ECHO ledger are inputs)  -> mend/plan.json
 //   task          open (or reuse) an issue for a task MEND will propose, and for P0/P1
 //                 tasks no typed repair can fix (escalation to a human)            -> mend/task.json
-//   repair   6    apply the selected typed repair to a clean checkout of main      -> mend/repair.json + .patch
+//   repair   6    apply the selected typed repair to a clean checkout of the planned base commit (main, or a
+//                 demonstration's demo/* branch)                                     -> mend/repair.json + .patch
 //   verify   7    a fresh job with no write access: apply the patch, lint, type-check, unit tests, production
 //                 build WITHOUT the site variable, serve it, re-run every detector; transient failures (build,
 //                 serve) are retried once                                           -> mend/verify.json
 //   propose  8-11 compare before/after, evaluate the policy, reject or push agent/mend-* and open a draft PR
 //                 (or publish the PR text and a compare link when Actions may not open PRs)
-//   record   12   ECHO: append the run to improvements/history.json on the agent-data branch
+//   record   12   ECHO: append the run to improvements/history.json on the agent-data branch; a safety condition
+//                 (safety.mjs) turns the emergency stop on, files an issue and fails the run
 //
 // Usage: node scripts/agents/mend/run.mjs <stage> [--key value ...]
 // Controlled testing (.github/workflows/mend-fixtures.yml): --base <url> scans a local build while still expecting
@@ -29,7 +31,8 @@ import { makeTask, recordStage, validateTask, mergeTasks } from "../tasks.mjs";
 import { loadPolicy, gate, stopped } from "../policy.mjs";
 import { verifyRepair, parsePatch, scanSecrets } from "../verifier.mjs";
 import { isProtected } from "../policy.mjs";
-import { readStop, fileControl, gitControl, branchName, publish, taskDigest, sha256, gitIn, resolveBaseBranch, appAuth } from "./publish.mjs";
+import { readStop, fileControl, gitControl, branchName, publish, taskDigest, sha256, gitIn, resolveBaseBranch, appAuth, scopeWork } from "./publish.mjs";
+import { isPaidApiHost, safetyTrips, suspendedControl, safetyIssueTitle } from "./safety.mjs";
 
 const [stage, ...rest] = process.argv.slice(2);
 const args = {};
@@ -40,6 +43,19 @@ const has = (f) => fs.existsSync(path.join(OUT, f));
 const read = (f) => JSON.parse(fs.readFileSync(path.join(OUT, f), "utf8"));
 const readOpt = (f) => (has(f) ? read(f) : null);
 const write = (f, v) => fs.writeFileSync(path.join(OUT, f), typeof v === "string" ? v : JSON.stringify(v, null, 2));
+// No paid model calls: a request to a model-API host is refused and recorded, and ECHO suspends publication.
+const realFetch = globalThis.fetch;
+globalThis.fetch = (input, init) => {
+  let host = "";
+  try {
+    host = new URL(typeof input === "string" || input instanceof URL ? input : input.url).hostname;
+  } catch {}
+  if (isPaidApiHost(host)) {
+    write("paid-api.json", [...(readOpt("paid-api.json") ?? []), { host, at: new Date().toISOString(), stage: process.argv[2] }]);
+    return Promise.reject(new Error(`refused: ${host} is a paid model API and MEND makes no model calls`));
+  }
+  return realFetch(input, init);
+};
 const SITE = args.site ?? "https://lohithkovuri.store";
 const BASE = args.base ?? SITE;
 const OFFLINE = args.offline === "true";
@@ -161,8 +177,8 @@ const headSha = (cwd) => {
 function openPrs() {
   if (args.prs) return JSON.parse(fs.readFileSync(args.prs, "utf8"));
   try {
-    return JSON.parse(sh("gh", ["pr", "list", "-R", REPO, "--state", "open", "--limit", "50", "--json", "number,headRefName,files,title"])).map((p) => ({
-      number: p.number, headRefName: p.headRefName, title: p.title, files: (p.files ?? []).map((f) => f.path),
+    return JSON.parse(sh("gh", ["pr", "list", "-R", REPO, "--state", "open", "--limit", "50", "--json", "number,headRefName,baseRefName,files,title"])).map((p) => ({
+      number: p.number, headRefName: p.headRefName, baseRefName: p.baseRefName, title: p.title, files: (p.files ?? []).map((f) => f.path),
     }));
   } catch (e) {
     console.log("could not list open PRs:", String(e.stderr ?? e).trim().slice(0, 200));
@@ -214,13 +230,15 @@ const stages = {
     const findings = await scan(BASE, SITE);
     const at = new Date().toISOString();
     write("detect.json", { site: SITE, base: BASE, pages: PAGES, at, findings });
-    const prs = openPrs();
     const { history, loaded } = await loadHistory();
+    // Only work against this run's base branch counts: demonstrations never block or duplicate production work.
+    const { prs, branches } = scopeWork({ prs: openPrs(), branches: repairBranches(), history, baseBranch: BASE_BRANCH });
     const states = prStates(history);
     const p = atlasPlan(findings, {
       openPrs: prs ?? [],
       openIssues: openIssues() ?? [],
-      branches: repairBranches(),
+      branches,
+      allowedRepairs: POLICY.allowedRepairs,
       lessons: echoLessons(history, states),
       attempts: (id, repair) => rejectedAttempts(history, id, repair),
       maxAttempts: POLICY.limits.maxAttemptsPerTask,
@@ -247,7 +265,7 @@ const stages = {
       if (errs.length) throw new Error(`task ${t.id} breaks the contract: ${errs.join("; ")}`);
     }
     write("tasks.json", tasks);
-    write("plan.json", { ...p, executionId, base, historyLoaded: loaded, prListed: Boolean(prs), emergencyStop: stop0.stopped, policy: POLICY, prStates: states, openPrs: (prs ?? []).map(({ number, headRefName, files }) => ({ number, headRefName, files })) });
+    write("plan.json", { ...p, executionId, base, historyLoaded: loaded, prListed: Boolean(prs), emergencyStop: stop0.stopped, policy: POLICY, prStates: states, baseBranch: BASE_BRANCH, openPrs: (prs ?? []).map(({ number, headRefName, baseRefName, files }) => ({ number, headRefName, baseRefName, files })) });
     for (const t of p.tasks) console.log(`${t.tier} ${t.id} (${t.findings.length}) -> ${t.owner}: ${t.decision.action}: ${t.decision.reason}`);
     out("found", Boolean(p.selected));
     out("base", base ?? "");
@@ -302,7 +320,7 @@ const stages = {
     const files = all.filter((f) => repair?.allowedFiles.test(f)).map((f) => ({ path: f, text: fs.readFileSync(path.join(target, f), "utf8") }));
     // Preparing a patch in isolation needs level 2 and no emergency stop; history and the PR list gate only
     // publication (propose), so verify-only work still gets verified when they are unavailable.
-    const blocked = gate({ policy: POLICY, action: "repair", task: null, history: { entries: [] }, historyLoaded: true, openPrs: p.openPrs ?? [] });
+    const blocked = gate({ policy: POLICY, action: "repair", task: null, history: { entries: [] }, historyLoaded: true, openPrs: p.openPrs ?? [], baseBranch: BASE_BRANCH });
     const edits = repair && blocked.allowed && findings.some((f) => f.detector === repair.detector) ? planRepair(repair, files, site, all, findings).filter((e) => !isProtected(e.path)) : [];
     for (const e of edits) fs.writeFileSync(path.join(target, e.path), e.after);
     const created = edits.filter((e) => e.created).map((e) => e.path);
@@ -418,7 +436,7 @@ const stages = {
     const taskList = readOpt("tasks.json") ?? [];
     const typed = taskList.find((t) => t.defect === selected?.detector && t.disposition === "in-progress");
     const { history: hist, loaded } = await loadHistory();
-    const g = gate({ policy: POLICY, action: "propose", task: typed, history: hist, historyLoaded: loaded && p.historyLoaded !== false, openPrs: p.prListed === false ? null : p.openPrs, edits: repairOut.edits });
+    const g = gate({ policy: POLICY, action: "propose", task: typed, history: hist, historyLoaded: loaded && p.historyLoaded !== false, openPrs: p.prListed === false ? null : p.openPrs, edits: repairOut.edits, baseBranch: BASE_BRANCH });
     write("verdict.json", independent);
     write("gate.json", g);
     if (!independent.pass) for (const r of independent.reasons) verdict.reasons.push(`verifier: ${r}`);
@@ -451,7 +469,7 @@ const stages = {
       `**Repair** \`${repairOut.repair}\` (risk: ${repairOut.risk}): ${repairOut.summary ?? ""}`,
       `Files: ${repairOut.files.map((f) => `\`${f}\``).join(", ") || "none"} · ${verdict.changedLines} changed line(s)`,
       "",
-      "**Independent verification** (separate job, read-only token, patch applied to a clean checkout of `main`, built without `NEXT_PUBLIC_SITE_URL` like production):",
+      `**Independent verification** (separate job, read-only token, patch applied to a clean checkout of \`${BASE_BRANCH}\` at \`${String(verify.base ?? p.base).slice(0, 7)}\`, built without \`NEXT_PUBLIC_SITE_URL\` like production):`,
       "",
       "| Check | Result | Attempts |",
       "|---|---|---|",
@@ -504,7 +522,7 @@ const stages = {
       message: `fix: ${repair.summary}\n\nMEND repair ${repair.id}${task.number ? ` for #${task.number}` : ""}. Verified in a separate job before this push.`,
       stop: checkpoint,
       competing: () => {
-        const prs = openPrs(), branches = repairBranches();
+        const { prs, branches } = scopeWork({ prs: openPrs(), branches: repairBranches(), history: hist, baseBranch: BASE_BRANCH });
         if (!prs) return ["open PRs could not be listed (fail closed)"];
         return [...prs.filter((x) => x.headRefName?.startsWith(prefix) && x.headRefName !== branch).map((x) => `PR #${x.number}`), ...branches.filter((b) => b.startsWith(prefix) && b !== branch)];
       },
@@ -520,6 +538,18 @@ const stages = {
       },
     });
     const compare = REPO ? `https://github.com/${REPO}/compare/${BASE_BRANCH}...${branch}?expand=1` : null;
+    // Re-read the opened PR: it must be a draft from this branch into this run's base, nothing else.
+    if (pub.pr) {
+      let v = null;
+      try {
+        v = OFFLINE
+          ? (({ base, head, draft }) => ({ baseRefName: base, headRefName: head, isDraft: draft }))(JSON.parse(fs.readFileSync(sink, "utf8")).find((x) => x.url === pub.pr) ?? {})
+          : JSON.parse(sh("gh", ["pr", "view", pub.pr, "-R", REPO, "--json", "baseRefName,headRefName,isDraft"], PR_ENV));
+      } catch (e) {
+        console.log("could not re-read the PR:", String(e.stderr ?? e).slice(0, 200));
+      }
+      write("pr-check.json", { ...v, expectedBase: BASE_BRANCH, expectedHead: pub.branch, ok: Boolean(v) && v.baseRefName === BASE_BRANCH && v.headRefName === pub.branch && v.isDraft === true });
+    }
     write("proposal.json", { ...pub, remote: OFFLINE ? remote : "origin", title, compare, refused: !pub.published });
     if (!pub.published) {
       verdict.propose = false;
@@ -573,21 +603,51 @@ const stages = {
       stop: readOpt("stop.json"),
       tasks: finalTasks(),
     });
-    write("ledger-entry.json", entry);
-    if (args.publish !== "true" || OFFLINE) return console.log(JSON.stringify(entry, null, 2)); // offline runs never publish
     const file = path.join(dataDir, HISTORY_FILE);
     const history = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : { entries: [] };
+    // Automatic safety response: any condition suspends publication (stop on), files an issue, fails the run.
+    const trips = safetyTrips({ entry, verdict: readOpt("verdict.json"), checks: readOpt("verify.json")?.checks ?? null, checkpoints: readOpt("checkpoints.json") ?? [], prCheck: readOpt("pr-check.json"), paidApi: readOpt("paid-api.json") ?? [], history, maxVerificationFailures: POLICY.limits.maxAttemptsPerTask });
+    entry.safety = trips.length ? { suspended: true, trips } : null;
+    write("ledger-entry.json", entry);
+    if (args.publish !== "true" || OFFLINE) return console.log(JSON.stringify(entry, null, 2)); // offline runs never publish
     fs.mkdirSync(path.dirname(file), { recursive: true });
     // Human decisions on agent PRs (merged / closed / open), as read from GitHub this run, for ECHO and the dashboard.
     fs.writeFileSync(file, JSON.stringify({ ...appendEntry(history, entry), prStates: { ...(history.prStates ?? {}), ...(readOpt("plan.json")?.prStates ?? {}) } }, null, 2));
     // Durable task state: merged by id, interrupted tasks resumed with retries+1 (tasks.mjs mergeTasks).
-    const tfile = path.join(dataDir, TASKS_FILE);
+    // Demonstrations keep their own task store: their task ids match production defects and must never merge.
+    const TASKS = entry.kind === "operational" ? TASKS_FILE : "improvements/tasks-demonstration.json";
+    const tfile = path.join(dataDir, TASKS);
     const store = fs.existsSync(tfile) ? JSON.parse(fs.readFileSync(tfile, "utf8")) : { tasks: [] };
     fs.writeFileSync(tfile, JSON.stringify(mergeTasks(store, entry.tasks.length ? finalTasks() : [], { maxAttempts: POLICY.limits.maxAttemptsPerTask, at: entry.at }), null, 2));
-    sh("git", ["add", HISTORY_FILE, TASKS_FILE], { cwd: dataDir });
+    const CONTROL = "control/autonomy.json";
+    let control = null;
+    try {
+      control = JSON.parse(fs.readFileSync(path.join(dataDir, CONTROL), "utf8"));
+    } catch {}
+    const suspended = suspendedControl(control, trips, { at: entry.finishedAt, runUrl: entry.runUrl });
+    if (suspended) {
+      fs.mkdirSync(path.join(dataDir, "control"), { recursive: true });
+      fs.writeFileSync(path.join(dataDir, CONTROL), JSON.stringify(suspended, null, 2) + "\n");
+    }
+    sh("git", ["add", HISTORY_FILE, TASKS, ...(suspended ? [CONTROL] : [])], { cwd: dataDir });
     sh("git", ["-c", "user.name=portfolio-agents[bot]", "-c", "user.email=portfolio-agents@users.noreply.github.com", "commit", "-q", "-m", `MEND run ${entry.id}: ${entry.outcome}`], { cwd: dataDir });
     sh("git", ["push", "origin", `HEAD:refs/heads/${DATA_BRANCH}`], { cwd: dataDir }); // the data branch only, by construction
     console.log(`recorded ${entry.id}: ${entry.outcome}`);
+    if (trips.length) {
+      const title = safetyIssueTitle(trips);
+      const body = [`MEND suspended repair publication after run ${entry.runUrl ?? entry.id}. The emergency stop is ${suspended ? "now on" : "already on"} (agent-data \`control/autonomy.json\`).`, "", ...trips.map((t) => `- **${t.code}**: ${t.detail}`), "", "Nothing is repaired or published until the owner reviews this run and releases the stop. Monitoring keeps running.", "", "Release only after review: set `control/autonomy.json` on agent-data to `{\"emergencyStop\": false}`."].join("\n");
+      try {
+        sh("gh", ["label", "create", "mend-safety", "-R", REPO, "--color", "b60205", "--description", "MEND automatic safety suspension", "--force"]);
+        const open = JSON.parse(sh("gh", ["issue", "list", "-R", REPO, "--label", "mend-safety", "--state", "open", "--json", "number,title"]));
+        const existing = open.find((i) => i.title === title);
+        if (existing) sh("gh", ["issue", "comment", String(existing.number), "-R", REPO, "--body", body]);
+        else sh("gh", ["issue", "create", "-R", REPO, "--title", title, "--label", "mend-safety", "--body", body]);
+      } catch (e) {
+        console.log("::warning::could not file the safety issue:", String(e.stderr ?? e).slice(0, 200));
+      }
+      console.log(`::error::MEND safety suspension: ${trips.map((t) => t.code).join(", ")}`);
+      process.exitCode = 1; // a failed run notifies the owner; the ledger and the stop are already written
+    }
   },
 };
 

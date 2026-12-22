@@ -165,6 +165,8 @@
     "_doc": "Controlled autonomy (scripts/agents/policy.mjs). Levels: 0 observe, 1 recommend, 2 repair, 3 propose (draft PR); 4 merge and 5 deploy are human-only and cannot be configured. Values here can only tighten the defaults.",
     "level": 3,
     "emergencyStop": false,
-    "limits": { "maxProposalsPerDay": 3, "maxActivePerDefect": 1, "maxAttemptsPerTask": 2, "maxOpenRepairPrs": 3, "maxFilesPerRepair": 5, "maxChangedLinesPerRepair": 100, "maxConcurrentRepairs": 1, "cooldownHours": 24, "maxUsdPerRun": 0 }
+    "$pilot": "Phase 5.5 seven-day pilot: one new repair PR per day, at most two open production repair PRs, the six fixture-verified repair categories only.",
+    "limits": { "maxProposalsPerDay": 1, "maxActivePerDefect": 1, "maxAttemptsPerTask": 2, "maxOpenRepairPrs": 2, "maxFilesPerRepair": 5, "maxChangedLinesPerRepair": 100, "maxConcurrentRepairs": 1, "cooldownHours": 24, "maxUsdPerRun": 0 },
+    "allowedRepairs": ["site-url-production-fallback", "external-link-noopener", "crawl-basics", "internal-link-route", "sitemap-remove-dead", "decorative-image-alt"]
   }
 }

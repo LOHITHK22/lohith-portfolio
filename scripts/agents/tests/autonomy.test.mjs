@@ -66,14 +66,14 @@ test("policy: config can only tighten; merge, deploy, dependencies and paid call
 });
 
 test("policy: protected paths cover personal content, media, CI, secrets, dependencies and the rules themselves", () => {
-  for (const f of [".github/workflows/mend.yml", "package.json", "data/profile.ts", "data/experience.ts", "public/Lohith_Kovuri_Resume.pdf", "public/video/intro-v3/b-1080.webm", "agents/config.json", "scripts/agents/verifier.mjs", "scripts/agents/policy.mjs", "scripts/agents/mend/core.mjs", "app/api/ask/route.ts", ".env.local", "agents/prism/reference/design-a-1440x900.png"])
+  for (const f of [".github/workflows/mend.yml", "package.json", "data/profile.ts", "data/experience.ts", "data/experiences.ts", "public/contact.vcf", "public/Lohith_Kovuri_Resume.pdf", "public/video/intro-v3/b-1080.webm", "agents/config.json", "scripts/agents/verifier.mjs", "scripts/agents/policy.mjs", "scripts/agents/mend/core.mjs", "app/api/ask/route.ts", ".env.local", "agents/prism/reference/design-a-1440x900.png"])
     assert.ok(isProtected(f), f);
   for (const f of ["lib/site.ts", "app/sitemap.ts", "components/recruiter/RecruiterProfile.tsx", "app/layout.tsx"]) assert.ok(!isProtected(f), f);
 });
 
 test("policy gate: emergency stop, missing history, missing PR list, limits and cooldown all close it", () => {
   const policy = loadPolicy({});
-  const base = { policy, action: "propose", task: { id: "T", detector: "d", retries: 0, proposedChange: { repair: "r" } }, history: { entries: [] }, historyLoaded: true, openPrs: [], now: NOW, env: {} };
+  const base = { policy, action: "propose", task: { id: "T", detector: "d", retries: 0, proposedChange: { repair: "crawl-basics" } }, history: { entries: [] }, historyLoaded: true, openPrs: [], now: NOW, env: {} };
   assert.equal(gate(base).allowed, true);
   assert.match(gate({ ...base, env: { AUTONOMY_EMERGENCY_STOP: "true" } }).reasons.join(), /emergency stop/);
   assert.equal(stopped(loadPolicy({ autonomy: { emergencyStop: true } }), {}), true);
@@ -144,7 +144,7 @@ test("atlas: existing issues, parked branches and ECHO lessons steer decisions",
   assert.equal(decide(url, { lessons: { "absolute-url-host": { regressedAfterMerge: "https://x/pr/8" } } }).action, "escalate");
   const [typo] = buildTasks([F("nova-typography")]);
   assert.equal(decide(typo, { lessons: { "nova-typography": { recurring: 3 } } }).action, "escalate");
-  assert.equal(decide(typo, { lessons: { "nova-typography": { recurring: 1 } } }).action, "report");
+  assert.equal(decide(typo, { lessons: { "nova-typography": { recurring: 1 } } }).action, "escalate");
   assert.equal(plan([F("absolute-url-host"), F("crawl-basics")], { openPrs: [] }).selected, "absolute-url-host");
 });
 
@@ -210,7 +210,7 @@ test("image alt: aria-hidden images get alt=\"\"; images with unknown meaning ar
   assert.equal(addDecorativeAlt(keep), keep, "no aria-hidden or an existing alt: untouched");
   const [t] = buildTasks([F("image-missing-alt", "/", "/m.png", "<img>")]);
   assert.equal(t.repair, null);
-  assert.equal(decide(t).action, "report");
+  assert.equal(decide(t).action, "escalate", "unsupported: a human writes the text");
 });
 
 test("site-url repair now targets lib/site.ts as well as app files", () => {
