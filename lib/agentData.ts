@@ -3,6 +3,7 @@
 // without a redeploy. The curated resource library is committed to main and
 // only changes through reviewed pull requests.
 import curated from "@/data/agents/resources.json";
+import { latestDemonstrations, repairPrs } from "@/lib/engineeringOps.mjs";
 
 const DATA_BASE = process.env.AGENT_DATA_URL ?? "https://raw.githubusercontent.com/LOHITHK22/lohith-portfolio/agent-data";
 export const REVALIDATE_SECONDS = 600;
@@ -127,7 +128,7 @@ export type LedgerEntry = {
   implementation: { repair: string; files: string[]; changedLines: number | null } | null;
   verification: { checks: Record<string, boolean>; attempts: Record<string, number>; findingsAfter: number | null } | null;
   comparison: { resolved: string[]; remaining: string[]; regressions: string[] } | null;
-  outcome: "proposed" | "approved-not-pushed" | "verified-not-proposed" | "rejected" | "nothing-to-repair" | "stopped-before-repair" | "stopped-before-evaluation" | "blocked";
+  outcome: "proposed" | "approved-not-pushed" | "verified-not-proposed" | "rejected" | "nothing-to-repair" | "stopped-before-repair" | "stopped-before-evaluation" | "blocked" | "failed";
   reasons: string[];
   pr: string | null;
   branch: string | null;
@@ -140,6 +141,9 @@ export type LedgerEntry = {
   gate?: { allowed: boolean; reasons: string[] } | null;
   // Phase 5.1: the emergency-stop checkpoint that halted the run, if any.
   stop?: { checkpoint: string; reason: string; at: string } | null;
+  finishedAt?: string | null;
+  // Phase 5.5: the automatic safety suspension this run caused, if any.
+  safety?: { suspended: boolean; trips: { code: string; detail: string }[] } | null;
 };
 
 type PrState = "OPEN" | "MERGED" | "CLOSED" | "UNKNOWN";
@@ -149,9 +153,10 @@ export async function getImprovements() {
   const { data, error } = await fetchData<{ updatedAt: string; entries: LedgerEntry[]; prStates?: Record<string, PrState> }>("improvements/history.json");
   const all = (data?.entries ?? []).filter((e) => e.trigger !== "local");
   const entries = all.filter((e) => !e.kind || e.kind === "operational");
-  // Demonstrations (isolated demo/* test branches) are shown separately and never counted as production repairs.
-  const demonstrations = all.filter((e) => e.kind === "demonstration");
-  return { entries, nonOperational: all.length - entries.length, demonstrations, prStates: data?.prStates ?? {}, error };
+  // Demonstrations (isolated demo/* test branches) are shown separately, latest five newest first, and never
+  // counted as production repairs.
+  const demonstrations = latestDemonstrations(all, 5) as LedgerEntry[];
+  return { all, entries, nonOperational: all.length - entries.length, demonstrations, prStates: data?.prStates ?? {}, error };
 }
 
 export type EngineeringTask = {
@@ -204,6 +209,19 @@ export function engineeringMetrics(ledger: LedgerEntry[], tasks: EngineeringTask
     avgDurationMs: durations.length ? durations.reduce((a, b) => a + b, 0) / durations.length : null,
     costUsd: ledger.reduce((n, e) => n + (e.costUsd ?? 0), 0),
   };
+}
+
+/** Open MEND repair PRs, live from GitHub's public API: production (into main) and demonstration (into demo/*). */
+export type RepairPr = { number: number; url: string; draft: boolean; title: string; createdAt: string; base: string | null };
+export async function getRepairPrs(): Promise<{ production: RepairPr[]; demonstration: RepairPr[]; error: string | null }> {
+  try {
+    const res = await fetch(`${GITHUB_API}/repos/LOHITHK22/lohith-portfolio/pulls?state=open&per_page=100`, { headers: { accept: "application/vnd.github+json" }, next: { revalidate: REVALIDATE_SECONDS } });
+    if (!res.ok) throw new Error(`GitHub API ${res.status}`);
+    const split = repairPrs(await res.json()) as { production: RepairPr[]; demonstration: RepairPr[] };
+    return { ...split, error: null };
+  } catch (e) {
+    return { production: [], demonstration: [], error: e instanceof Error ? e.message : "unavailable" };
+  }
 }
 
 export type ScheduleStatus = { workflow: string; scheduledRuns: number; skipped: number; lastScheduled: { at: string; conclusion: string | null; url: string } | null };

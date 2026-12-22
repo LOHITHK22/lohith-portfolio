@@ -173,3 +173,20 @@ export function publish({ git, remote = "origin", baseBranch = "main", auth = { 
     }
   return { ...out, pr };
 }
+
+/**
+ * The open PRs and repair branches that count for a run against `baseBranch`. Production runs (main) ignore
+ * demonstration work: PRs into demo/* and the branches demonstrations pushed (from the ECHO ledger), so a
+ * demonstration never blocks, duplicates or uses up a production repair limit. Demonstration runs ignore
+ * production work the same way. An unlisted PR list stays null (fail closed).
+ */
+export function scopeWork({ prs, branches = [], history, baseBranch = "main" }) {
+  const base = (p) => p.baseRefName ?? "main";
+  const otherHeads = new Set((prs ?? []).filter((p) => base(p) !== baseBranch).map((p) => p.headRefName));
+  const kind = baseBranch === "main" ? "demonstration" : "operational"; // the other kind of work
+  const otherBranches = new Set((history?.entries ?? []).filter((e) => (e.kind ?? "operational") === kind && e.branch).map((e) => e.branch));
+  return {
+    prs: prs ? prs.filter((p) => base(p) === baseBranch) : null,
+    branches: branches.filter((b) => !otherHeads.has(b) && !otherBranches.has(b)),
+  };
+}
