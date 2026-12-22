@@ -1,6 +1,36 @@
 {
   "items": [
     {
+      "id": "https://arxiv.org/abs/2612.35317",
+      "title": "SPAR: Selective and Proactive RAG for Low-Latency Streaming SpeechLLMs",
+      "url": "https://arxiv.org/abs/2612.35317v1",
+      "proposedAt": "2026-12-22T17:15:43.971Z"
+    },
+    {
+      "id": "https://arxiv.org/abs/2612.34169",
+      "title": "SOLM: Self-Organizing Lattice Memory for LLM Agents",
+      "url": "https://arxiv.org/abs/2612.34169v1",
+      "proposedAt": "2026-12-22T17:15:43.971Z"
+    },
+    {
+      "id": "https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/%40modelcontextprotocol%2Fcore%402.6.0",
+      "title": "MCP TypeScript SDK @modelcontextprotocol/core@2.6.0",
+      "url": "https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/%40modelcontextprotocol%2Fcore%402.6.0",
+      "proposedAt": "2026-12-22T17:15:43.971Z"
+    },
+    {
+      "id": "https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/%40modelcontextprotocol%2Fserver%402.6.0",
+      "title": "MCP TypeScript SDK @modelcontextprotocol/server@2.6.0",
+      "url": "https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/%40modelcontextprotocol%2Fserver%402.6.0",
+      "proposedAt": "2026-12-22T17:15:43.971Z"
+    },
+    {
+      "id": "https://huggingface.co/blog/tokenizers-v1-release",
+      "title": "tokenizers v1.0.0: Faster. Correct. Everywhere.",
+      "url": "https://huggingface.co/blog/tokenizers-v1-release",
+      "proposedAt": "2026-12-22T17:15:43.971Z"
+    },
+    {
       "id": "https://arxiv.org/abs/2612.30988",
       "title": "LLM-based Multi-Agent Coordination for Supply Chain Disruption Recovery under Partial Information",
       "url": "https://arxiv.org/abs/2612.30988v1",
