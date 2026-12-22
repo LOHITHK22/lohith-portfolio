@@ -35,8 +35,15 @@ test.describe(`/agents (${SCENARIO})`, () => {
     }
     await expect(page.locator("body")).not.toContainText("local-20"); // local test runs never shown
     await expect(page.getByTestId("data-freshness")).toContainText(/Data read \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC/);
-    // Timestamps are real dates and never in the future.
-    const stamps = [...(await page.locator("main").innerText()).matchAll(/(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) UTC/g)];
+    // Timestamps are real dates and never in the future. The only exception is a planned run, explicitly marked
+    // data-schedule="next" and labelled "Next scheduled ...".
+    for (const label of await page.locator('[data-schedule="next"]').evaluateAll((ds) => ds.map((d) => d.previousElementSibling?.textContent ?? ""))) expect(label).toMatch(/^Next scheduled /);
+    const recorded = await page.locator("main").evaluate((m) => {
+      const c = m.cloneNode(true) as HTMLElement;
+      c.querySelectorAll('[data-schedule="next"]').forEach((e) => e.remove());
+      return c.textContent ?? "";
+    });
+    const stamps = [...recorded.matchAll(/(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) UTC/g)];
     expect(stamps.length).toBeGreaterThan(0);
     for (const [, d, t] of stamps) expect(Date.parse(`${d}T${t}:00Z`)).toBeLessThanOrEqual(Date.now() + 5 * 60_000);
     // Every run link points at a real Actions run URL of this repository.

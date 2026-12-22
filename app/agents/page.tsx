@@ -252,7 +252,7 @@ export default async function AgentsPage() {
             <p className="ops-label">Production operations</p>
             <h2 id="h-ops">Scheduled maintenance</h2>
             <p className="sub" data-testid="ops-separation">
-              Production runs: {ops.runs} · demonstrations: {ops.demonstrations} · controlled tests: {ops.tests}. Only production runs are counted here; demonstrations run on an isolated demo/* branch and are listed further down.
+              Production runs: {ops.runs} · demonstrations: {ops.demonstrations} · controlled tests: {ops.tests}. Only production runs are counted here; demonstrations run on an isolated demo/* branch and are listed further down. Scheduled times are when GitHub queues the run; it often starts later.
             </p>
             <dl className="ops-metrics">
               {[
@@ -272,7 +272,8 @@ export default async function AgentsPage() {
               ].map(([k, v, id]) => (
                 <div key={id}>
                   <dt>{k}</dt>
-                  <dd data-testid={id}>{v}</dd>
+                  {/* data-schedule marks the only values that may lie in the future: planned runs, never recorded activity. */}
+                  <dd data-testid={id} data-schedule={id.startsWith("ops-next") ? "next" : undefined}>{v}</dd>
                 </div>
               ))}
             </dl>
