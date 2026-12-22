@@ -1,4 +1,65 @@
 {
-  "updatedAt": null,
-  "items": []
+  "updatedAt": "2026-12-22T17:15:43.971Z",
+  "items": [
+    {
+      "id": "https://arxiv.org/abs/2612.35317",
+      "title": "SPAR: Selective and Proactive RAG for Low-Latency Streaming SpeechLLMs",
+      "url": "https://arxiv.org/abs/2612.35317v1",
+      "source": "arXiv · retrieval-augmented generation",
+      "category": "rag",
+      "kind": "paper",
+      "published": "2026-12-21T17:41:56.000Z",
+      "summary": "Retrieval-augmented generation (RAG) extends the factual reach of speech language models (SpeechLLMs). Recent speech RAG systems search while the user is speaking but always wait for the result, adding latency even when the model could answer correctly from parametric…",
+      "addedAt": "2026-12-22T17:15:43.971Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    },
+    {
+      "id": "https://arxiv.org/abs/2612.34169",
+      "title": "SOLM: Self-Organizing Lattice Memory for LLM Agents",
+      "url": "https://arxiv.org/abs/2612.34169v1",
+      "source": "arXiv · LLM agent evaluation",
+      "category": "agents",
+      "kind": "paper",
+      "published": "2026-12-21T07:02:18.000Z",
+      "summary": "Long-term memory for LLM agents requires imposing structure on an ever-growing history, but several recent memory architectures pay for that structure with per-message LLM calls: A-Mem generates a structured note and re-evaluates neighboring memories on every insertion, MemTree…",
+      "addedAt": "2026-12-22T17:15:43.971Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    },
+    {
+      "id": "https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/%40modelcontextprotocol%2Fcore%402.6.0",
+      "title": "MCP TypeScript SDK @modelcontextprotocol/core@2.6.0",
+      "url": "https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/%40modelcontextprotocol%2Fcore%402.6.0",
+      "source": "MCP TypeScript SDK releases",
+      "category": "mcp",
+      "kind": "release",
+      "published": "2026-12-17T18:51:01.000Z",
+      "summary": "Minor Changes #3209 abf757e Thanks @KKonstantinov ! - Add the Events extension (SEP-3415), reachable through new ext/events subpaths; package root exports are unchanged. The whole Events API is experimental and may change in a minor release.…",
+      "addedAt": "2026-12-22T17:15:43.971Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    },
+    {
+      "id": "https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/%40modelcontextprotocol%2Fserver%402.6.0",
+      "title": "MCP TypeScript SDK @modelcontextprotocol/server@2.6.0",
+      "url": "https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/%40modelcontextprotocol%2Fserver%402.6.0",
+      "source": "MCP TypeScript SDK releases",
+      "category": "mcp",
+      "kind": "release",
+      "published": "2026-12-17T18:50:52.000Z",
+      "summary": "Minor Changes #3209 abf757e Thanks @KKonstantinov ! - Add the Events extension (SEP-3415), reachable through new ext/events subpaths; package root exports are unchanged. The whole Events API is experimental and may change in a minor release.…",
+      "addedAt": "2026-12-22T17:15:43.971Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    },
+    {
+      "id": "https://huggingface.co/blog/tokenizers-v1-release",
+      "title": "tokenizers v1.0.0: Faster. Correct. Everywhere.",
+      "url": "https://huggingface.co/blog/tokenizers-v1-release",
+      "source": "Hugging Face blog",
+      "category": "llms",
+      "kind": "article",
+      "published": "2026-12-16T00:00:00.000Z",
+      "summary": "",
+      "addedAt": "2026-12-22T17:15:43.971Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    }
+  ]
 }
