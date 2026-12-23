@@ -1,6 +1,36 @@
 {
   "items": [
     {
+      "id": "https://arxiv.org/abs/2612.37377",
+      "title": "Experience-Guided Behavior Adaptation for Large Language Models",
+      "url": "https://arxiv.org/abs/2612.37377v1",
+      "proposedAt": "2026-12-23T17:01:22.922Z"
+    },
+    {
+      "id": "https://arxiv.org/abs/2612.36145",
+      "title": "TAGGRAPH v2: Hierarchical 5W Filtering for Auditable Agent Memory Retrieval",
+      "url": "https://arxiv.org/abs/2612.36145v1",
+      "proposedAt": "2026-12-23T17:01:22.922Z"
+    },
+    {
+      "id": "https://huggingface.co/blog/recall-eval",
+      "title": "Can Your Agent's Memory Find the Answer? Introducing recall-eval",
+      "url": "https://huggingface.co/blog/recall-eval",
+      "proposedAt": "2026-12-23T17:01:22.922Z"
+    },
+    {
+      "id": "https://openai.com/index/chatgpt-financial-services-updates",
+      "title": "The new ChatGPT for Financial Services gets smarter with GPT-6.3 Astra",
+      "url": "https://openai.com/index/chatgpt-financial-services-updates",
+      "proposedAt": "2026-12-23T17:01:22.922Z"
+    },
+    {
+      "id": "https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/%40modelcontextprotocol%2Fclient%402.6.0",
+      "title": "MCP TypeScript SDK @modelcontextprotocol/client@2.6.0",
+      "url": "https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/%40modelcontextprotocol%2Fclient%402.6.0",
+      "proposedAt": "2026-12-23T17:01:22.922Z"
+    },
+    {
       "id": "https://arxiv.org/abs/2612.35317",
       "title": "SPAR: Selective and Proactive RAG for Low-Latency Streaming SpeechLLMs",
       "url": "https://arxiv.org/abs/2612.35317v1",
