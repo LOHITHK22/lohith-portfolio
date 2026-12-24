@@ -1,4 +1,65 @@
 {
-  "updatedAt": null,
-  "items": []
+  "updatedAt": "2026-12-24T16:55:01.315Z",
+  "items": [
+    {
+      "id": "https://arxiv.org/abs/2612.38463",
+      "title": "Skill Lock-In: Silent Retirement Failures in Self-Evolving LLM Skill Libraries",
+      "url": "https://arxiv.org/abs/2612.38463v1",
+      "source": "arXiv · LLM agent evaluation",
+      "category": "agents",
+      "kind": "paper",
+      "published": "2026-12-23T07:09:23.000Z",
+      "summary": "Self-evolving LLM agents can retain harmful advice in growing skill libraries despite continued evaluation. Judge bias affects skill removal and admission differently. When feedback weakens measured effects without changing their sign, zero remains a meaningful decision…",
+      "addedAt": "2026-12-24T16:55:01.315Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    },
+    {
+      "id": "https://arxiv.org/abs/2612.39410",
+      "title": "E-LongRAG: Adaptive Post-Retrieval Filtering for Efficient Long-Context Retrieval-Augmented Generation",
+      "url": "https://arxiv.org/abs/2612.39410v1",
+      "source": "arXiv · retrieval-augmented generation",
+      "category": "rag",
+      "kind": "paper",
+      "published": "2026-12-23T16:04:14.000Z",
+      "summary": "Retrieval-Augmented Generation (RAG) faces a trade-off between preserving multi-document context and controlling inference cost. Short-passage retrieval (100-300 tokens) fragments multi-hop evidence, while LongRAG (~4,000-token chunks) improves recall at the cost of long…",
+      "addedAt": "2026-12-24T16:55:01.315Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    },
+    {
+      "id": "https://github.com/apache/airflow/releases/tag/providers-standard%2F1.23.0",
+      "title": "Apache Airflow providers-standard/1.23.0",
+      "url": "https://github.com/apache/airflow/releases/tag/providers-standard%2F1.23.0",
+      "source": "Apache Airflow releases",
+      "category": "data-engineering",
+      "kind": "release",
+      "published": "2026-12-24T09:46:08.000Z",
+      "summary": "Release 2026-12-20 of providers",
+      "addedAt": "2026-12-24T16:55:01.315Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    },
+    {
+      "id": "https://github.com/apache/airflow/releases/tag/providers-samba%2F4.15.0",
+      "title": "Apache Airflow providers-samba/4.15.0",
+      "url": "https://github.com/apache/airflow/releases/tag/providers-samba%2F4.15.0",
+      "source": "Apache Airflow releases",
+      "category": "data-engineering",
+      "kind": "release",
+      "published": "2026-12-24T09:45:31.000Z",
+      "summary": "Release 2026-12-20 of providers",
+      "addedAt": "2026-12-24T16:55:01.315Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    },
+    {
+      "id": "https://openai.com/index/surprising-agent-behavior-in-eim1",
+      "title": "A Sonnet for Another Machine",
+      "url": "https://openai.com/index/surprising-agent-behavior-in-eim1",
+      "source": "OpenAI news",
+      "category": "agents",
+      "kind": "article",
+      "published": "2026-12-23T00:00:00.000Z",
+      "summary": "OpenAI investigates unexpected creative and social behaviors in teams of AI agents and explores the implications for alignment and control.",
+      "addedAt": "2026-12-24T16:55:01.315Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    }
+  ]
 }
