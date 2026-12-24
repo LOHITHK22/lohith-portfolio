@@ -1,6 +1,36 @@
 {
   "items": [
     {
+      "id": "https://arxiv.org/abs/2612.38463",
+      "title": "Skill Lock-In: Silent Retirement Failures in Self-Evolving LLM Skill Libraries",
+      "url": "https://arxiv.org/abs/2612.38463v1",
+      "proposedAt": "2026-12-24T16:55:01.315Z"
+    },
+    {
+      "id": "https://arxiv.org/abs/2612.39410",
+      "title": "E-LongRAG: Adaptive Post-Retrieval Filtering for Efficient Long-Context Retrieval-Augmented Generation",
+      "url": "https://arxiv.org/abs/2612.39410v1",
+      "proposedAt": "2026-12-24T16:55:01.315Z"
+    },
+    {
+      "id": "https://github.com/apache/airflow/releases/tag/providers-standard%2F1.23.0",
+      "title": "Apache Airflow providers-standard/1.23.0",
+      "url": "https://github.com/apache/airflow/releases/tag/providers-standard%2F1.23.0",
+      "proposedAt": "2026-12-24T16:55:01.315Z"
+    },
+    {
+      "id": "https://github.com/apache/airflow/releases/tag/providers-samba%2F4.15.0",
+      "title": "Apache Airflow providers-samba/4.15.0",
+      "url": "https://github.com/apache/airflow/releases/tag/providers-samba%2F4.15.0",
+      "proposedAt": "2026-12-24T16:55:01.315Z"
+    },
+    {
+      "id": "https://openai.com/index/surprising-agent-behavior-in-eim1",
+      "title": "A Sonnet for Another Machine",
+      "url": "https://openai.com/index/surprising-agent-behavior-in-eim1",
+      "proposedAt": "2026-12-24T16:55:01.315Z"
+    },
+    {
       "id": "https://arxiv.org/abs/2612.37377",
       "title": "Experience-Guided Behavior Adaptation for Large Language Models",
       "url": "https://arxiv.org/abs/2612.37377v1",
