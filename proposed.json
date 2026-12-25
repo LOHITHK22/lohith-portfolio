@@ -1,6 +1,36 @@
 {
   "items": [
     {
+      "id": "https://arxiv.org/abs/2612.41344",
+      "title": "DemenCare: Caregiver-Centric Metrics and Pilot Evaluation for Informal Dementia Caregiver Support",
+      "url": "https://arxiv.org/abs/2612.41344v1",
+      "proposedAt": "2026-12-25T16:57:18.970Z"
+    },
+    {
+      "id": "https://arxiv.org/abs/2612.40708",
+      "title": "Fail or Foul: Evaluating Unsafe Goal-Seeking in LLM Agents When Legitimate Reward Acquisition Is Blocked",
+      "url": "https://arxiv.org/abs/2612.40708v1",
+      "proposedAt": "2026-12-25T16:57:18.970Z"
+    },
+    {
+      "id": "https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/%40modelcontextprotocol%2Fcodemod%402.6.0",
+      "title": "MCP TypeScript SDK @modelcontextprotocol/codemod@2.6.0",
+      "url": "https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/%40modelcontextprotocol%2Fcodemod%402.6.0",
+      "proposedAt": "2026-12-25T16:57:18.970Z"
+    },
+    {
+      "id": "https://openai.com/index/the-judgement-bubble",
+      "title": "The judgement bubble",
+      "url": "https://openai.com/index/the-judgement-bubble",
+      "proposedAt": "2026-12-25T16:57:18.970Z"
+    },
+    {
+      "id": "https://openai.com/index/enterprise-ai-in-2027",
+      "title": "AI use is accelerating. So is the gap between companies.",
+      "url": "https://openai.com/index/enterprise-ai-in-2027",
+      "proposedAt": "2026-12-25T16:57:18.970Z"
+    },
+    {
       "id": "https://arxiv.org/abs/2612.38463",
       "title": "Skill Lock-In: Silent Retirement Failures in Self-Evolving LLM Skill Libraries",
       "url": "https://arxiv.org/abs/2612.38463v1",
