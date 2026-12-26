@@ -1,6 +1,36 @@
 {
   "items": [
     {
+      "id": "https://arxiv.org/abs/2612.40836",
+      "title": "TailNLG: A Multilingual Benchmark Addressing Verbalization of Long-Tail Entities",
+      "url": "https://arxiv.org/abs/2612.40836v1",
+      "proposedAt": "2026-12-26T16:02:10.362Z"
+    },
+    {
+      "id": "https://arxiv.org/abs/2612.40465",
+      "title": "Auth2State: Benchmarking Personalized Privacy in LLM Agent Memory",
+      "url": "https://arxiv.org/abs/2612.40465v1",
+      "proposedAt": "2026-12-26T16:02:10.362Z"
+    },
+    {
+      "id": "https://github.com/langchain-ai/langgraph/releases/tag/checkpoint%3D%3D4.4.0",
+      "title": "langgraph-checkpoint==4.4.0",
+      "url": "https://github.com/langchain-ai/langgraph/releases/tag/checkpoint%3D%3D4.4.0",
+      "proposedAt": "2026-12-26T16:02:10.362Z"
+    },
+    {
+      "id": "https://openai.com/index/is-insurance-the-answer",
+      "title": "Is insurance the answer?",
+      "url": "https://openai.com/index/is-insurance-the-answer",
+      "proposedAt": "2026-12-26T16:02:10.362Z"
+    },
+    {
+      "id": "https://openai.com/business/customer-stories/ollive-ai-decisions-api",
+      "title": "Ollive AI keeps agents in check with the Decisions API and Codex",
+      "url": "https://openai.com/business/customer-stories/ollive-ai-decisions-api",
+      "proposedAt": "2026-12-26T16:02:10.362Z"
+    },
+    {
       "id": "https://arxiv.org/abs/2612.41344",
       "title": "DemenCare: Caregiver-Centric Metrics and Pilot Evaluation for Informal Dementia Caregiver Support",
       "url": "https://arxiv.org/abs/2612.41344v1",

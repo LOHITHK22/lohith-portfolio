@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-25T16:57:18.970Z",
+  "updatedAt": "2026-12-26T16:02:10.362Z",
   "items": [
     {
       "title": "Fix: e2e tests is failing on main",
@@ -58,44 +58,6 @@
         "state": "merged"
       },
       "tier": "P1"
-    },
-    {
-      "title": "Raise 31 text element(s) below 11px on /event (1440px wide)",
-      "id": "small-text-event-desktop",
-      "category": "ux",
-      "priority": 55,
-      "source": "rules",
-      "ownerAction": false,
-      "prompt": "prism/2026-10-31/small-text-event-desktop.md",
-      "issue": {
-        "number": 2,
-        "url": "https://github.com/LOHITHK22/lohith-portfolio/issues/2"
-      },
-      "proposedAt": "2026-10-31",
-      "runUrl": "https://github.com/LOHITHK22/lohith-portfolio/actions/runs/41180154285",
-      "state": "merged",
-      "pr": {
-        "number": 5,
-        "url": "https://github.com/LOHITHK22/lohith-portfolio/pull/5",
-        "state": "merged"
-      }
-    },
-    {
-      "title": "Raise 24 text element(s) below 11px on / (1440px wide)",
-      "id": "small-text-home-desktop",
-      "category": "ux",
-      "priority": 53,
-      "source": "rules",
-      "ownerAction": false,
-      "prompt": "prism/2026-10-31/small-text-home-desktop.md",
-      "issue": {
-        "number": 3,
-        "url": "https://github.com/LOHITHK22/lohith-portfolio/issues/3"
-      },
-      "proposedAt": "2026-10-31",
-      "runUrl": "https://github.com/LOHITHK22/lohith-portfolio/actions/runs/41180154285",
-      "state": "closed",
-      "pr": null
     },
     {
       "title": "Enlarge 26 small tap targets on /event (mobile)",
