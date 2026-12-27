@@ -1,4 +1,65 @@
 {
-  "updatedAt": null,
-  "items": []
+  "updatedAt": "2026-12-27T16:38:44.120Z",
+  "items": [
+    {
+      "id": "https://arxiv.org/abs/2612.40277",
+      "title": "Improving Attacks on Agents with Adversarial Decision Support",
+      "url": "https://arxiv.org/abs/2612.40277v1",
+      "source": "arXiv · LLM agent evaluation",
+      "category": "agents",
+      "kind": "paper",
+      "published": "2026-12-24T04:10:04.000Z",
+      "summary": "LLM-powered agents interact autonomously with the world by using software tools to understand and complete long-running tasks. To evaluate such agents and understand how they can be led to fail (for example, execute unsafe code or leak private information), a red team attacker…",
+      "addedAt": "2026-12-27T16:38:44.120Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    },
+    {
+      "id": "https://arxiv.org/abs/2612.38955",
+      "title": "DocLayout-MM-RAG Bench: A Provenance-Linked Benchmark for Document-Structure Representation, Supporting-Evidence Retrieval, and Answer Generation",
+      "url": "https://arxiv.org/abs/2612.38955v1",
+      "source": "arXiv · retrieval-augmented generation",
+      "category": "rag",
+      "kind": "paper",
+      "published": "2026-12-23T12:11:58.000Z",
+      "summary": "Purpose: We present DocLayout-MM-RAG Bench, a provenance-linked benchmark for evaluating retrieval-augmented generation (RAG) over visually structured documents across document-structure representation, supporting-evidence retrieval, and answer generation. Methods: The…",
+      "addedAt": "2026-12-27T16:38:44.120Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    },
+    {
+      "id": "https://huggingface.co/blog/Dharma-AI/lenovo-nvidia-hackathon-thinkstation-pgx",
+      "title": "What You Can Build in 24 Hours with Small Language Models on a Lenovo ThinkStation PGX (NVIDIA GB10)",
+      "url": "https://huggingface.co/blog/Dharma-AI/lenovo-nvidia-hackathon-thinkstation-pgx",
+      "source": "Hugging Face blog",
+      "category": "llms",
+      "kind": "article",
+      "published": "2026-12-09T19:14:53.000Z",
+      "summary": "",
+      "addedAt": "2026-12-27T16:38:44.120Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    },
+    {
+      "id": "https://openai.com/index/mazda-openai-automotive-design-astra",
+      "title": "How Mazda and OpenAI are rethinking automotive design with Astra",
+      "url": "https://openai.com/index/mazda-openai-automotive-design-astra",
+      "source": "OpenAI news",
+      "category": "agents",
+      "kind": "article",
+      "published": "2026-12-09T16:00:00.000Z",
+      "summary": "Mazda and OpenAI explore AI agents for automotive design, using simulations to test crash components, improve aerodynamics, and inform future research.",
+      "addedAt": "2026-12-27T16:38:44.120Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    },
+    {
+      "id": "https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/v2.5.0",
+      "title": "MCP TypeScript SDK 2.5.0",
+      "url": "https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/v2.5.0",
+      "source": "MCP TypeScript SDK releases",
+      "category": "mcp",
+      "kind": "release",
+      "published": "2026-12-08T15:44:59.000Z",
+      "summary": "Package Version @modelcontextprotocol/client 2.5.0 @modelcontextprotocol/server 2.5.0 @modelcontextprotocol/core 2.5.0 @modelcontextprotocol/server-legacy 2.5.0 @modelcontextprotocol/codemod 2.5.0 @modelcontextprotocol/node , express , hono , fastify unchanged Upgrade notes…",
+      "addedAt": "2026-12-27T16:38:44.120Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    }
+  ]
 }
