@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-26T16:02:10.362Z",
+  "updatedAt": "2026-12-27T16:38:44.120Z",
   "items": [
     {
       "title": "Fix: e2e tests is failing on main",
@@ -68,6 +68,30 @@
       },
       "state": "closed",
       "pr": null
+    },
+    {
+      "title": "Raise 24 text element(s) below 11px on / (1440px wide)",
+      "id": "small-text-home-desktop",
+      "issue": {
+        "number": 3,
+        "url": "https://github.com/LOHITHK22/lohith-portfolio/issues/3"
+      },
+      "state": "closed",
+      "pr": null
+    },
+    {
+      "title": "Raise 31 text element(s) below 11px on /event (1440px wide)",
+      "id": "small-text-event-desktop",
+      "issue": {
+        "number": 2,
+        "url": "https://github.com/LOHITHK22/lohith-portfolio/issues/2"
+      },
+      "state": "merged",
+      "pr": {
+        "number": 5,
+        "url": "https://github.com/LOHITHK22/lohith-portfolio/pull/5",
+        "state": "merged"
+      }
     }
   ],
   "lastRun": {

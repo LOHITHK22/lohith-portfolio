@@ -1,6 +1,36 @@
 {
   "items": [
     {
+      "id": "https://arxiv.org/abs/2612.40277",
+      "title": "Improving Attacks on Agents with Adversarial Decision Support",
+      "url": "https://arxiv.org/abs/2612.40277v1",
+      "proposedAt": "2026-12-27T16:38:44.120Z"
+    },
+    {
+      "id": "https://arxiv.org/abs/2612.38955",
+      "title": "DocLayout-MM-RAG Bench: A Provenance-Linked Benchmark for Document-Structure Representation, Supporting-Evidence Retrieval, and Answer Generation",
+      "url": "https://arxiv.org/abs/2612.38955v1",
+      "proposedAt": "2026-12-27T16:38:44.120Z"
+    },
+    {
+      "id": "https://huggingface.co/blog/Dharma-AI/lenovo-nvidia-hackathon-thinkstation-pgx",
+      "title": "What You Can Build in 24 Hours with Small Language Models on a Lenovo ThinkStation PGX (NVIDIA GB10)",
+      "url": "https://huggingface.co/blog/Dharma-AI/lenovo-nvidia-hackathon-thinkstation-pgx",
+      "proposedAt": "2026-12-27T16:38:44.120Z"
+    },
+    {
+      "id": "https://openai.com/index/mazda-openai-automotive-design-astra",
+      "title": "How Mazda and OpenAI are rethinking automotive design with Astra",
+      "url": "https://openai.com/index/mazda-openai-automotive-design-astra",
+      "proposedAt": "2026-12-27T16:38:44.120Z"
+    },
+    {
+      "id": "https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/v2.5.0",
+      "title": "MCP TypeScript SDK 2.5.0",
+      "url": "https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/v2.5.0",
+      "proposedAt": "2026-12-27T16:38:44.120Z"
+    },
+    {
       "id": "https://arxiv.org/abs/2612.40836",
       "title": "TailNLG: A Multilingual Benchmark Addressing Verbalization of Long-Tail Entities",
       "url": "https://arxiv.org/abs/2612.40836v1",
