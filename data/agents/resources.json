@@ -1,4 +1,65 @@
 {
-  "updatedAt": null,
-  "items": []
+  "updatedAt": "2026-12-28T20:28:30.269Z",
+  "items": [
+    {
+      "id": "https://arxiv.org/abs/2612.37936",
+      "title": "Mapper-Based Chunking for Retrieval-Augmented Generation: A Topological Approach to Text Segmentation",
+      "url": "https://arxiv.org/abs/2612.37936v1",
+      "source": "arXiv · retrieval-augmented generation",
+      "category": "rag",
+      "kind": "paper",
+      "published": "2026-12-22T21:14:36.000Z",
+      "summary": "This work evaluates the Mapper algorithm from Topological Data Analysis (TDA) as a text segmentation strategy for Retrieval-Augmented Generation (RAG) over Spanish-language documents that lack explicit structure. Fixed-size chunking, the predominant technique in frameworks such…",
+      "addedAt": "2026-12-28T20:28:30.269Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    },
+    {
+      "id": "https://arxiv.org/abs/2612.38128",
+      "title": "Verifiable Disclosure Necessity for Tool-Using Agents via Zero-Knowledge Proofs",
+      "url": "https://arxiv.org/abs/2612.38128v1",
+      "source": "arXiv · LLM agent evaluation",
+      "category": "agents",
+      "kind": "paper",
+      "published": "2026-12-23T01:19:28.000Z",
+      "summary": "Large language model (LLM) agents decide which of a user's private attributes flow to which tool and for what purpose. When an agent over-requests because of reasoning errors, hallucinated dependencies, or adversarial tool metadata, the user cannot verify that the disclosure…",
+      "addedAt": "2026-12-28T20:28:30.269Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    },
+    {
+      "id": "https://openai.com/index/how-we-measure-alignment",
+      "title": "How we measure alignment",
+      "url": "https://openai.com/index/how-we-measure-alignment",
+      "source": "OpenAI news",
+      "category": "evaluation",
+      "kind": "article",
+      "published": "2026-12-03T12:00:00.000Z",
+      "summary": "We measure alignment through static evals, monitoring during training and deployment, and adversarial auditing. We explain what each approach can reveal and where it falls short.",
+      "addedAt": "2026-12-28T20:28:30.269Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    },
+    {
+      "id": "https://openai.com/index/the-demand-for-frontier-intelligence",
+      "title": "The demand for frontier intelligence",
+      "url": "https://openai.com/index/the-demand-for-frontier-intelligence",
+      "source": "OpenAI news",
+      "category": "llms",
+      "kind": "article",
+      "published": "2026-12-02T20:00:00.000Z",
+      "summary": "OpenAI Economic Research examines how business use of frontier reasoning models is growing and how usage varies across roles and capabilities.",
+      "addedAt": "2026-12-28T20:28:30.269Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    },
+    {
+      "id": "https://huggingface.co/blog/ibm-granite/granite-docling-v2-compact-vision-language-models",
+      "title": "Granite Docling V2: Compact Vision-Language Models for End-to-End Document Conversion",
+      "url": "https://huggingface.co/blog/ibm-granite/granite-docling-v2-compact-vision-language-models",
+      "source": "Hugging Face blog",
+      "category": "llms",
+      "kind": "article",
+      "published": "2026-11-30T15:10:01.000Z",
+      "summary": "",
+      "addedAt": "2026-12-28T20:28:30.269Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    }
+  ]
 }
