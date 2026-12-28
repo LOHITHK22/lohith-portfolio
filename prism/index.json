@@ -1,6 +1,57 @@
 {
-  "updatedAt": "2026-12-27T16:38:44.120Z",
+  "updatedAt": "2026-12-28T20:28:30.269Z",
   "items": [
+    {
+      "id": "design-drift-home-desktop",
+      "title": "Bring home-desktop back in line with Design A (3 region(s) drifted)",
+      "tier": "P2",
+      "category": "visual",
+      "priority": 81,
+      "source": "rules",
+      "ownerAction": false,
+      "prompt": "prism/2026-12-28/design-drift-home-desktop.md",
+      "issue": {
+        "number": 33,
+        "url": "https://github.com/LOHITHK22/lohith-portfolio/issues/33"
+      },
+      "proposedAt": "2026-12-28",
+      "runUrl": "https://github.com/LOHITHK22/lohith-portfolio/actions/runs/52376377185",
+      "state": "awaiting-approval"
+    },
+    {
+      "id": "nova-typography",
+      "title": "Make key text meet the size and contrast thresholds",
+      "tier": "P2",
+      "category": "visual",
+      "priority": 60,
+      "source": "rules",
+      "ownerAction": false,
+      "prompt": "prism/2026-12-28/nova-typography.md",
+      "issue": {
+        "number": 34,
+        "url": "https://github.com/LOHITHK22/lohith-portfolio/issues/34"
+      },
+      "proposedAt": "2026-12-28",
+      "runUrl": "https://github.com/LOHITHK22/lohith-portfolio/actions/runs/52376377185",
+      "state": "awaiting-approval"
+    },
+    {
+      "id": "nova-video-shimmer",
+      "title": "Reduce edge shimmer around the subject in the intro video",
+      "tier": "P2",
+      "category": "visual",
+      "priority": 45,
+      "source": "rules",
+      "ownerAction": false,
+      "prompt": "prism/2026-12-28/nova-video-shimmer.md",
+      "issue": {
+        "number": 35,
+        "url": "https://github.com/LOHITHK22/lohith-portfolio/issues/35"
+      },
+      "proposedAt": "2026-12-28",
+      "runUrl": "https://github.com/LOHITHK22/lohith-portfolio/actions/runs/52376377185",
+      "state": "awaiting-approval"
+    },
     {
       "title": "Fix: e2e tests is failing on main",
       "id": "fix-sentinel-e2e-tests-is-failing-on-main",
@@ -95,9 +146,9 @@
     }
   ],
   "lastRun": {
-    "at": "2026-12-21T19:29:18.551Z",
+    "at": "2026-12-28T20:28:30.269Z",
     "status": "success",
-    "summary": "4 screen(s) captured, 7 candidate(s) found, 3 new prompt(s) written. Generation: rule-based (no ANTHROPIC_API_KEY secret; rule-based prompts only).",
+    "summary": "4 screen(s) captured, 6 candidate(s) found, 3 new prompt(s) written (2 already open or recently proposed). Generation: rule-based (no ANTHROPIC_API_KEY secret; rule-based prompts only).",
     "llm": {
       "model": null,
       "costUsd": 0,

@@ -1,6 +1,36 @@
 {
   "items": [
     {
+      "id": "https://arxiv.org/abs/2612.37936",
+      "title": "Mapper-Based Chunking for Retrieval-Augmented Generation: A Topological Approach to Text Segmentation",
+      "url": "https://arxiv.org/abs/2612.37936v1",
+      "proposedAt": "2026-12-28T20:28:30.269Z"
+    },
+    {
+      "id": "https://arxiv.org/abs/2612.38128",
+      "title": "Verifiable Disclosure Necessity for Tool-Using Agents via Zero-Knowledge Proofs",
+      "url": "https://arxiv.org/abs/2612.38128v1",
+      "proposedAt": "2026-12-28T20:28:30.269Z"
+    },
+    {
+      "id": "https://openai.com/index/how-we-measure-alignment",
+      "title": "How we measure alignment",
+      "url": "https://openai.com/index/how-we-measure-alignment",
+      "proposedAt": "2026-12-28T20:28:30.269Z"
+    },
+    {
+      "id": "https://openai.com/index/the-demand-for-frontier-intelligence",
+      "title": "The demand for frontier intelligence",
+      "url": "https://openai.com/index/the-demand-for-frontier-intelligence",
+      "proposedAt": "2026-12-28T20:28:30.269Z"
+    },
+    {
+      "id": "https://huggingface.co/blog/ibm-granite/granite-docling-v2-compact-vision-language-models",
+      "title": "Granite Docling V2: Compact Vision-Language Models for End-to-End Document Conversion",
+      "url": "https://huggingface.co/blog/ibm-granite/granite-docling-v2-compact-vision-language-models",
+      "proposedAt": "2026-12-28T20:28:30.269Z"
+    },
+    {
       "id": "https://arxiv.org/abs/2612.40277",
       "title": "Improving Attacks on Agents with Adversarial Decision Support",
       "url": "https://arxiv.org/abs/2612.40277v1",
