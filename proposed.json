@@ -1,6 +1,30 @@
 {
   "items": [
     {
+      "id": "https://arxiv.org/abs/2612.44789",
+      "title": "Language as an Attack Surface: Defending Multilingual RAG Against Language-Allocation Poisoning",
+      "url": "https://arxiv.org/abs/2612.44789v1",
+      "proposedAt": "2026-12-29T17:40:52.864Z"
+    },
+    {
+      "id": "https://arxiv.org/abs/2612.43316",
+      "title": "Who Watches the Trader? A Control Architecture and Factorial Simulation for LLM/Agentic AI Safety in Financial Decision-Making",
+      "url": "https://arxiv.org/abs/2612.43316v1",
+      "proposedAt": "2026-12-29T17:40:52.864Z"
+    },
+    {
+      "id": "https://openai.com/business/customer-stories/momentic",
+      "title": "Momentic builds software tests that adapt as products change",
+      "url": "https://openai.com/business/customer-stories/momentic",
+      "proposedAt": "2026-12-29T17:40:52.864Z"
+    },
+    {
+      "id": "https://openai.com/business/customer-stories/netomi-2026",
+      "title": "Netomi unlocks the agentic web for the enterprise",
+      "url": "https://openai.com/business/customer-stories/netomi-2026",
+      "proposedAt": "2026-12-29T17:40:52.864Z"
+    },
+    {
       "id": "https://arxiv.org/abs/2612.37936",
       "title": "Mapper-Based Chunking for Retrieval-Augmented Generation: A Topological Approach to Text Segmentation",
       "url": "https://arxiv.org/abs/2612.37936v1",

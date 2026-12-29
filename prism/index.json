@@ -1,9 +1,9 @@
 {
-  "updatedAt": "2026-12-28T20:28:30.269Z",
+  "updatedAt": "2026-12-29T17:40:52.864Z",
   "items": [
     {
-      "id": "design-drift-home-desktop",
       "title": "Bring home-desktop back in line with Design A (3 region(s) drifted)",
+      "id": "design-drift-home-desktop",
       "tier": "P2",
       "category": "visual",
       "priority": 81,
@@ -16,11 +16,12 @@
       },
       "proposedAt": "2026-12-28",
       "runUrl": "https://github.com/LOHITHK22/lohith-portfolio/actions/runs/52376377185",
-      "state": "awaiting-approval"
+      "state": "awaiting-approval",
+      "pr": null
     },
     {
-      "id": "nova-typography",
       "title": "Make key text meet the size and contrast thresholds",
+      "id": "nova-typography",
       "tier": "P2",
       "category": "visual",
       "priority": 60,
@@ -33,11 +34,12 @@
       },
       "proposedAt": "2026-12-28",
       "runUrl": "https://github.com/LOHITHK22/lohith-portfolio/actions/runs/52376377185",
-      "state": "awaiting-approval"
+      "state": "awaiting-approval",
+      "pr": null
     },
     {
-      "id": "nova-video-shimmer",
       "title": "Reduce edge shimmer around the subject in the intro video",
+      "id": "nova-video-shimmer",
       "tier": "P2",
       "category": "visual",
       "priority": 45,
@@ -50,7 +52,8 @@
       },
       "proposedAt": "2026-12-28",
       "runUrl": "https://github.com/LOHITHK22/lohith-portfolio/actions/runs/52376377185",
-      "state": "awaiting-approval"
+      "state": "awaiting-approval",
+      "pr": null
     },
     {
       "title": "Fix: e2e tests is failing on main",
