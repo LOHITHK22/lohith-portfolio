@@ -48,6 +48,11 @@ test.describe(`/agents (${SCENARIO})`, () => {
     for (const [, d, t] of stamps) expect(Date.parse(`${d}T${t}:00Z`)).toBeLessThanOrEqual(Date.now() + 5 * 60_000);
     // Every run link points at a real Actions run URL of this repository.
     for (const href of await page.locator('a[href*="/actions/runs/"]').evaluateAll((as) => as.map((a) => a.getAttribute("href")))) expect(href).toMatch(RUN_LINK);
+    // Agent health: every registered agent has a row; detection, repair and deployment are reported separately.
+    await expect(page.getByTestId("health-registered")).toHaveText("12");
+    await expect(page.getByTestId("health-table").locator("tbody tr")).toHaveCount(12);
+    await expect(page.getByTestId("health-deployed")).toHaveText("0: agents cannot deploy; merging deploys");
+    await expect(page.getByTestId("health-cost")).toHaveText(/^\$0\.00 model calls · \$0\.00 GitHub Actions/);
     await shot(page, info.project.name);
     expect(errors).toEqual([]);
   });
@@ -169,6 +174,11 @@ test.describe(`/agents (${SCENARIO})`, () => {
       await expect(status).toHaveAttribute("data-state", "unknown");
       await expect(status).toContainText("no scheduled run has happened yet");
       for (const id of ["sentinel", "mend", "nova"]) await expect(card(id).getByTestId("last-success")).toHaveText("None recorded");
+      await expect(page.getByTestId("health-last-ok")).toHaveText("None recorded");
+      await expect(page.getByTestId("health-findings")).toHaveText("None recorded");
+      await expect(page.getByTestId("health-7d")).toHaveText("0 executions · 0 failed");
+      await expect(page.getByTestId("health-sentinel").locator("td").first()).toHaveText("None recorded");
+      await expect(page.getByTestId("health-disabled")).toContainText("SENTINEL: no recorded run");
       // Engineering activity: honest empty state, no invented rates.
       await expect(page.getByTestId("eng-empty")).toHaveText(/No engineering tasks recorded yet/);
       for (const id of ["eng-success", "eng-fp", "eng-duration"]) await expect(page.getByTestId(id)).toHaveText("n/a");
@@ -184,6 +194,9 @@ test.describe(`/agents (${SCENARIO})`, () => {
 
     if (SCENARIO === "error") {
       await expect(page.getByText(/activity log could not be loaded right now \(HTTP 500\)/)).toBeVisible();
+      // Issue #27: several panels say "could not be loaded" at once; the activity log's message is identifiable on its own.
+      expect(await page.getByText(/could not be loaded/).count()).toBeGreaterThan(1);
+      await expect(page.getByTestId("activity-state")).toHaveText(/^The activity log could not be loaded right now \(HTTP 500\)/);
       await expect(page.getByText(/pipeline history could not be loaded \(HTTP 500\)/)).toBeVisible();
       await expect(page.getByText(/Schedule status could not be read from GitHub right now \(GitHub API 403\); it is not assumed/)).toBeVisible();
       await expect(status).toHaveCount(0); // never claims on or off without data
@@ -192,9 +205,14 @@ test.describe(`/agents (${SCENARIO})`, () => {
       await expect(page.getByTestId("eng-stop")).toHaveText("Unreadable: repairs fail closed");
       await expect(page.locator("main")).not.toContainText(/run daily/);
       for (const id of ["ops-open-prs", "ops-pending", "ops-next-maintenance", "ops-next-monitoring", "ops-last-monitoring", "ops-last-maintenance"]) await expect(page.getByTestId(id), id).toHaveText("unavailable");
+      for (const id of ["health-healthy", "health-failed", "health-last-ok", "health-findings", "health-7d", "health-30d", "health-approved", "health-schedules"]) await expect(page.getByTestId(id), id).toHaveText("unavailable");
     }
 
     if (SCENARIO === "enabled") {
+      await expect(page.getByTestId("health-7d")).toHaveText(/^\d+ executions · \d+ failed$/);
+      await expect(page.getByTestId("health-schedules")).toHaveText("1 of 2 (daily monitoring on, weekly repairs off)");
+      await expect(page.getByTestId("health-disabled")).toContainText("MEND: weekly schedule off");
+      for (const link of await page.getByTestId("health-table").locator("a").evaluateAll((as) => as.map((x) => x.getAttribute("href")))) expect(link).toMatch(RUN_LINK);
       await expect(status).toHaveAttribute("data-state", "on");
       await expect(status).toContainText("Scheduled monitoring: on. The latest scheduled run (2026-12-16 09:23 UTC) ended failure.");
       await expect(status).toContainText("Scheduled repairs (MEND): off.");

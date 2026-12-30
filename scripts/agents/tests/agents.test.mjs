@@ -312,11 +312,12 @@ test("SCRIBE: public record carries no secrets and trims findings", () => {
 
 // ---------- guardrails in code ----------
 
-test("ASTRA can only push to agent-data and agent/* branches", () => {
+test("ASTRA pushes only the agent-data branch (FORGE's branch is pushed by forge-publish.mjs)", () => {
   const src = fs.readFileSync(path.join(ROOT, "scripts/agents/astra.mjs"), "utf8");
   assert.match(src, /function assertPushable/);
   const pushes = src.match(/"push",[^\]]*\]/g) ?? [];
-  assert.ok(pushes.length >= 2);
+  assert.equal(pushes.length, 1);
+  assert.match(pushes[0], /config\.dataBranch/);
   for (const p of pushes) assert.ok(!/main|master/.test(p), `unexpected push target: ${p}`);
   // every push is preceded by assertPushable in the same function
   const fnBodies = src.split(/\nfunction |\nasync function /);

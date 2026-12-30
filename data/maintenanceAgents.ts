@@ -82,13 +82,13 @@ export const maintenanceAgents: MaintenanceAgent[] = [
     id: "forge",
     name: "FORGE",
     role: "Improvement",
-    does: "Packages verified resource proposals and dead-link removals into one pull request, and escalates checks that fail three runs in a row.",
+    does: "Packages verified resource proposals and dead-link removals into one draft pull request, and escalates checks that fail three runs in a row.",
     never: "Edit the production branch or application code. Every change waits for the owner to merge it.",
     file: "scripts/agents/forge.mjs",
     runner: "astra",
     llm: "No",
-    how: ["Collects SCOUT's verified proposals and dead curated links", "Packages them into one branch and pull request", "Escalates a check that has failed three runs in a row"],
-    tools: ["HTTP fetch", "git (agent/* branches)", "GitHub Pull Requests and Issues API"],
+    how: ["Collects SCOUT's verified proposals and dead curated links", "Hands the change to a separate publication job, which re-checks each link, drops resources already in the library and opens one draft pull request with the GitHub App (one open FORGE pull request at a time)", "Records the real outcome, and opens an issue if publication fails", "Escalates a check that has failed three runs in a row"],
+    tools: ["HTTP fetch", "git (agent/resources-* branches, never force-pushed)", "GitHub Pull Requests and Issues API"],
   },
   {
     id: "prism",
@@ -167,14 +167,14 @@ export const maintenanceAgents: MaintenanceAgent[] = [
 /** How far each agent may act on its own. Read from its code and the workflow permissions; no agent can merge or deploy. */
 export type AgentMode = "Orchestration" | "Monitoring" | "Recommendation" | "Repair proposal · approval required" | "Record keeping";
 
-const ASTRA_JOB = "Runs in ASTRA's job: contents write (agent-data and agent/* branches only, enforced in code), issues write, pull requests write";
+const ASTRA_JOB = "Runs in ASTRA's job: contents write (agent-data branch only, enforced in code), issues write";
 export const agentControl: Record<string, { mode: AgentMode; autonomy: string; permissions: string }> = {
   astra: { mode: "Orchestration", autonomy: "Starts and sequences the agents; cannot merge or deploy", permissions: ASTRA_JOB },
   scout: { mode: "Monitoring", autonomy: "Collects and checks items; publishes nothing itself", permissions: ASTRA_JOB },
   sync: { mode: "Monitoring", autonomy: "Reports repository evidence for review", permissions: ASTRA_JOB },
   sentinel: { mode: "Monitoring", autonomy: "Files an issue for a failure that reproduces twice", permissions: ASTRA_JOB },
   pulse: { mode: "Monitoring", autonomy: "Measures and compares; changes nothing", permissions: ASTRA_JOB },
-  forge: { mode: "Recommendation", autonomy: "Opens pull requests that wait for the owner to merge", permissions: ASTRA_JOB },
+  forge: { mode: "Recommendation", autonomy: "Opens draft pull requests that wait for the owner to merge", permissions: "Prepares in ASTRA's job; publishes in its own job from main: GitHub App tokens limited to pushing one agent/resources-* branch and opening the draft pull request" },
   prism: { mode: "Recommendation", autonomy: "Writes implementation prompts as issues; work starts only after the owner approves", permissions: ASTRA_JOB },
   scribe: { mode: "Record keeping", autonomy: "Writes the run record this page reads", permissions: ASTRA_JOB },
   nova: { mode: "Monitoring", autonomy: "Measures motion and video quality; findings go to ATLAS and PRISM", permissions: ASTRA_JOB },

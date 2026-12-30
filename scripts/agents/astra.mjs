@@ -6,9 +6,8 @@
 // Order: SCOUT → SYNC → SENTINEL → PULSE → NOVA → FORGE → PRISM (weekly) → ATLAS → SCRIBE. Each agent is
 // isolated: one failing never stops the others, and nothing here can touch the
 // running website. State lives on the data-only `agent-data` branch; code and
-// resource changes only ever leave as `agent/*` branches + pull requests.
+// resource changes only ever leave as `agent/*` branches + draft pull requests (FORGE: forge-publish.mjs).
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { ROOT, loadConfig, readJson, writeJson, Budget, makeFetcher, result } from "./lib.mjs";
@@ -96,37 +95,15 @@ function publishDataDir(message) {
   return true;
 }
 
-async function proposeResourcesPr(gh, change) {
-  const branch = `${config.proposalBranchPrefix}resources-${now.slice(0, 10)}`;
-  assertPushable(branch);
-  const wt = fs.mkdtempSync(path.join(os.tmpdir(), "agent-pr-"));
-  try {
-    git(["fetch", "--depth=1", "origin", "main"]);
-    git(["worktree", "add", "-B", branch, wt, "origin/main"]);
-    writeJson(path.join(wt, "data/agents/resources.json"), { updatedAt: now, items: change.resources });
-    git(["add", "data/agents/resources.json"], wt);
-    git(["-c", "user.name=portfolio-agents[bot]", "-c", "user.email=portfolio-agents@users.noreply.github.com", "commit", "-q", "-m", `Resource library: +${change.additions.length} / -${change.removals.length} (agent proposal)`], wt);
-    git(["push", "--force", "origin", `HEAD:refs/heads/${branch}`], wt);
-  } finally {
-    try {
-      git(["worktree", "remove", "--force", wt]);
-    } catch {
-      /* best effort */
-    }
-  }
-  const body = [
-    "Proposed by the portfolio maintenance agents. **Merging this PR is the approval step**; nothing is published until then.",
-    "",
-    change.additions.length ? "### Added (SCOUT)" : "",
-    ...change.additions.map((a) => `- [${a.title}](${a.url}) · ${a.source} · ${a.published.slice(0, 10)} · \`${a.category}\`\n  > ${a.summary || "(no summary in feed)"}`),
-    change.removals.length ? "\n### Removed (FORGE: link confirmed dead)" : "",
-    ...change.removals.map((r) => `- ${r.title}: ${r.url} (${r.reason})`),
-    "",
-    "Checks done: source on allowlist, published within the freshness window, link resolves, not a duplicate. Descriptions are the source's own summary, trimmed.",
-    "",
-    `Run: ${runUrl ?? "local"}`,
-  ].join("\n");
-  return gh.openPr(config.repo, { head: branch, base: "main", title: `Resource library update ${now.slice(0, 10)} (agent proposal)`, body });
+/**
+ * FORGE's change leaves this job as data only: the forge-publish job (GitHub App tokens, main only, no npm
+ * install) opens the draft PR. GITHUB_TOKEN is not allowed to open pull requests in this repository.
+ */
+function writeForgeProposal(change) {
+  const file = path.join(ROOT, ".forge", "proposal.json");
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  writeJson(file, { date: now.slice(0, 10), runUrl, additions: change.additions, removals: change.removals });
+  return file;
 }
 
 /** Attaches live issue / PR state to saved prompts; keeps issues PRISM did not save locally too. */
@@ -251,17 +228,14 @@ async function main() {
       ? await timed("FORGE", async () => {
           const { dead } = await checkCuratedLinks({ curated, fetcher });
           const forge = await runForge({ config, curated, proposals: scout.proposals ?? [], deadLinks: dead, history, gh: env.GITHUB_TOKEN ? gh : null, now, dryRun });
-          if (forge.change && !dryRun && useGit && env.GITHUB_TOKEN) {
-            try {
-              pr = await proposeResourcesPr(gh, forge.change);
-              forge.summary += pr.action === "blocked" ? " Branch pushed; PR creation is disabled in repo settings (link recorded)." : ` PR ${pr.action}: #${pr.number}.`;
-              forge.findings.unshift({ title: pr.action === "blocked" ? "Proposal branch ready (open PR manually)" : `Pull request #${pr.number}`, url: pr.url, detail: "review and merge to publish" });
-            } catch (e) {
-              forge.status = "failure";
-              forge.errors.push(`proposal PR: ${e.message}`);
-            }
+          if (forge.change && !dryRun && useGit && env.GITHUB_REF !== "refs/heads/main") {
+            forge.summary += " (not a run from main: nothing handed to publication)";
+          } else if (forge.change && !dryRun && useGit) {
+            writeForgeProposal(forge.change);
+            pr = { action: "pending" };
+            forge.summary += " Publication: handed to the forge-publish job.";
           } else if (forge.change) {
-            forge.summary += dryRun ? " (dry run: no branch pushed)" : " (no git/token: change not pushed)";
+            forge.summary += dryRun ? " (dry run: nothing handed to publication)" : " (local run: nothing handed to publication)";
           }
           delete forge.change;
           return forge;
