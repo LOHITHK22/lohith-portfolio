@@ -20,7 +20,8 @@ test.describe("agent activity center", () => {
     for (const id of ["agent-mode", "agent-schedule", "last-failure"]) await expect(page.getByTestId(id)).toHaveCount(12);
     await expect(page.getByTestId("agent-mend").getByTestId("agent-mode")).toHaveText(/approval required/);
     const hasHistory = await page.getByRole("table").count();
-    if (!hasHistory) await expect(page.getByText(/No cloud runs have been recorded yet|could not be loaded/)).toBeVisible();
+    // The activity log's own message (issue #27: other panels say "could not be loaded" too when data is down).
+    if (!hasHistory) await expect(page.getByTestId("activity-state")).toHaveText(/No cloud runs have been recorded yet|The activity log could not be loaded/);
     await expect(page.locator("body")).not.toContainText("local-20");
     expect(errors).toEqual([]);
   });

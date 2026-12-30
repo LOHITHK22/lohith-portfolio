@@ -124,7 +124,7 @@ test.describe("intro", () => {
         if (h >= 800) expect(kovuri.y, "KOVURI below his feet").toBeGreaterThanOrEqual(y(layout.feet_px));
       }
       const size = await page.locator(".film__roles span").first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
-      expect(size).toBeGreaterThanOrEqual(13);
+      expect(size).toBeGreaterThanOrEqual(14); // NOVA's key-text floor (issue #34)
       await ctx.close();
     });
   }
@@ -307,6 +307,14 @@ test.describe("experience selection", () => {
     const heights = await page.locator("header a, footer a").evaluateAll((els) => els.map((e) => [e.textContent?.trim(), Math.round(e.getBoundingClientRect().height)]));
     expect(heights.length).toBeGreaterThanOrEqual(6);
     for (const [label, h] of heights) expect(h, `${label}`).toBeGreaterThanOrEqual(44);
+    // Issue #30: the 16 px checkbox is tapped through its label, which carries its name and a 44 px hit area.
+    const remember = page.getByRole("checkbox", { name: "Remember my choice on this device" });
+    const label = (await page.locator("label", { has: remember }).boundingBox())!;
+    expect(label.height).toBeGreaterThanOrEqual(44);
+    expect(label.width).toBeGreaterThanOrEqual(44);
+    const before = await remember.isChecked();
+    await page.locator("label", { has: remember }).getByText("Remember my choice on this device").click();
+    await expect(remember).toBeChecked({ checked: !before });
   });
 
   test("absolute URLs (og:url, canonical, sitemap, robots) never point at localhost in a production build", async ({ page, request }) => {
