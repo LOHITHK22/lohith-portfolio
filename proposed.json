@@ -1,6 +1,24 @@
 {
   "items": [
     {
+      "id": "https://arxiv.org/abs/2612.46899",
+      "title": "Safe in Words, Not in Deeds: Measuring the Stated-to-Enacted Safety Gap in Agentic Systems",
+      "url": "https://arxiv.org/abs/2612.46899v1",
+      "proposedAt": "2026-12-30T21:18:05.817Z"
+    },
+    {
+      "id": "https://arxiv.org/abs/2612.44536",
+      "title": "QCover: Coverage-Guaranteed Query Synthesis for Knowledge Self-Improvement",
+      "url": "https://arxiv.org/abs/2612.44536v1",
+      "proposedAt": "2026-12-30T21:18:05.817Z"
+    },
+    {
+      "id": "https://github.com/apache/airflow/releases/tag/providers%2F2026-12-29",
+      "title": "Apache Airflow providers/2026-12-29",
+      "url": "https://github.com/apache/airflow/releases/tag/providers%2F2026-12-29",
+      "proposedAt": "2026-12-30T21:18:05.817Z"
+    },
+    {
       "id": "https://arxiv.org/abs/2612.44789",
       "title": "Language as an Attack Surface: Defending Multilingual RAG Against Language-Allocation Poisoning",
       "url": "https://arxiv.org/abs/2612.44789v1",
