@@ -1,4 +1,41 @@
 {
-  "updatedAt": null,
-  "items": []
+  "updatedAt": "2026-12-30T21:18:05.817Z",
+  "items": [
+    {
+      "id": "https://arxiv.org/abs/2612.46899",
+      "title": "Safe in Words, Not in Deeds: Measuring the Stated-to-Enacted Safety Gap in Agentic Systems",
+      "url": "https://arxiv.org/abs/2612.46899v1",
+      "source": "arXiv · LLM agent evaluation",
+      "category": "agents",
+      "kind": "paper",
+      "published": "2026-12-29T16:31:57.000Z",
+      "summary": "As large language models (LLMs) increasingly power agentic systems, evaluating whether stated safeguards carry over to tool-mediated execution becomes important. This paper studies the stated-to-enacted Safety Gap: a discrepancy between an agent's stated safety stance and its…",
+      "addedAt": "2026-12-30T21:18:05.817Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    },
+    {
+      "id": "https://arxiv.org/abs/2612.44536",
+      "title": "QCover: Coverage-Guaranteed Query Synthesis for Knowledge Self-Improvement",
+      "url": "https://arxiv.org/abs/2612.44536v1",
+      "source": "arXiv · retrieval-augmented generation",
+      "category": "rag",
+      "kind": "paper",
+      "published": "2026-12-28T09:27:25.000Z",
+      "summary": "Knowledge bases (KBs), such as knowledge graphs, ground large language models (LLMs) in knowledge beyond their parameters for retrieval-augmented generation and agent memory. Yet LLM-constructed KBs contain defects such as missing and incorrect facts, which persist and degrade…",
+      "addedAt": "2026-12-30T21:18:05.817Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    },
+    {
+      "id": "https://github.com/apache/airflow/releases/tag/providers%2F2026-12-29",
+      "title": "Apache Airflow providers/2026-12-29",
+      "url": "https://github.com/apache/airflow/releases/tag/providers%2F2026-12-29",
+      "source": "Apache Airflow releases",
+      "category": "data-engineering",
+      "kind": "release",
+      "published": "2026-12-30T16:20:52.000Z",
+      "summary": "Tag providers for 2026-12-29",
+      "addedAt": "2026-12-30T21:18:05.817Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    }
+  ]
 }
