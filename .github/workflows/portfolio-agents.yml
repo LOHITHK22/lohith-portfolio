@@ -60,9 +60,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
-      contents: write # agent-data branch + agent/* proposal branches only (enforced in code)
+      contents: write # agent-data branch only (enforced in code); FORGE's branch is pushed by forge-publish
       issues: write # SENTINEL / FORGE / PRISM issues
-      pull-requests: write # FORGE resource-library proposals
+    outputs:
+      forge_proposal: ${{ steps.forge.outputs.proposal }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -91,6 +92,15 @@ jobs:
           git config --global user.name "portfolio-agents[bot]"
           git config --global user.email "portfolio-agents@users.noreply.github.com"
           node scripts/agents/astra.mjs $ARGS
+      - id: forge
+        if: always()
+        run: if [ -f .forge/proposal.json ]; then echo "proposal=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.forge.outputs.proposal == 'true'
+        with:
+          name: forge-proposal
+          path: .forge/proposal.json
+          retention-days: 14
       # The run record and PRISM evidence, also for dry runs (which publish nothing).
       - uses: actions/upload-artifact@v4
         if: always()
@@ -99,3 +109,97 @@ jobs:
           path: .agent-data/
           include-hidden-files: true
           retention-days: 14
+
+  # FORGE publication: one draft PR for the resource-library change ASTRA prepared. The environment holds the
+  # GitHub App key and only runs from main; this job installs nothing and runs only forge-publish.mjs from main.
+  # GITHUB_TOKEN stays read-only here and Actions stays unable to open PRs (repository setting unchanged).
+  forge-publish:
+    needs: agents
+    if: always() && needs.agents.outputs.forge_proposal == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: mend-propose
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: agent, persist-credentials: false, sparse-checkout: "scripts/agents" }
+      - id: app-branch
+        if: vars.MEND_APP_CLIENT_ID != '' && github.ref == 'refs/heads/main'
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.MEND_APP_CLIENT_ID }}
+          private-key: ${{ secrets.MEND_APP_PRIVATE_KEY }}
+          repositories: lohith-portfolio
+          permission-contents: write
+      - id: app-pr
+        if: vars.MEND_APP_CLIENT_ID != '' && github.ref == 'refs/heads/main'
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.MEND_APP_CLIENT_ID }}
+          private-key: ${{ secrets.MEND_APP_PRIVATE_KEY }}
+          repositories: lohith-portfolio
+          permission-pull-requests: write
+          permission-contents: read
+      - name: Check out main with the branch token
+        if: steps.app-branch.outputs.token != ''
+        uses: actions/checkout@v4
+        with: { ref: main, path: target, token: "${{ steps.app-branch.outputs.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: forge-proposal, path: forge }
+      - run: node agent/scripts/agents/forge-publish.mjs publish --proposal forge/proposal.json --target target --out forge/result.json
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_GH_TOKEN: ${{ steps.app-pr.outputs.token }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: forge-result, path: forge/result.json, if-no-files-found: ignore }
+
+  # Records the publication outcome in this run's record on agent-data, and escalates a failure to one
+  # [forge] issue. Fails the workflow when publication failed, so a partial failure is never shown as success.
+  forge-record:
+    needs: [agents, forge-publish]
+    if: always() && needs.forge-publish.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # pushes refs/heads/agent-data only
+      issues: write # the [forge] escalation issue
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: agent, persist-credentials: false, sparse-checkout: "scripts/agents" }
+      - uses: actions/checkout@v4
+        with: { ref: agent-data, path: data }
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: { name: forge-result, path: forge }
+      - run: node agent/scripts/agents/forge-publish.mjs record --result forge/result.json --data-dir data
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Seven-day pilot: one summary per completed UTC day since control/pilot.json (agent-data) recorded the start,
+  # and the final report once seven days exist. Does nothing before activation. Recorded data only.
+  pilot-report:
+    needs: [agents, forge-record]
+    if: always() && needs.agents.result != 'skipped' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # pushes refs/heads/agent-data only
+      actions: read # workflow-run timings for GitHub Actions usage
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: agent, persist-credentials: false, sparse-checkout: "scripts/agents\nlib" }
+      - uses: actions/checkout@v4
+        with: { ref: agent-data, path: data }
+      - run: node agent/scripts/agents/pilot-report.mjs --data-dir data
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish the summaries to agent-data
+        run: |
+          cd data
+          git add -A
+          git diff --cached --quiet && exit 0
+          git -c user.name="portfolio-agents[bot]" -c user.email="portfolio-agents@users.noreply.github.com" commit -q -m "Pilot summaries ${{ github.run_id }}"
+          git push -q origin HEAD:refs/heads/agent-data

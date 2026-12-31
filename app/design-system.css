@@ -80,6 +80,8 @@
 .f-display { font-family: var(--f-display); font-weight: 400; letter-spacing: 0.01em; line-height: 0.88; text-transform: uppercase; }
 .f-mono { font-family: var(--f-mono); }
 .eyebrow { font-family: var(--f-mono); font-size: var(--t-xs); letter-spacing: 0.22em; text-transform: uppercase; }
+/* A section heading set as an eyebrow is key text: 14 px minimum (issue #34). Labels and captions keep --t-xs. */
+h2.eyebrow { font-size: 0.875rem; }
 .shell { width: 100%; max-width: var(--w-content); margin-inline: auto; padding-inline: var(--gutter); }
 .shell-wide { width: 100%; max-width: var(--w-wide); margin-inline: auto; padding-inline: var(--gutter); }
 .cine-focus:focus-visible { outline: none; box-shadow: var(--focus-ring); }
@@ -150,7 +152,7 @@ html[data-intro="skip"] .intro { display: none; }
 @media (min-aspect-ratio: 1/1) {
   .film__second { padding-top: 2.5rem; padding-bottom: clamp(1.25rem, 4.5vh, 4.5rem); background: linear-gradient(to top, rgba(5, 5, 5, 0.7) 30%, transparent); }
   .film__second .film__kovuri { font-size: clamp(2.4rem, min(5vw, 8.4vh), 12rem); }
-  .film__second .film__roles { font-size: clamp(0.82rem, min(1.05vw, 1.85vh), 2.6rem); }
+  .film__second .film__roles { font-size: clamp(0.875rem, min(1.05vw, 1.85vh), 2.6rem); } /* 14 px floor: issue #34 */
 }
 /* Portrait: the block sits lower, in the room the composition leaves below his feet (77% of the frame). */
 @media (max-aspect-ratio: 1/1) {
@@ -160,10 +162,11 @@ html[data-intro="skip"] .intro { display: none; }
   font-family: var(--f-display); font-size: clamp(2.4rem, 1.4rem + 3.6vw, 5rem); line-height: 1; letter-spacing: 0.38em; margin-right: -0.38em; color: #eef0f2;
   opacity: 0; transform: translateY(14px); transition: opacity 0.9s var(--e-out), transform 0.9s var(--e-out);
 }
-/* Readable on phones: at least 13 px, near-white on the dark gradient, one area of focus per line when narrow. */
+/* Readable on phones: at least 14 px (NOVA's key-text floor, issue #34), near-white on the dark gradient, one area
+   of focus per line when narrow. */
 .film__roles {
   display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.8rem;
-  font-family: var(--f-mono); font-size: clamp(0.82rem, 0.7rem + 0.45vw, 1.15rem); font-weight: 500; letter-spacing: 0.22em; color: #d9dcdf;
+  font-family: var(--f-mono); font-size: clamp(0.875rem, 0.7rem + 0.45vw, 1.15rem); font-weight: 500; letter-spacing: 0.22em; color: #d9dcdf;
 }
 .film__roles span { opacity: 0; transform: translateY(10px); transition: opacity 0.7s var(--e-out), transform 0.7s var(--e-out); }
 .film__roles span::before { content: ""; display: inline-block; width: 5px; height: 5px; margin-right: 0.7rem; background: #b9bec4; transform: rotate(45deg); vertical-align: middle; }

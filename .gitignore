@@ -57,3 +57,6 @@ next-env.d.ts
 
 # CI review artifacts (screenshots, Lighthouse)
 /artifacts/
+
+# FORGE proposal handed between jobs (portfolio-agents.yml)
+/.forge/

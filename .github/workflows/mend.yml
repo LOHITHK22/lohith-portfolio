@@ -14,7 +14,8 @@ on:
         type: string
         default: ""
   schedule:
-    - cron: "41 10 * * 1" # Mondays 10:41 UTC; runs only when MEND_SCHEDULE_ENABLED is "true"
+    - cron: "41 10 * * *" # daily 10:41 UTC; runs only when MEND_SCHEDULE_ENABLED is "true". Repairs publish only
+    # inside the approved pilot window (pilotEndsAt in the live control); after it, detection keeps running.
   push:
     branches: [feat/autonomous-engineering]
     paths: ["scripts/agents/mend/**", "scripts/agents/atlas.mjs", "scripts/agents/echo.mjs", ".github/workflows/mend.yml"]

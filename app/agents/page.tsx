@@ -4,7 +4,7 @@ import { SubpageNav } from "@/components/SubpageNav";
 import { Footer } from "@/components/Footer";
 import { AgentMap } from "@/components/agents/AgentMap";
 import { agentControl, maintenanceAgents } from "@/data/maintenanceAgents";
-import { productionOps, operationalTasks, nextCron, REPAIR_CATEGORIES } from "@/lib/engineeringOps.mjs";
+import { productionOps, operationalTasks, nextCron, agentHealth, REPAIR_CATEGORIES } from "@/lib/engineeringOps.mjs";
 import { getActivity, getPrism, getImprovements, getTasks, getControl, engineeringMetrics, getScheduleStatus, getRepairPrs, scheduleState, REVALIDATE_SECONDS, type AgentRun, type AgentStatus, type LedgerEntry, type PrismState, type RunRecord, type ScheduleStatus } from "@/lib/agentData";
 import "./ops.css";
 
@@ -116,12 +116,24 @@ export default async function AgentsPage() {
   const prodTasks = operationalTasks(taskData.tasks, improvements.all) as typeof taskData.tasks;
   const eng = engineeringMetrics(ledger, prodTasks, improvements.prStates);
   const ops = productionOps(improvements.all, taskData.tasks);
+  type Seen = { at: string; url?: string | null; status?: string; detail?: string };
+  const health = agentHealth(runs, improvements.all, improvements.prStates) as {
+    agents: Record<string, { latest: Seen; lastOk: Seen | null; lastFail: Seen | null; avgMs: number | null }>;
+    healthy: number; failed: string[]; lastSuccess: Seen | null; openFindings: number | null; humanApproved: number;
+    d7: { executions: number; failures: number }; d30: { executions: number; failures: number }; costUsd30: number;
+  };
+  const healthUnavailable = Boolean(error && improvements.error);
   const pct = (x: number | null) => (x === null ? "n/a" : `${Math.round(x * 100)}%`);
   const prismCost = prism.index?.lastRun?.llm?.costUsd ?? null;
   const astraSchedule = schedule.items.find((x) => x.workflow === "portfolio-agents.yml");
   const mendSchedule = schedule.items.find((x) => x.workflow === "mend.yml");
   const astraState = schedule.error ? null : scheduleState(astraSchedule);
   const mendState = schedule.error ? null : scheduleState(mendSchedule);
+  const notRunning = [
+    ...maintenanceAgents.filter((a) => !health.agents[a.name]).map((a) => `${a.name}: no recorded run`),
+    ...(mendState === "off" ? ["MEND: daily schedule off"] : []),
+    ...(control !== "off" ? ["MEND and FORGE publication: held by the emergency stop"] : []),
+  ];
   const lastScheduled = runs.find((r) => r.trigger === "schedule");
   const scheduleNote = (label: string, s: ScheduleStatus | undefined) => {
     const st = scheduleState(s);
@@ -234,11 +246,11 @@ export default async function AgentsPage() {
               Data read {utc(fetchedAt)}{updatedAt ? ` · run log last written ${utc(updatedAt)}` : ""} · refreshed at most every {REVALIDATE_SECONDS / 60} minutes
             </p>
             {error && (
-              <p role="status" className="ops-note" data-warn>
+              <p role="status" className="ops-note" data-warn data-testid="activity-state">
                 The activity log could not be loaded right now ({error}). Nothing is shown rather than stale or invented data.
               </p>
             )}
-            {!runs.length && !error && <p role="status" className="ops-note">No cloud runs have been recorded yet. The first results appear here after the workflow runs on GitHub Actions.</p>}
+            {!runs.length && !error && <p role="status" className="ops-note" data-testid="activity-state">No cloud runs have been recorded yet. The first results appear here after the workflow runs on GitHub Actions.</p>}
           </header>
 
           <section className="ops-section" aria-labelledby="h-arch">
@@ -246,6 +258,59 @@ export default async function AgentsPage() {
             <h2 id="h-arch">How the agents work together</h2>
             <p className="sub">Select an agent to see what it receives and what it passes on. The connections are the ones in the code.</p>
             <AgentMap agents={maintenanceAgents.map((a) => ({ id: a.id, name: a.name, role: a.role, does: a.does }))} />
+          </section>
+
+          <section className="ops-section" aria-labelledby="h-health" data-testid="agent-health">
+            <p className="ops-label">Agent health</p>
+            <h2 id="h-health">Every registered agent, from its recorded runs</h2>
+            <p className="sub">
+              Detection, repair and deployment are separate steps: agents detect and propose, and a repair reaches production only when I merge its pull request, which deploys it through the normal release. Dry runs, local runs and demonstrations are not counted. Each result links to its run.
+            </p>
+            <dl className="ops-metrics">
+              {[
+                ["Registered agents", String(maintenanceAgents.length), "health-registered"],
+                ["Active schedules", astraState === null || mendState === null ? "unavailable" : `${[astraState, mendState].filter((x) => x === "on").length} of 2 (daily monitoring ${astraState}, daily repairs ${mendState})`, "health-schedules"],
+                ["Healthy agents (latest result)", healthUnavailable ? "unavailable" : `${health.healthy} of ${Object.keys(health.agents).length} with a recorded run`, "health-healthy"],
+                ["Failed agents (latest result)", healthUnavailable ? "unavailable" : health.failed.length ? health.failed.join(", ") : "None", "health-failed"],
+                ["Disabled or not running", notRunning.length ? notRunning.join(" · ") : "None", "health-disabled"],
+                ["Last successful run", healthUnavailable ? "unavailable" : health.lastSuccess ? utc(health.lastSuccess.at) : "None recorded", "health-last-ok"],
+                ["Findings detected (latest monitoring run)", error ? "unavailable" : health.openFindings === null ? "None recorded" : String(health.openFindings), "health-findings"],
+                ["Activity, last 7 days", healthUnavailable ? "unavailable" : `${health.d7.executions} executions · ${health.d7.failures} failed`, "health-7d"],
+                ["Activity, last 30 days", healthUnavailable ? "unavailable" : `${health.d30.executions} executions · ${health.d30.failures} failed`, "health-30d"],
+                ["Repairs independently verified", String(ops.verified), "health-verified"],
+                ["Repairs approved by me (merged)", improvements.error ? "unavailable" : String(health.humanApproved), "health-approved"],
+                ["Repairs deployed by agents", "0: agents cannot deploy; merging deploys", "health-deployed"],
+                ["Operating cost, last 30 days", `$${(health.costUsd30 + (prismCost ?? 0)).toFixed(2)} model calls · $0.00 GitHub Actions (public repository)`, "health-cost"],
+              ].map(([k, v, id]) => (
+                <div key={id}>
+                  <dt>{k}</dt>
+                  <dd data-testid={id}>{v}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="ops-scroll">
+              <table data-testid="health-table">
+                <caption className="sr-only">Latest result, last success, last failure and average duration of each agent</caption>
+                <thead>
+                  <tr><th scope="col">Agent</th><th scope="col">Latest result</th><th scope="col">Last success</th><th scope="col">Last failure</th><th scope="col">Average duration</th></tr>
+                </thead>
+                <tbody>
+                  {maintenanceAgents.map((a) => {
+                    const h = health.agents[a.name];
+                    const at = (x: Seen | null | undefined, label?: string) => (x ? (x.url ? <a href={x.url} className="ops-link" target="_blank" rel="noopener noreferrer">{label ? `${label} · ` : ""}{utc(x.at)}</a> : <>{label ? `${label} · ` : ""}{utc(x.at)}</>) : healthUnavailable ? "unavailable" : "None recorded");
+                    return (
+                      <tr key={a.id} data-testid={`health-${a.id}`}>
+                        <th scope="row">{a.name}</th>
+                        <td>{at(h?.latest, h?.latest.status)}</td>
+                        <td>{at(h?.lastOk)}</td>
+                        <td>{at(h?.lastFail)}</td>
+                        <td>{h?.avgMs == null ? "n/a" : h.avgMs < 60_000 ? `${Math.round(h.avgMs / 1000)} s` : `${(h.avgMs / 60_000).toFixed(1)} min`}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </section>
 
           <section className="ops-section" aria-labelledby="h-ops" data-testid="ops-production">
@@ -259,7 +324,7 @@ export default async function AgentsPage() {
                 ["Last monitoring execution", latest ? `${utc(latest.startedAt)} · ${latest.status}` : error ? "unavailable" : "None recorded", "ops-last-monitoring"],
                 ["Last maintenance execution", ops.lastMaintenance ? `${utc(ops.lastMaintenance.at)} · ${ops.lastMaintenance.outcome}` : improvements.error ? "unavailable" : "None recorded", "ops-last-maintenance"],
                 ["Next scheduled monitoring", astraState === "on" ? utc(nextCron("23 9 * * *")!.toISOString()) : astraState === "off" ? "Not scheduled: the daily schedule is off" : astraState === null ? "unavailable" : "Not known yet", "ops-next-monitoring"],
-                ["Next scheduled maintenance", mendState === "on" ? `${utc(nextCron("41 10 * * 1")!.toISOString())}${control === "off" ? "" : ": repairs nothing while the emergency stop is on"}` : mendState === null ? "unavailable" : mendState === "off" ? "Not scheduled: weekly repairs are off" : "Not known yet", "ops-next-maintenance"],
+                ["Next scheduled maintenance", mendState === "on" ? `${utc(nextCron("41 10 * * *")!.toISOString())}${control === "off" ? "" : ": repairs nothing while the emergency stop is on"}` : mendState === null ? "unavailable" : mendState === "off" ? "Not scheduled: daily repairs are off" : "Not known yet", "ops-next-maintenance"],
                 ["Open autonomous repair PRs", repairPrList.error ? "unavailable" : `${repairPrList.production.length} production · ${repairPrList.demonstration.length} demonstration`, "ops-open-prs"],
                 ["Human approvals pending", repairPrList.error ? "unavailable" : String(repairPrList.production.length), "ops-pending"],
                 ["Verified repairs", String(ops.verified), "ops-verified"],

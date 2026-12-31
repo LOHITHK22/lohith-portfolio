@@ -48,6 +48,11 @@ test.describe(`/agents (${SCENARIO})`, () => {
     for (const [, d, t] of stamps) expect(Date.parse(`${d}T${t}:00Z`)).toBeLessThanOrEqual(Date.now() + 5 * 60_000);
     // Every run link points at a real Actions run URL of this repository.
     for (const href of await page.locator('a[href*="/actions/runs/"]').evaluateAll((as) => as.map((a) => a.getAttribute("href")))) expect(href).toMatch(RUN_LINK);
+    // Agent health: every registered agent has a row; detection, repair and deployment are reported separately.
+    await expect(page.getByTestId("health-registered")).toHaveText("12");
+    await expect(page.getByTestId("health-table").locator("tbody tr")).toHaveCount(12);
+    await expect(page.getByTestId("health-deployed")).toHaveText("0: agents cannot deploy; merging deploys");
+    await expect(page.getByTestId("health-cost")).toHaveText(/^\$0\.00 model calls · \$0\.00 GitHub Actions/);
     await shot(page, info.project.name);
     expect(errors).toEqual([]);
   });
@@ -169,6 +174,11 @@ test.describe(`/agents (${SCENARIO})`, () => {
       await expect(status).toHaveAttribute("data-state", "unknown");
       await expect(status).toContainText("no scheduled run has happened yet");
       for (const id of ["sentinel", "mend", "nova"]) await expect(card(id).getByTestId("last-success")).toHaveText("None recorded");
+      await expect(page.getByTestId("health-last-ok")).toHaveText("None recorded");
+      await expect(page.getByTestId("health-findings")).toHaveText("None recorded");
+      await expect(page.getByTestId("health-7d")).toHaveText("0 executions · 0 failed");
+      await expect(page.getByTestId("health-sentinel").locator("td").first()).toHaveText("None recorded");
+      await expect(page.getByTestId("health-disabled")).toContainText("SENTINEL: no recorded run");
       // Engineering activity: honest empty state, no invented rates.
       await expect(page.getByTestId("eng-empty")).toHaveText(/No engineering tasks recorded yet/);
       for (const id of ["eng-success", "eng-fp", "eng-duration"]) await expect(page.getByTestId(id)).toHaveText("n/a");
@@ -184,6 +194,9 @@ test.describe(`/agents (${SCENARIO})`, () => {
 
     if (SCENARIO === "error") {
       await expect(page.getByText(/activity log could not be loaded right now \(HTTP 500\)/)).toBeVisible();
+      // Issue #27: several panels say "could not be loaded" at once; the activity log's message is identifiable on its own.
+      expect(await page.getByText(/could not be loaded/).count()).toBeGreaterThan(1);
+      await expect(page.getByTestId("activity-state")).toHaveText(/^The activity log could not be loaded right now \(HTTP 500\)/);
       await expect(page.getByText(/pipeline history could not be loaded \(HTTP 500\)/)).toBeVisible();
       await expect(page.getByText(/Schedule status could not be read from GitHub right now \(GitHub API 403\); it is not assumed/)).toBeVisible();
       await expect(status).toHaveCount(0); // never claims on or off without data
@@ -192,9 +205,14 @@ test.describe(`/agents (${SCENARIO})`, () => {
       await expect(page.getByTestId("eng-stop")).toHaveText("Unreadable: repairs fail closed");
       await expect(page.locator("main")).not.toContainText(/run daily/);
       for (const id of ["ops-open-prs", "ops-pending", "ops-next-maintenance", "ops-next-monitoring", "ops-last-monitoring", "ops-last-maintenance"]) await expect(page.getByTestId(id), id).toHaveText("unavailable");
+      for (const id of ["health-healthy", "health-failed", "health-last-ok", "health-findings", "health-7d", "health-30d", "health-approved", "health-schedules"]) await expect(page.getByTestId(id), id).toHaveText("unavailable");
     }
 
     if (SCENARIO === "enabled") {
+      await expect(page.getByTestId("health-7d")).toHaveText(/^\d+ executions · \d+ failed$/);
+      await expect(page.getByTestId("health-schedules")).toHaveText("1 of 2 (daily monitoring on, daily repairs off)");
+      await expect(page.getByTestId("health-disabled")).toContainText("MEND: daily schedule off");
+      for (const link of await page.getByTestId("health-table").locator("a").evaluateAll((as) => as.map((x) => x.getAttribute("href")))) expect(link).toMatch(RUN_LINK);
       await expect(status).toHaveAttribute("data-state", "on");
       await expect(status).toContainText("Scheduled monitoring: on. The latest scheduled run (2026-12-16 09:23 UTC) ended failure.");
       await expect(status).toContainText("Scheduled repairs (MEND): off.");
@@ -217,7 +235,7 @@ test.describe(`/agents (${SCENARIO})`, () => {
       const eng: Record<string, string> = { "eng-attempted": "2", "eng-verified": "1", "eng-rejected": "1", "eng-prs": "1", "eng-pending": "1", "eng-success": "50%", "eng-fp": "n/a", "eng-cost": "$0.00", "eng-open": "0", "eng-stop": "Off" };
       for (const [id, v] of Object.entries(eng)) await expect(page.getByTestId(id), id).toHaveText(v);
       // Production operations: eleven demonstrations in the ledger change none of these.
-      const ops: Record<string, string> = { "ops-last-monitoring": "2026-12-16 09:23 UTC · failure", "ops-last-maintenance": "2026-12-16 10:41 UTC · rejected", "ops-open-prs": "1 production · 1 demonstration", "ops-pending": "1", "ops-verified": "1", "ops-rejected": "1", "ops-escalated": "0", "ops-last-verified": "2026-12-15 10:41 UTC", "ops-spend": "$0.00 MEND · $0.00 PRISM (no API key)", "ops-stop": "Off", "ops-safety": "None", "ops-next-maintenance": "Not scheduled: weekly repairs are off" };
+      const ops: Record<string, string> = { "ops-last-monitoring": "2026-12-16 09:23 UTC · failure", "ops-last-maintenance": "2026-12-16 10:41 UTC · rejected", "ops-open-prs": "1 production · 1 demonstration", "ops-pending": "1", "ops-verified": "1", "ops-rejected": "1", "ops-escalated": "0", "ops-last-verified": "2026-12-15 10:41 UTC", "ops-spend": "$0.00 MEND · $0.00 PRISM (no API key)", "ops-stop": "Off", "ops-safety": "None", "ops-next-maintenance": "Not scheduled: daily repairs are off" };
       for (const [id, v] of Object.entries(ops)) await expect(page.getByTestId(id), id).toHaveText(v);
       await expect(page.getByTestId("ops-next-monitoring")).toHaveText(/^\d{4}-\d{2}-\d{2} 09:23 UTC$/);
       await expect(page.getByTestId("ops-separation")).toContainText("Production runs: 2 · demonstrations: 11 · controlled tests: 0");

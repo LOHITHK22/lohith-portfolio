@@ -142,8 +142,10 @@ const LAYOUT_AUDIT = ({ minTap, minFont }) => {
   const smallTargets = [];
   document.querySelectorAll("a[href], button, [role=button], input, select").forEach((el) => {
     if (!visible(el)) return;
-    const r = el.getBoundingClientRect();
-    if (r.width < minTap || r.height < minTap) smallTargets.push({ label: label(el), w: Math.round(r.width), h: Math.round(r.height) });
+    // A labelled input is tapped through its <label> too: that box is the real hit area, and the label names it.
+    const target = (el.labels && [...el.labels].find(visible)) || el;
+    const r = target.getBoundingClientRect();
+    if (r.width < minTap || r.height < minTap) smallTargets.push({ label: label(target) || label(el), w: Math.round(r.width), h: Math.round(r.height) });
   });
   const smallText = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);

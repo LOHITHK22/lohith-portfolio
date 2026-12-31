@@ -64,7 +64,7 @@ export function AgentAvatar({
       {showName && (
         <span
           className={`whitespace-nowrap font-mono uppercase transition-colors duration-500 ${size === "ring" ? "mt-0.5 text-[9px] tracking-[0.1em] sm:mt-1.5 sm:text-[11px] sm:tracking-[0.18em]" : "mt-1.5 text-[10px] tracking-[0.18em] sm:text-[11px]"}`}
-          style={{ color: dim ? "#64748b" : agent.color }}
+          style={{ color: dim ? "#748298" : agent.color }} // dimmed but WCAG AA: 5.2:1 on ink-950 (issue #29)
         >
           {agent.name}
         </span>
