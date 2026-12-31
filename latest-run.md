@@ -1,35 +1,27 @@
-## Portfolio agents · 2026-12-31 17:38 UTC
+## Portfolio agents · 2026-12-31 22:17 UTC
 
-Overall: ✅ **success** · trigger: schedule · mode: review · requests: 45/120
+Overall: ✅ **success** · trigger: workflow_dispatch · mode: review · requests: 44/120
 
 | Agent | Status | Summary |
 |---|---|---|
-| NOVA | ✅ success | 6 screen(s) checked in motion; video: /@1440x900@1x 1920x1080 x0.83, /@1920x1080@1x 1920x1080 x1, /@390x844@3x 1080x1920 x1.32; 3 finding(s). |
-| ATLAS | ✅ success | 2 task(s) from 3 finding(s): P2 nova-typography -> NOVA (report); P3 nova-video-shimmer -> NOVA (report). |
-| ASTRA | ✅ success | Coordinated 7 agent(s); trigger schedule; 45/120 outbound requests used. |
-| SCOUT | ✅ success | 12/12 sources read; 2 new resource(s) verified and staged for review. |
-| SYNC | ➖ no-change | 5 repo(s) checked since 2026-12-30 21:18 UTC: 0 commit(s), 0 item(s) worth review. |
+| NOVA | ✅ success | 6 screen(s) checked in motion; video: /@1440x900@1x 1920x1080 x0.83, /@1920x1080@1x 1920x1080 x1, /@390x844@3x 1080x1920 x1.32; 0 finding(s). |
+| ATLAS | ✅ success | 0 task(s) from 0 finding(s): nothing to route. |
+| ASTRA | ✅ success | Coordinated 7 agent(s); trigger workflow_dispatch; 44/120 outbound requests used. |
+| SCOUT | ✅ success | 12/12 sources read; 3 new resource(s) verified and staged for review. |
+| SYNC | ✅ success | 5 repo(s) checked since 2026-12-31 17:38 UTC: 3 commit(s), 1 item(s) worth review. |
 | SENTINEL | ✅ success | 9/9 live pages passed, 2/2 links OK; build/tests: lint success, typecheck success, agent unit tests success, build success, e2e tests success. |
-| PULSE | ✅ success | / LCP 332 ms, TTFB 109 ms, JS 208 KB, first video frame 538 ms (286 KB video), 1 stall(s); /recruiter LCP 248 ms, TTFB 73 ms, JS 182 KB; /event LCP 396 ms, TTFB 73 ms, JS 185 KB. 0 regression(s) vs previous run. 0 automated a11y finding(s). |
-| FORGE | ✅ success | Prepared a resource-library change: +2 proposed, −0 dead link(s). Branch pushed; PR creation is disabled in repo settings (link recorded). |
+| PULSE | ✅ success | / LCP 204 ms, TTFB 34 ms, JS 208 KB, first video frame 368 ms (286 KB video); /recruiter LCP 184 ms, TTFB 31 ms, JS 182 KB; /event LCP 400 ms, TTFB 29 ms, JS 185 KB, 1 stall(s). 0 regression(s) vs previous run. 0 automated a11y finding(s). |
+| FORGE | ✅ success | Prepared a resource-library change: +3 proposed, −0 dead link(s). Publication: handed to the forge-publish job. |
 | PRISM | ⏭️ skipped | Not selected for this run. |
-| SCRIBE | ✅ success | Recorded run gh-53007779227-1. |
+| SCRIBE | ✅ success | Recorded run gh-53045325810-1. |
 
-Proposal: branch pushed, PR creation blocked by repo settings. Open it here: https://github.com/LOHITHK22/lohith-portfolio/compare/main...agent/resources-2026-12-31?expand=1
-
-### NOVA
-- / @ 390x844@3x: /video/intro-v3/b-portrait-av1-crf30.webm: edge shimmer 12.6 (max 6) · nova-video-shimmer
-- / @ 390x844@3x: "APPLIED AIDATA ENGINEERINGAUTONOMOUS SYS" 13.12px (min 14) · nova-typography
-- /recruiter @ 1920x1080@1x: "Professional impact" 12.8px (min 14) · nova-typography
-
-### ATLAS
-- P2 Key text below readability thresholds -> NOVA · 2 instance(s); report: no typed repair; recorded for NOVA
-- P3 Edge shimmer in the intro video -> NOVA · 1 instance(s); report: no typed repair; recorded for NOVA
+Proposal: undefined
 
 ### SCOUT
-- [Meta-Rubrics: Learning to Discover Rubrics at Deployment for Efficient Task Adaptation](https://arxiv.org/abs/2612.49083v1) · arXiv · LLM agent evaluation · 2026-12-30 · agents
-- [Benchmarking and Improving GraphRAG Methods Under Polysemous Scenarios](https://arxiv.org/abs/2612.48147v1) · arXiv · retrieval-augmented generation · 2026-12-30 · rag
+- [BenchAudit: Auditing Construct Validity and Oracle Reliability in App-Generation Benchmarks](https://arxiv.org/abs/2612.45996v1) · arXiv · LLM agent evaluation · 2026-12-29 · agents
+- [xSleep-RAG: Retrieval-Augmented Generation for Explainable Sleep Foundation Models](https://arxiv.org/abs/2612.47513v1) · arXiv · retrieval-augmented generation · 2026-12-30 · rag
+- [Agentic Resource Discovery 1.0 and Banyan: Connecting Agents to the World's Open Data](https://huggingface.co/blog/agentic-resource-discovery) · Hugging Face blog · 2026-12-30 · agents
 
-### FORGE
-- [Proposal branch ready (open PR manually)](https://github.com/LOHITHK22/lohith-portfolio/compare/main...agent/resources-2026-12-31?expand=1) · review and merge to publish
+### SYNC
+- [LOHITHK22/lohith-portfolio: 1 notable commit(s)](https://github.com/LOHITHK22/lohith-portfolio/commit/d52c04a118cf696cf0c709221e8335b92c34fb6e) · d52c04a feat(pilot): daily MEND evaluation, 168-hour pilot window enforced at every checkpoint, missed-run reporting · latest CI: in_progress
 

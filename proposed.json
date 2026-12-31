@@ -1,6 +1,24 @@
 {
   "items": [
     {
+      "id": "https://arxiv.org/abs/2612.45996",
+      "title": "BenchAudit: Auditing Construct Validity and Oracle Reliability in App-Generation Benchmarks",
+      "url": "https://arxiv.org/abs/2612.45996v1",
+      "proposedAt": "2026-12-31T22:17:11.102Z"
+    },
+    {
+      "id": "https://arxiv.org/abs/2612.47513",
+      "title": "xSleep-RAG: Retrieval-Augmented Generation for Explainable Sleep Foundation Models",
+      "url": "https://arxiv.org/abs/2612.47513v1",
+      "proposedAt": "2026-12-31T22:17:11.102Z"
+    },
+    {
+      "id": "https://huggingface.co/blog/agentic-resource-discovery",
+      "title": "Agentic Resource Discovery 1.0 and Banyan: Connecting Agents to the World's Open Data",
+      "url": "https://huggingface.co/blog/agentic-resource-discovery",
+      "proposedAt": "2026-12-31T22:17:11.102Z"
+    },
+    {
       "id": "https://arxiv.org/abs/2612.49083",
       "title": "Meta-Rubrics: Learning to Discover Rubrics at Deployment for Efficient Task Adaptation",
       "url": "https://arxiv.org/abs/2612.49083v1",
