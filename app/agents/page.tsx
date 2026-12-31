@@ -131,7 +131,7 @@ export default async function AgentsPage() {
   const mendState = schedule.error ? null : scheduleState(mendSchedule);
   const notRunning = [
     ...maintenanceAgents.filter((a) => !health.agents[a.name]).map((a) => `${a.name}: no recorded run`),
-    ...(mendState === "off" ? ["MEND: weekly schedule off"] : []),
+    ...(mendState === "off" ? ["MEND: daily schedule off"] : []),
     ...(control !== "off" ? ["MEND and FORGE publication: held by the emergency stop"] : []),
   ];
   const lastScheduled = runs.find((r) => r.trigger === "schedule");
@@ -269,7 +269,7 @@ export default async function AgentsPage() {
             <dl className="ops-metrics">
               {[
                 ["Registered agents", String(maintenanceAgents.length), "health-registered"],
-                ["Active schedules", astraState === null || mendState === null ? "unavailable" : `${[astraState, mendState].filter((x) => x === "on").length} of 2 (daily monitoring ${astraState}, weekly repairs ${mendState})`, "health-schedules"],
+                ["Active schedules", astraState === null || mendState === null ? "unavailable" : `${[astraState, mendState].filter((x) => x === "on").length} of 2 (daily monitoring ${astraState}, daily repairs ${mendState})`, "health-schedules"],
                 ["Healthy agents (latest result)", healthUnavailable ? "unavailable" : `${health.healthy} of ${Object.keys(health.agents).length} with a recorded run`, "health-healthy"],
                 ["Failed agents (latest result)", healthUnavailable ? "unavailable" : health.failed.length ? health.failed.join(", ") : "None", "health-failed"],
                 ["Disabled or not running", notRunning.length ? notRunning.join(" · ") : "None", "health-disabled"],
@@ -324,7 +324,7 @@ export default async function AgentsPage() {
                 ["Last monitoring execution", latest ? `${utc(latest.startedAt)} · ${latest.status}` : error ? "unavailable" : "None recorded", "ops-last-monitoring"],
                 ["Last maintenance execution", ops.lastMaintenance ? `${utc(ops.lastMaintenance.at)} · ${ops.lastMaintenance.outcome}` : improvements.error ? "unavailable" : "None recorded", "ops-last-maintenance"],
                 ["Next scheduled monitoring", astraState === "on" ? utc(nextCron("23 9 * * *")!.toISOString()) : astraState === "off" ? "Not scheduled: the daily schedule is off" : astraState === null ? "unavailable" : "Not known yet", "ops-next-monitoring"],
-                ["Next scheduled maintenance", mendState === "on" ? `${utc(nextCron("41 10 * * 1")!.toISOString())}${control === "off" ? "" : ": repairs nothing while the emergency stop is on"}` : mendState === null ? "unavailable" : mendState === "off" ? "Not scheduled: weekly repairs are off" : "Not known yet", "ops-next-maintenance"],
+                ["Next scheduled maintenance", mendState === "on" ? `${utc(nextCron("41 10 * * *")!.toISOString())}${control === "off" ? "" : ": repairs nothing while the emergency stop is on"}` : mendState === null ? "unavailable" : mendState === "off" ? "Not scheduled: daily repairs are off" : "Not known yet", "ops-next-maintenance"],
                 ["Open autonomous repair PRs", repairPrList.error ? "unavailable" : `${repairPrList.production.length} production · ${repairPrList.demonstration.length} demonstration`, "ops-open-prs"],
                 ["Human approvals pending", repairPrList.error ? "unavailable" : String(repairPrList.production.length), "ops-pending"],
                 ["Verified repairs", String(ops.verified), "ops-verified"],

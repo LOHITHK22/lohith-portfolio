@@ -1,18 +1,59 @@
 // Pilot reporting: completed days only, recorded data only, demonstrations excluded, final report only after 7 days.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { completedDays, buildDay, finalReport, dayMarkdown, PILOT_DAYS } from "../pilot-report.mjs";
+import { completedPeriods, expiredControl, buildDay, finalReport, dayMarkdown, PILOT_DAYS } from "../pilot-report.mjs";
+import { readStop } from "../mend/publish.mjs";
 
 const run = (at, agents, extra = {}) => ({ startedAt: at, finishedAt: new Date(Date.parse(at) + 90_000).toISOString(), runUrl: `https://run/${at}`, agents, ...extra });
 const entry = (at, extra = {}) => ({ id: `gh-${at}`, at, finishedAt: new Date(Date.parse(at) + 480_000).toISOString(), trigger: "schedule", runUrl: `https://mend/${at}`, discovered: [], costUsd: 0, errors: [], ...extra });
 
-test("only completed UTC days since the start are summarised", () => {
-  assert.deepEqual(completedDays("2026-12-31T15:00:00Z", "2027-01-02T08:00:00Z"), ["2026-12-31", "2027-01-01"]);
-  assert.deepEqual(completedDays("2026-12-31T15:00:00Z", "2026-12-31T23:59:00Z"), []);
+const P = (day, from) => ({ day, from, to: new Date(Date.parse(from) + 86_400_000).toISOString() });
+
+test("only complete 24-hour periods from the exact start are summarised, never more than seven", () => {
+  assert.deepEqual(completedPeriods("2026-12-31T15:00:00Z", "2027-01-02T08:00:00Z"), [P(1, "2026-12-31T15:00:00.000Z")]);
+  assert.deepEqual(completedPeriods("2026-12-31T15:00:00Z", "2027-01-01T14:59:59Z"), [], "23h59m is not a day");
+  assert.equal(completedPeriods("2026-12-31T15:00:00Z", "2027-01-07T14:59:59Z").length, 6, "167h59m: six periods");
+  const all = completedPeriods("2026-12-31T15:00:00Z", "2027-03-01T00:00:00Z");
+  assert.equal(all.length, PILOT_DAYS);
+  assert.equal(all.at(-1).to, "2027-01-07T15:00:00.000Z", "the seventh ends exactly 168 hours after the start");
+});
+
+test("pilot expiry: publication stops at 168 hours, whenever the check runs, and only the owner restarts it", () => {
+  const live = { emergencyStop: false, pilotStartedAt: "2026-12-31T15:00:00Z", pilotEndsAt: "2027-01-07T15:00:00Z" };
+  const at = (iso) => readStop({ control: () => live, now: Date.parse(iso) });
+  assert.equal(at("2027-01-07T14:59:59Z").stopped, false, "inside the window");
+  assert.equal(at("2027-01-07T15:00:00Z").stopped, true, "at exactly 168 hours");
+  // A workflow GitHub delayed by 10 hours, or a manual rerun a week later: the clock at the checkpoint decides.
+  assert.match(at("2027-01-08T01:00:00Z").reason, /pilot ended 2027-01-07T15:00:00Z/);
+  assert.equal(at("2027-01-14T15:00:00Z").stopped, true);
+  assert.equal(readStop({ control: () => ({ ...live, pilotEndsAt: "soon" }), now: 0 }).stopped, true, "unreadable end: fail closed");
+  assert.equal(readStop({ control: () => ({ emergencyStop: false }), now: Date.parse("2030-01-01") }).stopped, false, "after the owner approves continuing (no window)");
+  // The daily report also turns the stop itself on, so older code (a rerun of a pre-pilot run) is refused too.
+  assert.equal(expiredControl(live, "2027-01-07T14:59:00Z"), null);
+  const stopped = expiredControl(live, "2027-01-07T20:00:00Z");
+  assert.equal(stopped.emergencyStop, true);
+  assert.equal(stopped.pilotEndsAt, live.pilotEndsAt);
+  assert.match(stopped.reason, /owner approves continuing/);
+  assert.equal(expiredControl(stopped, "2027-01-08T00:00:00Z"), null, "already stopped: nothing rewritten");
+  assert.equal(expiredControl({ emergencyStop: false }, "2030-01-01T00:00:00Z"), null);
+});
+
+test("missed scheduled runs are reported per period, skipped runs separately from runs GitHub never started", () => {
+  const p = P(2, "2027-01-01T15:00:00.000Z");
+  const wf = (path, created_at, conclusion = "success") => ({ event: "schedule", path, created_at, conclusion, status: "completed", run_started_at: created_at, updated_at: created_at });
+  const s = buildDay(p, { actionsRuns: [
+    wf(".github/workflows/portfolio-agents.yml", "2027-01-02T01:10:00Z"),
+    wf(".github/workflows/mend.yml", "2027-01-01T10:41:00Z"), // before the period: belongs to day 1
+  ] });
+  assert.deepEqual(s.scheduledRuns["monitoring (Portfolio agents)"], { started: 1, skipped: 0 });
+  assert.deepEqual(s.missedScheduledRuns, ["repairs (MEND): GitHub started no scheduled run in this period"]);
+  const off = buildDay(p, { actionsRuns: [wf(".github/workflows/portfolio-agents.yml", "2027-01-02T01:10:00Z"), wf(".github/workflows/mend.yml", "2027-01-02T10:41:00Z", "skipped")] });
+  assert.deepEqual(off.missedScheduledRuns, ["repairs (MEND): skipped (its schedule switch was off)"]);
+  assert.match(dayMarkdown(off), /Missed scheduled runs: repairs \(MEND\): skipped/);
 });
 
 test("a day's summary counts what was recorded, and leaves demonstrations and dry runs out", () => {
-  const day = "2027-01-04";
+  const day = P(4, "2027-01-04T00:00:00.000Z");
   const runs = [
     run("2027-01-04T17:00:00Z", [
       { agent: "SENTINEL", status: "success", findings: [{ title: "a" }] },
@@ -52,16 +93,16 @@ test("a day's summary counts what was recorded, and leaves demonstrations and dr
 });
 
 test("a healthy day with nothing to repair is a valid summary", () => {
-  const s = buildDay("2027-01-06", { runs: [run("2027-01-06T17:00:00Z", [{ agent: "SENTINEL", status: "success", findings: [] }])], entries: [], actionsRuns: [] });
+  const s = buildDay(P(6, "2027-01-06T00:00:00.000Z"), { runs: [run("2027-01-06T17:00:00Z", [{ agent: "SENTINEL", status: "success", findings: [] }])], entries: [], actionsRuns: [] });
   assert.equal(s.defectsDetected, 0);
   assert.equal(s.repairsAttempted, 0);
   assert.deepEqual(s.failedOperations, []);
 });
 
 test("the final report needs seven real daily summaries", () => {
-  const days = Array.from({ length: PILOT_DAYS }, (_, i) => buildDay(`2027-01-0${i + 1}`, {}));
-  assert.equal(finalReport({ startedAt: "2027-01-01T00:00:00Z" }, days.slice(0, 6)), null);
-  assert.match(finalReport({ startedAt: "2027-01-01T00:00:00Z" }, days), /^# Seven-day autonomous maintenance pilot: 2027-01-01 to 2027-01-07/);
+  const days = completedPeriods("2027-01-01T09:00:00Z", "2027-02-01T00:00:00Z").map((p) => buildDay(p, {}));
+  assert.equal(finalReport({ startedAt: "2027-01-01T09:00:00Z" }, days.slice(0, 6)), null);
+  assert.match(finalReport({ startedAt: "2027-01-01T09:00:00Z" }, days), /^# Seven-day autonomous maintenance pilot: 2027-01-01T09:00:00.000Z to 2027-01-08T09:00:00.000Z/);
 });
 
 test("pilot-report job: agent-data writes and Actions reads only, after FORGE's record, main only", async () => {

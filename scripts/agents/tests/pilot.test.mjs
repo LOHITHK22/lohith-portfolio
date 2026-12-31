@@ -138,16 +138,16 @@ test("ECHO: a run whose detection never completed is recorded as failed", () => 
 const mend = yaml.load(fs.readFileSync(root(".github/workflows/mend.yml"), "utf8"));
 const agents = yaml.load(fs.readFileSync(root(".github/workflows/portfolio-agents.yml"), "utf8"));
 
-test("schedule: weekly MEND and daily monitoring, each behind its own switch", () => {
-  assert.deepEqual(mend.on.schedule, [{ cron: "41 10 * * 1" }]);
+test("schedule: daily MEND and daily monitoring, each behind its own switch", () => {
+  assert.deepEqual(mend.on.schedule, [{ cron: "41 10 * * *" }]);
   assert.match(mend.jobs.detect.if, /github\.event_name != 'schedule' \|\| vars\.MEND_SCHEDULE_ENABLED == 'true'/);
   assert.deepEqual(agents.on.schedule, [{ cron: "23 9 * * *" }]);
   assert.match(agents.jobs.agents.if, /vars\.AGENTS_SCHEDULE_ENABLED == 'true'/);
-  // A week of the pilot from the activation checkpoint (Monday 2026-12-21, 23:59 UTC).
-  let t = new Date("2026-12-21T23:59:00Z");
-  const mondays = [];
-  for (let i = 0; i < 2; i++) mondays.push((t = nextCron("41 10 * * 1", t)).toISOString());
-  assert.deepEqual(mondays, ["2026-12-28T10:41:00.000Z", "2027-01-04T10:41:00.000Z"]);
+  // Seven daily evaluations in the 168 hours after a start at 2026-12-31 15:00 UTC.
+  let t = new Date("2026-12-31T15:00:00Z");
+  const runs = [];
+  while ((t = nextCron("41 10 * * *", t)) < new Date("2027-01-07T15:00:00Z")) runs.push(t.toISOString().slice(0, 10));
+  assert.deepEqual(runs, ["2027-01-01", "2027-01-02", "2027-01-03", "2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07"]);
   assert.equal(nextCron("23 9 * * *", new Date("2026-12-22T09:23:00Z")).toISOString(), "2026-12-23T09:23:00.000Z", "strictly after now");
   assert.equal(nextCron("*/5 * * * *"), null);
 });
