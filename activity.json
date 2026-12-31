@@ -11,7 +11,8 @@
       "dryRun": false,
       "status": "success",
       "pr": {
-        "action": "pending"
+        "action": "held",
+        "reason": "emergency stop is on (live control: re-enabled automatically after demonstration https://github.com/LOHITHK22/lohith-portfolio/actions/runs/50925613573)"
       },
       "budget": {
         "used": 44,
@@ -349,7 +350,7 @@
         {
           "agent": "FORGE",
           "status": "success",
-          "summary": "Prepared a resource-library change: +3 proposed, −0 dead link(s). Publication: handed to the forge-publish job.",
+          "summary": "Prepared a resource-library change: +3 proposed, −0 dead link(s). Publication: held, emergency stop is on (live control: re-enabled automatically after demonstration https://github.com/LOHITHK22/lohith-portfolio/actions/runs/50925613573).",
           "startedAt": "2026-12-31T22:18:26.220Z",
           "finishedAt": "2026-12-31T22:18:26.221Z",
           "findings": [],
