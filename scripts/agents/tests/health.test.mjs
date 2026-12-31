@@ -39,3 +39,11 @@ test("MEND and ECHO health come from operational ledger entries; demonstrations 
   assert.deepEqual(h.d30, { executions: 1, failures: 0 });
   assert.equal(h.openFindings, null);
 });
+
+test("FORGE's old 'success' with a refused PR in the same record counts as a failure", () => {
+  const runs = [run("2026-12-30T17:00:00Z", "success", [a("FORGE", "success")], { pr: { action: "blocked", reason: "GitHub POST /pulls → 403" } })];
+  const h = agentHealth(runs, [], {}, now);
+  assert.equal(h.agents.FORGE.latest.status, "failure");
+  assert.match(h.agents.FORGE.lastFail.detail, /publication refused: GitHub POST \/pulls → 403/);
+  assert.deepEqual(h.failed, ["FORGE"]);
+});

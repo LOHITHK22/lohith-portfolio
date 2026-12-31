@@ -9,7 +9,7 @@ on `agent-data`). The pilot starts only after the owner explicitly approves the 
 | | Schedule | Switch | During the pilot |
 |---|---|---|---|
 | Monitoring: ASTRA, SENTINEL, PULSE, NOVA, SCOUT, SYNC, FORGE, PRISM, ATLAS, SCRIBE | Daily, 09:23 UTC | `AGENTS_SCHEDULE_ENABLED` | Unchanged: as it runs today. MEND's emergency stop does not affect it. |
-| Maintenance: MEND, detect → repair → verify → propose → record | Weekly, Mondays 10:41 UTC | `MEND_SCHEDULE_ENABLED` plus the live emergency stop | Kept weekly; no other schedule is approved |
+| Maintenance: MEND, detect → repair → verify → propose → record | Daily, 10:41 UTC (Phase 5.7, owner-approved) | `MEND_SCHEDULE_ENABLED`, the live emergency stop and the pilot window (`pilotEndsAt`) | At most one proposal per day; repairs publish only inside the 168-hour window, detection continues after it |
 
 GitHub queues scheduled runs at these times but often starts them late (observed: 6 to 10 hours). A seven-day
 window therefore holds 7 monitoring runs and 1 scheduled MEND run, or 2 if the window ends on a Monday. The owner
@@ -128,9 +128,13 @@ gh api -X PUT "repos/$R/contents/control/autonomy.json" -f branch=agent-data -f 
 
 ### First scheduled execution
 
-The first Monday at 10:41 UTC after activation. If activation is approved before then, that is
-**Monday 2026-12-28 10:41 UTC**, with the next on 2027-01-04. GitHub may start it several hours later. The
-first daily monitoring run after activation is at 09:23 UTC on the following day.
+Activation runs one MEND evaluation immediately; the schedule then runs daily at 10:41 UTC (GitHub may start it
+several hours later). Activation writes `pilotStartedAt` and `pilotEndsAt` (start + 168 hours) into
+`control/autonomy.json`. Every publication checkpoint compares the clock with `pilotEndsAt`, so a delayed or
+rerun workflow after the end publishes nothing, and the daily pilot report turns the emergency stop on at the
+end so older code is refused too. Continuing past the pilot needs the owner to release the stop and remove or
+extend `pilotEndsAt`. Each 24-hour period is summarised in `pilot/daily/day-N.json`, including scheduled runs
+GitHub skipped or never started; `pilot/final-report.md` is written only after all seven periods.
 
 ### Emergency stop and rollback
 

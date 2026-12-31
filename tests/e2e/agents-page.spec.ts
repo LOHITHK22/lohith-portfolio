@@ -210,8 +210,8 @@ test.describe(`/agents (${SCENARIO})`, () => {
 
     if (SCENARIO === "enabled") {
       await expect(page.getByTestId("health-7d")).toHaveText(/^\d+ executions · \d+ failed$/);
-      await expect(page.getByTestId("health-schedules")).toHaveText("1 of 2 (daily monitoring on, weekly repairs off)");
-      await expect(page.getByTestId("health-disabled")).toContainText("MEND: weekly schedule off");
+      await expect(page.getByTestId("health-schedules")).toHaveText("1 of 2 (daily monitoring on, daily repairs off)");
+      await expect(page.getByTestId("health-disabled")).toContainText("MEND: daily schedule off");
       for (const link of await page.getByTestId("health-table").locator("a").evaluateAll((as) => as.map((x) => x.getAttribute("href")))) expect(link).toMatch(RUN_LINK);
       await expect(status).toHaveAttribute("data-state", "on");
       await expect(status).toContainText("Scheduled monitoring: on. The latest scheduled run (2026-12-16 09:23 UTC) ended failure.");
@@ -235,7 +235,7 @@ test.describe(`/agents (${SCENARIO})`, () => {
       const eng: Record<string, string> = { "eng-attempted": "2", "eng-verified": "1", "eng-rejected": "1", "eng-prs": "1", "eng-pending": "1", "eng-success": "50%", "eng-fp": "n/a", "eng-cost": "$0.00", "eng-open": "0", "eng-stop": "Off" };
       for (const [id, v] of Object.entries(eng)) await expect(page.getByTestId(id), id).toHaveText(v);
       // Production operations: eleven demonstrations in the ledger change none of these.
-      const ops: Record<string, string> = { "ops-last-monitoring": "2026-12-16 09:23 UTC · failure", "ops-last-maintenance": "2026-12-16 10:41 UTC · rejected", "ops-open-prs": "1 production · 1 demonstration", "ops-pending": "1", "ops-verified": "1", "ops-rejected": "1", "ops-escalated": "0", "ops-last-verified": "2026-12-15 10:41 UTC", "ops-spend": "$0.00 MEND · $0.00 PRISM (no API key)", "ops-stop": "Off", "ops-safety": "None", "ops-next-maintenance": "Not scheduled: weekly repairs are off" };
+      const ops: Record<string, string> = { "ops-last-monitoring": "2026-12-16 09:23 UTC · failure", "ops-last-maintenance": "2026-12-16 10:41 UTC · rejected", "ops-open-prs": "1 production · 1 demonstration", "ops-pending": "1", "ops-verified": "1", "ops-rejected": "1", "ops-escalated": "0", "ops-last-verified": "2026-12-15 10:41 UTC", "ops-spend": "$0.00 MEND · $0.00 PRISM (no API key)", "ops-stop": "Off", "ops-safety": "None", "ops-next-maintenance": "Not scheduled: daily repairs are off" };
       for (const [id, v] of Object.entries(ops)) await expect(page.getByTestId(id), id).toHaveText(v);
       await expect(page.getByTestId("ops-next-monitoring")).toHaveText(/^\d{4}-\d{2}-\d{2} 09:23 UTC$/);
       await expect(page.getByTestId("ops-separation")).toContainText("Production runs: 2 · demonstrations: 11 · controlled tests: 0");

@@ -199,7 +199,7 @@ jobs:
       - name: Publish the summaries to agent-data
         run: |
           cd data
-          git add pilot 2>/dev/null || exit 0
+          git add -A
           git diff --cached --quiet && exit 0
           git -c user.name="portfolio-agents[bot]" -c user.email="portfolio-agents@users.noreply.github.com" commit -q -m "Pilot summaries ${{ github.run_id }}"
           git push -q origin HEAD:refs/heads/agent-data

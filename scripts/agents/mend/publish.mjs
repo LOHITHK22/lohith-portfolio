@@ -32,7 +32,7 @@ export const taskDigest = (t) => sha256(JSON.stringify({ id: t?.id ?? null, defe
  * repository variable is fixed when the job starts), and the live control (read fresh on every call). A live
  * control that cannot be read or parsed is treated as stopped: fail closed.
  */
-export function readStop({ policyStopped = false, env = {}, control }) {
+export function readStop({ policyStopped = false, env = {}, control, now = Date.now() }) {
   if (policyStopped) return { stopped: true, reason: "emergency stop is on (agents/config.json)" };
   if (String(env.AUTONOMY_EMERGENCY_STOP ?? "").toLowerCase() === "true") return { stopped: true, reason: "emergency stop is on (AUTONOMY_EMERGENCY_STOP at job start)" };
   let state;
@@ -42,7 +42,15 @@ export function readStop({ policyStopped = false, env = {}, control }) {
     return { stopped: true, reason: `emergency-stop state unavailable (${String(e.message ?? e).slice(0, 120)}): fail closed` };
   }
   if (!state || typeof state.emergencyStop !== "boolean") return { stopped: true, reason: "emergency-stop state unreadable (no boolean emergencyStop): fail closed" };
-  return state.emergencyStop ? { stopped: true, reason: `emergency stop is on (live control${state.reason ? `: ${state.reason}` : ""})` } : { stopped: false, reason: null };
+  if (state.emergencyStop) return { stopped: true, reason: `emergency stop is on (live control${state.reason ? `: ${state.reason}` : ""})` };
+  // The approved pilot window. Compared with the clock at this checkpoint, not the run's start, so a delayed
+  // workflow or a manual rerun after the end is refused; continuing needs the owner to change the control.
+  if (state.pilotEndsAt !== undefined) {
+    const end = Date.parse(state.pilotEndsAt);
+    if (!Number.isFinite(end)) return { stopped: true, reason: "pilotEndsAt unreadable: fail closed" };
+    if (now >= end) return { stopped: true, reason: `pilot ended ${state.pilotEndsAt}: repair publication suspended until the owner approves continuing` };
+  }
+  return { stopped: false, reason: null };
 }
 
 /** Live control from a file (fixtures, tests). Read on every call; a missing file throws (so: stopped). */
