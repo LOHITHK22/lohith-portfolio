@@ -1,5 +1,13 @@
 # Autonomy activation roadmap
 
+**Status 2026-12-22 (Phase 5.5):** App configured; the controlled demonstration succeeded on 2026-12-21
+(draft PR #31 into `demo/mend-site-url`, kept open, never merged; case study in
+[MEND_DEMONSTRATION_CASE_STUDY.md](MEND_DEMONSTRATION_CASE_STUDY.md)). The seven-day scheduled pilot, its limits, the
+automatic safety response and the **activation checkpoint** are in [MAINTENANCE_PILOT.md](MAINTENANCE_PILOT.md); the
+audit is [PRODUCTION_ACTIVATION_AUDIT.md](PRODUCTION_ACTIVATION_AUDIT.md). Settings unchanged:
+`AGENTS_SCHEDULE_ENABLED=true`, `MEND_SCHEDULE_ENABLED=false`, emergency stop **on**. Activation waits for the
+owner's explicit approval.
+
 **Status 2026-12-20 (Phase 5.2):** steps 1–4 done (PR #24 and #25 merged, production verified, two rulesets on
 `main`, control file created with the stop **on**). Next: step 5 (create and install the App: owner), then the
 demonstration below, then turn the stop off for a single owner-run repair.

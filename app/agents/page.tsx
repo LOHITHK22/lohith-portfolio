@@ -4,7 +4,8 @@ import { SubpageNav } from "@/components/SubpageNav";
 import { Footer } from "@/components/Footer";
 import { AgentMap } from "@/components/agents/AgentMap";
 import { agentControl, maintenanceAgents } from "@/data/maintenanceAgents";
-import { getActivity, getPrism, getImprovements, getTasks, getControl, engineeringMetrics, getScheduleStatus, scheduleState, REVALIDATE_SECONDS, type AgentRun, type AgentStatus, type LedgerEntry, type PrismState, type RunRecord, type ScheduleStatus } from "@/lib/agentData";
+import { productionOps, operationalTasks, nextCron, REPAIR_CATEGORIES } from "@/lib/engineeringOps.mjs";
+import { getActivity, getPrism, getImprovements, getTasks, getControl, engineeringMetrics, getScheduleStatus, getRepairPrs, scheduleState, REVALIDATE_SECONDS, type AgentRun, type AgentStatus, type LedgerEntry, type PrismState, type RunRecord, type ScheduleStatus } from "@/lib/agentData";
 import "./ops.css";
 
 export const revalidate = REVALIDATE_SECONDS;
@@ -56,6 +57,7 @@ const OUTCOME: Record<LedgerEntry["outcome"], { label: string; tone: Tone }> = {
   "stopped-before-repair": { label: "Stopped before repair", tone: "warn" },
   "stopped-before-evaluation": { label: "Stopped before evaluation", tone: "warn" },
   blocked: { label: "Blocked (emergency stop or publication check)", tone: "warn" },
+  failed: { label: "Failed before a decision", tone: "bad" },
 };
 
 const utc = (iso?: string | null) => (iso ? `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC` : "n/a");
@@ -108,9 +110,12 @@ function evidenceFor(id: string, name: string, runs: RunRecord[], ledger: Ledger
 }
 
 export default async function AgentsPage() {
-  const [{ runs, error, source, updatedAt, fetchedAt }, prism, improvements, schedule, taskData, control] = await Promise.all([getActivity(), getPrism(), getImprovements(), getScheduleStatus(), getTasks(), getControl()]);
+  const [{ runs, error, source, updatedAt, fetchedAt }, prism, improvements, schedule, taskData, control, repairPrList] = await Promise.all([getActivity(), getPrism(), getImprovements(), getScheduleStatus(), getTasks(), getControl(), getRepairPrs()]);
   const ledger = improvements.entries;
-  const eng = engineeringMetrics(ledger, taskData.tasks, improvements.prStates);
+  // Demonstration tasks share ids with production defects; only production work is counted or listed.
+  const prodTasks = operationalTasks(taskData.tasks, improvements.all) as typeof taskData.tasks;
+  const eng = engineeringMetrics(ledger, prodTasks, improvements.prStates);
+  const ops = productionOps(improvements.all, taskData.tasks);
   const pct = (x: number | null) => (x === null ? "n/a" : `${Math.round(x * 100)}%`);
   const prismCost = prism.index?.lastRun?.llm?.costUsd ?? null;
   const astraSchedule = schedule.items.find((x) => x.workflow === "portfolio-agents.yml");
@@ -243,6 +248,53 @@ export default async function AgentsPage() {
             <AgentMap agents={maintenanceAgents.map((a) => ({ id: a.id, name: a.name, role: a.role, does: a.does }))} />
           </section>
 
+          <section className="ops-section" aria-labelledby="h-ops" data-testid="ops-production">
+            <p className="ops-label">Production operations</p>
+            <h2 id="h-ops">Scheduled maintenance</h2>
+            <p className="sub" data-testid="ops-separation">
+              Production runs: {ops.runs} · demonstrations: {ops.demonstrations} · controlled tests: {ops.tests}. Only production runs are counted here; demonstrations run on an isolated demo/* branch and are listed further down. Scheduled times are when GitHub queues the run; it often starts later.
+            </p>
+            <dl className="ops-metrics">
+              {[
+                ["Last monitoring execution", latest ? `${utc(latest.startedAt)} · ${latest.status}` : error ? "unavailable" : "None recorded", "ops-last-monitoring"],
+                ["Last maintenance execution", ops.lastMaintenance ? `${utc(ops.lastMaintenance.at)} · ${ops.lastMaintenance.outcome}` : improvements.error ? "unavailable" : "None recorded", "ops-last-maintenance"],
+                ["Next scheduled monitoring", astraState === "on" ? utc(nextCron("23 9 * * *")!.toISOString()) : astraState === "off" ? "Not scheduled: the daily schedule is off" : astraState === null ? "unavailable" : "Not known yet", "ops-next-monitoring"],
+                ["Next scheduled maintenance", mendState === "on" ? `${utc(nextCron("41 10 * * 1")!.toISOString())}${control === "off" ? "" : ": repairs nothing while the emergency stop is on"}` : mendState === null ? "unavailable" : mendState === "off" ? "Not scheduled: weekly repairs are off" : "Not known yet", "ops-next-maintenance"],
+                ["Open autonomous repair PRs", repairPrList.error ? "unavailable" : `${repairPrList.production.length} production · ${repairPrList.demonstration.length} demonstration`, "ops-open-prs"],
+                ["Human approvals pending", repairPrList.error ? "unavailable" : String(repairPrList.production.length), "ops-pending"],
+                ["Verified repairs", String(ops.verified), "ops-verified"],
+                ["Rejected repairs", String(ops.rejected), "ops-rejected"],
+                ["Escalated tasks", taskData.error ? "unavailable" : String(ops.escalated), "ops-escalated"],
+                ["Last successful verification", ops.lastVerification ? utc(ops.lastVerification.at) : "None recorded", "ops-last-verified"],
+                ["Actual model spending", `$${ops.costUsd.toFixed(2)} MEND · ${prismCost != null ? `$${prismCost.toFixed(2)} PRISM last run` : "$0.00 PRISM (no API key)"}`, "ops-spend"],
+                ["Emergency stop", { on: "On: nothing is repaired or published", off: "Off", unset: "Not set: repairs fail closed", unavailable: "Unreadable: repairs fail closed" }[control], "ops-stop"],
+                ["Automatic safety suspension", ops.suspended ? `${utc(ops.suspended.at)} (${ops.suspended.codes.join(", ")})` : "None", "ops-safety"],
+              ].map(([k, v, id]) => (
+                <div key={id}>
+                  <dt>{k}</dt>
+                  {/* data-schedule marks the only values that may lie in the future: planned runs, never recorded activity. */}
+                  <dd data-testid={id} data-schedule={id.startsWith("ops-next") ? "next" : undefined}>{v}</dd>
+                </div>
+              ))}
+            </dl>
+            {repairPrList.production.length > 0 && (
+              <ul className="ops-tasks" data-testid="ops-pr-list">
+                {repairPrList.production.map((p) => (
+                  <li key={p.number}>
+                    <a href={p.url} className="ops-link">#{p.number}</a> {p.title}{p.draft ? " · draft" : ""}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <h3>Supported repair categories</h3>
+            <p className="sub">MEND repairs only these defects, each with its own tested typed repair. Anything else, and anything ambiguous, is escalated to me. It never edits personal content, employment or resume details, creative assets, dependencies, permissions, workflows or secrets.</p>
+            <ul className="ops-tasks" data-testid="ops-categories">
+              {REPAIR_CATEGORIES.map((c) => (
+                <li key={c.id}>{c.label}</li>
+              ))}
+            </ul>
+          </section>
+
           <section className="ops-section" aria-labelledby="h-eng" data-testid="engineering-activity">
             <p className="ops-label">Engineering activity</p>
             <h2 id="h-eng">Detect, repair, verify, propose</h2>
@@ -273,9 +325,9 @@ export default async function AgentsPage() {
               ))}
             </dl>
             <p className="ops-fresh">Tasks last written {taskData.updatedAt ? utc(taskData.updatedAt) : "never"} · data read {utc(fetchedAt)}</p>
-            {taskData.tasks.length ? (
+            {prodTasks.length ? (
               <ol className="ops-tasks">
-                {taskData.tasks.slice(0, 8).map((t) => (
+                {prodTasks.slice(0, 8).map((t) => (
                   <li key={t.id} data-testid="eng-task" data-disposition={t.disposition}>
                     <details>
                       <summary>
@@ -306,7 +358,7 @@ export default async function AgentsPage() {
                 <h3>Demonstrations</h3>
                 <p className="sub">Controlled runs on an isolated demo/* test branch with a known harmless defect. They are not production repairs and are not counted above.</p>
                 <ul className="ops-tasks">
-                  {improvements.demonstrations.slice(-5).reverse().map((d) => (
+                  {improvements.demonstrations.map((d) => (
                     <li key={d.id} data-testid="eng-demo" data-outcome={d.outcome}>
                       {utc(d.at)} · {d.outcome}
                       {d.stop ? ` · emergency stop at ${d.stop.checkpoint}` : ""}

@@ -82,22 +82,25 @@ export function buildTasks(findings) {
 
 /**
  * The decision for one task. Order matters:
- *   no typed repair            -> escalate (P0/P1: a human gets an issue) or report (recorded only)
+ *   no typed repair, ambiguous, or a repair outside the supported categories
+ *                              -> escalate (a human gets an issue); P4 enhancements are only reported
  *   rejected maxAttempts times -> skip (bounded retry: the same repair is not tried forever)
  *   an open PR proposes it     -> verify-only (re-verify against current main, never a duplicate PR)
  *   an open PR changes its files -> defer (do not compete with work under review)
  *   otherwise                  -> propose
  */
-export function decide(task, { openPrs = [], rejectedAttempts = 0, maxAttempts = 2, touches = null, openIssues = [], branches = [], lessons = null } = {}) {
+export function decide(task, { openPrs = [], rejectedAttempts = 0, maxAttempts = 2, touches = null, openIssues = [], branches = [], lessons = null, allowedRepairs = null } = {}) {
   if (task.verified === false) return { action: "report", reason: "unverified: the finding lacks page, location or observed value; ATLAS does not act on it" };
-  if (task.ambiguous) return task.tier === "P0" || task.tier === "P1" ? { action: "escalate", reason: `ambiguous: ${task.findings[0].ambiguous}; a human chooses the fix` } : { action: "report", reason: `ambiguous: ${task.findings[0].ambiguous}` };
+  // Ambiguous and unsupported defects are escalated to a human whatever their tier (Phase 5.5 pilot rule).
+  if (task.ambiguous) return { action: "escalate", reason: `ambiguous: ${task.findings[0].ambiguous}; a human chooses the fix` };
   const lesson = lessons?.[task.id];
   if (lesson?.humanRejected && task.repair) return { action: "skip", reason: `a human closed the PR for ${task.repair} without merging (${lesson.humanRejected}); not proposed again` };
   if (lesson?.regressedAfterMerge) return { action: "escalate", reason: `the merged fix (${lesson.regressedAfterMerge}) did not hold: the defect is back` };
   if (!task.repair && lesson?.recurring >= 3 && task.tier !== "P4") return { action: "escalate", reason: `recurring: reported in ${lesson.recurring} runs without a fix` };
   const issue = openIssues.find((i) => i.title?.includes(task.title));
   const tracked = issue ? ` (already tracked in issue #${issue.number}: no new issue)` : "";
-  if (!task.repair) return task.tier === "P0" || task.tier === "P1" ? { action: "escalate", reason: `no typed repair; ${task.owner} owns it and a human decides${tracked}`, ...(issue ? { issue: issue.number } : {}) } : { action: "report", reason: `no typed repair; recorded for ${task.owner}${tracked}` };
+  if (!task.repair) return task.tier === "P4" ? { action: "report", reason: `optional enhancement; recorded for ${task.owner}${tracked}` } : { action: "escalate", reason: `no typed repair; ${task.owner} owns it and a human decides${tracked}`, ...(issue ? { issue: issue.number } : {}) };
+  if (allowedRepairs && !allowedRepairs.includes(task.repair)) return { action: "escalate", reason: `repair ${task.repair} is outside the supported repair categories; a human decides${tracked}` };
   if (rejectedAttempts >= maxAttempts) return { action: "skip", reason: `repair ${task.repair} was rejected ${rejectedAttempts} time(s); needs a human` };
   const same = openPrs.find((p) => p.headRefName?.includes(`mend-${task.repair}`));
   if (same) return { action: "verify-only", reason: `open PR #${same.number} already proposes ${task.repair}; re-verify it against current main, no new PR` };

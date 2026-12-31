@@ -126,7 +126,7 @@ jobs:
         with: { ref: "${{ needs.detect.outputs.base }}", path: target, persist-credentials: false }
       - uses: actions/download-artifact@v4
         with: { pattern: mend-*, merge-multiple: true, path: mend }
-      - name: Apply the patch to a clean checkout of main
+      - name: Apply the patch to a clean checkout of the planned base commit
         run: test -s mend/repair.patch && git -C target apply "$PWD/mend/repair.patch" && git -C target diff --stat
       - uses: actions/setup-node@v4
         with: { node-version: 20, cache: npm, cache-dependency-path: target/package-lock.json }
@@ -195,13 +195,16 @@ jobs:
         run: test -f mend/pr.md && cat mend/pr.md >> "$GITHUB_STEP_SUMMARY" || cat mend/evidence.md >> "$GITHUB_STEP_SUMMARY" || true
 
   record:
-    # ECHO: one ledger entry per run, whatever the outcome (including "nothing to repair" and rejections).
+    # ECHO: one ledger entry per run, whatever the outcome (including "nothing to repair", rejections and a
+    # detection that failed). A safety condition (scripts/agents/mend/safety.mjs) turns the emergency stop on in
+    # the same agent-data commit, files a mend-safety issue and fails this job so the owner is notified.
     needs: [detect, task, repair, verify, propose]
-    if: always() && needs.detect.result == 'success'
+    if: always() && needs.detect.result != 'skipped'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: write # pushes HEAD to refs/heads/agent-data only (run.mjs record)
+      issues: write # the mend-safety issue after an automatic suspension
     steps:
       - uses: actions/checkout@v4
         with: { path: agent, persist-credentials: false }
@@ -210,8 +213,10 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - uses: actions/download-artifact@v4
+        continue-on-error: true # a failed detection leaves no artifacts; the entry then records "failed"
         with: { pattern: mend-*, merge-multiple: true, path: mend }
       - run: node agent/scripts/agents/mend/run.mjs record --out mend --data data --publish true --kind "${{ inputs.demo_branch && 'demonstration' || '' }}"
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
       - uses: actions/upload-artifact@v4
         with: { name: mend-6-record, path: mend/ledger-entry.json }
 

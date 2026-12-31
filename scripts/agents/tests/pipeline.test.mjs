@@ -61,7 +61,9 @@ test("ATLAS decisions: escalate/report, bounded retry, verify-only, defer, propo
   const [sent] = buildTasks([F("sentinel-failure")]);
   const [typo] = buildTasks([F("nova-typography")]);
   assert.equal(decide(sent).action, "escalate");
-  assert.equal(decide(typo).action, "report");
+  assert.equal(decide(typo).action, "escalate"); // unsupported defects go to a human (Phase 5.5)
+  assert.equal(decide(buildTasks([F("improvement")])[0]).action, "report"); // P4 enhancements are only recorded
+  assert.equal(decide(url, { allowedRepairs: ["crawl-basics"] }).action, "escalate");
   assert.equal(decide(url, { rejectedAttempts: 2 }).action, "skip");
   assert.equal(decide(url, { openPrs: [{ number: 22, headRefName: "agent/mend-site-url-production-fallback-2026-12-17", files: ["app/layout.tsx"] }] }).action, "verify-only");
   assert.equal(decide(crawl, { openPrs: [{ number: 20, headRefName: "feat/x", files: ["app/robots.ts"] }], touches: ["app/robots.ts", "app/sitemap.ts"] }).action, "defer");

@@ -35,8 +35,15 @@ test.describe(`/agents (${SCENARIO})`, () => {
     }
     await expect(page.locator("body")).not.toContainText("local-20"); // local test runs never shown
     await expect(page.getByTestId("data-freshness")).toContainText(/Data read \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC/);
-    // Timestamps are real dates and never in the future.
-    const stamps = [...(await page.locator("main").innerText()).matchAll(/(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) UTC/g)];
+    // Timestamps are real dates and never in the future. The only exception is a planned run, explicitly marked
+    // data-schedule="next" and labelled "Next scheduled ...".
+    for (const label of await page.locator('[data-schedule="next"]').evaluateAll((ds) => ds.map((d) => d.previousElementSibling?.textContent ?? ""))) expect(label).toMatch(/^Next scheduled /);
+    const recorded = await page.locator("main").evaluate((m) => {
+      const c = m.cloneNode(true) as HTMLElement;
+      c.querySelectorAll('[data-schedule="next"]').forEach((e) => e.remove());
+      return c.textContent ?? "";
+    });
+    const stamps = [...recorded.matchAll(/(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) UTC/g)];
     expect(stamps.length).toBeGreaterThan(0);
     for (const [, d, t] of stamps) expect(Date.parse(`${d}T${t}:00Z`)).toBeLessThanOrEqual(Date.now() + 5 * 60_000);
     // Every run link points at a real Actions run URL of this repository.
@@ -167,6 +174,12 @@ test.describe(`/agents (${SCENARIO})`, () => {
       for (const id of ["eng-success", "eng-fp", "eng-duration"]) await expect(page.getByTestId(id)).toHaveText("n/a");
       await expect(page.getByTestId("eng-attempted")).toHaveText("0");
       await expect(page.getByTestId("eng-stop")).toHaveText("Not set: repairs fail closed");
+      // Production operations: honest empty values, nothing invented.
+      const ops: Record<string, string> = { "ops-last-monitoring": "None recorded", "ops-last-maintenance": "None recorded", "ops-open-prs": "0 production · 0 demonstration", "ops-pending": "0", "ops-verified": "0", "ops-rejected": "0", "ops-escalated": "0", "ops-last-verified": "None recorded", "ops-spend": "$0.00 MEND · $0.00 PRISM (no API key)", "ops-safety": "None", "ops-next-monitoring": "Not known yet", "ops-next-maintenance": "Not known yet" };
+      for (const [id, v] of Object.entries(ops)) await expect(page.getByTestId(id), id).toHaveText(v);
+      await expect(page.getByTestId("ops-separation")).toContainText("Production runs: 0 · demonstrations: 0 · controlled tests: 0");
+      await expect(page.getByTestId("ops-categories").locator("li")).toHaveCount(6);
+      await expect(page.getByTestId("eng-demos")).toHaveCount(0);
     }
 
     if (SCENARIO === "error") {
@@ -178,6 +191,7 @@ test.describe(`/agents (${SCENARIO})`, () => {
       await expect(page.getByTestId("eng-empty")).toHaveText(/could not be loaded \(HTTP 500\)/);
       await expect(page.getByTestId("eng-stop")).toHaveText("Unreadable: repairs fail closed");
       await expect(page.locator("main")).not.toContainText(/run daily/);
+      for (const id of ["ops-open-prs", "ops-pending", "ops-next-maintenance", "ops-next-monitoring", "ops-last-monitoring", "ops-last-maintenance"]) await expect(page.getByTestId(id), id).toHaveText("unavailable");
     }
 
     if (SCENARIO === "enabled") {
@@ -202,8 +216,20 @@ test.describe(`/agents (${SCENARIO})`, () => {
       // Engineering activity: counts from the two ledger entries and the task store.
       const eng: Record<string, string> = { "eng-attempted": "2", "eng-verified": "1", "eng-rejected": "1", "eng-prs": "1", "eng-pending": "1", "eng-success": "50%", "eng-fp": "n/a", "eng-cost": "$0.00", "eng-open": "0", "eng-stop": "Off" };
       for (const [id, v] of Object.entries(eng)) await expect(page.getByTestId(id), id).toHaveText(v);
+      // Production operations: eleven demonstrations in the ledger change none of these.
+      const ops: Record<string, string> = { "ops-last-monitoring": "2026-12-16 09:23 UTC · failure", "ops-last-maintenance": "2026-12-16 10:41 UTC · rejected", "ops-open-prs": "1 production · 1 demonstration", "ops-pending": "1", "ops-verified": "1", "ops-rejected": "1", "ops-escalated": "0", "ops-last-verified": "2026-12-15 10:41 UTC", "ops-spend": "$0.00 MEND · $0.00 PRISM (no API key)", "ops-stop": "Off", "ops-safety": "None", "ops-next-maintenance": "Not scheduled: weekly repairs are off" };
+      for (const [id, v] of Object.entries(ops)) await expect(page.getByTestId(id), id).toHaveText(v);
+      await expect(page.getByTestId("ops-next-monitoring")).toHaveText(/^\d{4}-\d{2}-\d{2} 09:23 UTC$/);
+      await expect(page.getByTestId("ops-separation")).toContainText("Production runs: 2 · demonstrations: 11 · controlled tests: 0");
+      await expect(page.getByTestId("ops-pr-list").getByRole("link")).toHaveText(["#9001"]);
+      // Demonstrations: the latest five, newest first; four share one start time and are ordered by finish time, then run id.
+      const demos = page.getByTestId("eng-demo");
+      await expect(demos).toHaveCount(5);
+      const runs = await demos.getByRole("link", { name: "run" }).evaluateAll((as) => as.map((a) => a.getAttribute("href")!.split("/").pop()));
+      expect(runs).toEqual(["3011", "3010", "3009", "3008", "3007"]);
+      await expect(demos.first()).toContainText("2026-12-18 23:30 UTC · proposed");
       const task = page.getByTestId("eng-task");
-      await expect(task).toHaveCount(1);
+      await expect(task).toHaveCount(1); // the demonstration-only task is not a production task
       await task.locator("summary").click();
       await expect(task).toContainText("verify failed");
       await expect(task).toContainText("Attempts: 0");

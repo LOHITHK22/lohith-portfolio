@@ -12,7 +12,7 @@ export const STAGES = {
   investigate: { input: "findings", output: "typed tasks with evidence, expected and actual behaviour", failure: "incomplete evidence -> task marked unverified, never repaired" },
   prioritize: { input: "tasks", output: "P0-P4 tier and score", failure: "unknown detector -> lowest priority, reported only" },
   plan: { input: "tasks, open PRs/issues/branches, ECHO history, policy", output: "one decision per task; at most one selected", failure: "history or PR list unavailable -> verify-only, publication blocked" },
-  repair: { input: "selected task + clean checkout of main", output: "patch limited to the repair's allowed files", failure: "no edits -> rejected and escalated" },
+  repair: { input: "selected task + clean checkout of the planned base commit (main; demo/* for demonstrations)", output: "patch limited to the repair's allowed files", failure: "no edits -> rejected and escalated" },
   verify: { input: "patch only, fresh runner, read-only token", output: "required checks + before/after findings + verified commit", failure: "any check missing, failed or on another commit -> rejected" },
   propose: { input: "verifier verdict + policy gate", output: "agent/mend-* branch and draft PR (or the PR text when Actions may not open PRs)", failure: "gate closed -> not published, reason recorded" },
   approval: { input: "draft PR", output: "human merge or close", failure: "closed unmerged -> recorded as human-rejected; ECHO stops proposing it" },

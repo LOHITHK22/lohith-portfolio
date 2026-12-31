@@ -57,3 +57,11 @@ test("a demonstration always turns the emergency stop back on, whatever the outc
   assert.ok(!r.steps.some((s) => String(s.uses).startsWith("actions/checkout")), "runs no checked-out code");
   assert.match(r.steps[0].run, /"emergencyStop": true/);
 });
+
+test("record: writes agent-data and the safety issue only, and records failed detections too", () => {
+  assert.deepEqual(jobs.record.permissions, { contents: "write", issues: "write" });
+  assert.equal(jobs.record.if, "always() && needs.detect.result != 'skipped'");
+  assert.doesNotMatch(text("record"), /MEND_APP|create-github-app-token|pull-requests/);
+  const dl = jobs.record.steps.find((s) => String(s.uses).startsWith("actions/download-artifact"));
+  assert.equal(dl["continue-on-error"], true);
+});

@@ -75,7 +75,7 @@
       "failure": "history or PR list unavailable -> verify-only, publication blocked"
     },
     "repair": {
-      "input": "selected task + clean checkout of main",
+      "input": "selected task + clean checkout of the planned base commit (main; demo/* for demonstrations)",
       "output": "patch limited to the repair's allowed files",
       "failure": "no edits -> rejected and escalated"
     },
