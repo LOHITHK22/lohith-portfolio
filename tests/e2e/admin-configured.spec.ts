@@ -58,7 +58,7 @@ test("a valid owner session opens the command center without exposing its token"
   const session = newSession(owner, "gho_test_token_never_in_html", cfg)!;
   const r = await get(request, "/admin/agents", cookie(seal(session, cfg.secret)));
   expect(r.status()).toBe(200);
-  const html = await r.text();
+  const html = (await r.text()).replaceAll("<!-- -->", ""); // React's text-boundary markers in server HTML
   expect(html).toContain("Command center");
   expect(html).toContain("signed in as e2e-owner");
   expect(html).not.toContain("gho_test_token_never_in_html");
