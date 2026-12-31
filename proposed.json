@@ -1,6 +1,18 @@
 {
   "items": [
     {
+      "id": "https://arxiv.org/abs/2612.45911",
+      "title": "Real Returns, Misleading Lessons: Experience Mirage in Financial LLM Agents",
+      "url": "https://arxiv.org/abs/2612.45911v1",
+      "proposedAt": "2026-12-31T22:28:46.631Z"
+    },
+    {
+      "id": "https://arxiv.org/abs/2612.44477",
+      "title": "Retrieval Layers: Fast End-to-End Retrieval with Sparse Attention",
+      "url": "https://arxiv.org/abs/2612.44477v1",
+      "proposedAt": "2026-12-31T22:28:46.631Z"
+    },
+    {
       "id": "https://arxiv.org/abs/2612.45996",
       "title": "BenchAudit: Auditing Construct Validity and Oracle Reliability in App-Generation Benchmarks",
       "url": "https://arxiv.org/abs/2612.45996v1",
