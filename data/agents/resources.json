@@ -1,4 +1,29 @@
 {
-  "updatedAt": null,
-  "items": []
+  "updatedAt": "2026-12-31T17:38:16.836Z",
+  "items": [
+    {
+      "id": "https://arxiv.org/abs/2612.49083",
+      "title": "Meta-Rubrics: Learning to Discover Rubrics at Deployment for Efficient Task Adaptation",
+      "url": "https://arxiv.org/abs/2612.49083v1",
+      "source": "arXiv · LLM agent evaluation",
+      "category": "agents",
+      "kind": "paper",
+      "published": "2026-12-30T18:41:28.000Z",
+      "summary": "Large language model (LLM) agents are increasingly deployed in open-ended environments where task objectives are under-specified and no task-specific evaluator is available. Reinforcement learning (RL) and inference-time search have driven major gains in verifiable domains such…",
+      "addedAt": "2026-12-31T17:38:16.836Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    },
+    {
+      "id": "https://arxiv.org/abs/2612.48147",
+      "title": "Benchmarking and Improving GraphRAG Methods Under Polysemous Scenarios",
+      "url": "https://arxiv.org/abs/2612.48147v1",
+      "source": "arXiv · retrieval-augmented generation",
+      "category": "rag",
+      "kind": "paper",
+      "published": "2026-12-30T10:06:06.000Z",
+      "summary": "Graph Retrieval-Augmented Generation (GraphRAG) has shown advantages in complex question answering tasks such as multihop reasoning, since it can organize external knowledge into knowledge graphs constructed by large language models. However, to preserve graph connectivity,…",
+      "addedAt": "2026-12-31T17:38:16.836Z",
+      "addedBy": "SCOUT (proposed) · approved by merging the pull request"
+    }
+  ]
 }
