@@ -11,7 +11,9 @@
       "dryRun": false,
       "status": "success",
       "pr": {
-        "action": "pending"
+        "action": "exists",
+        "number": 36,
+        "url": "https://github.com/LOHITHK22/lohith-portfolio/pull/36"
       },
       "budget": {
         "used": 17,
@@ -173,10 +175,16 @@
         {
           "agent": "FORGE",
           "status": "success",
-          "summary": "Prepared a resource-library change: +2 proposed, −0 dead link(s). Publication: handed to the forge-publish job.",
+          "summary": "Prepared a resource-library change: +2 proposed, −0 dead link(s). Publication: not opened, FORGE pull request #36 is still open; one at a time.",
           "startedAt": "2026-12-31T22:28:55.571Z",
           "finishedAt": "2026-12-31T22:28:55.572Z",
-          "findings": [],
+          "findings": [
+            {
+              "title": "Pull request #36",
+              "url": "https://github.com/LOHITHK22/lohith-portfolio/pull/36",
+              "detail": "draft; the owner reviews and merges to publish"
+            }
+          ],
           "errors": [],
           "issues": []
         },
