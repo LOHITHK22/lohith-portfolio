@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { ADMIN_E2E_ENV, ADMIN_E2E_PORT } from "./tests/fixtures/admin-env.mjs";
 
 // End-to-end tests for /event and regression checks for existing pages.
 // Runs against a production build (`npm run build` first) using the locally
@@ -27,10 +28,20 @@ export default defineConfig({
       grep: /@mobile/,
     },
   ],
-  webServer: {
-    command: `npx next start -p ${PORT}`,
-    url: `http://localhost:${PORT}/event`,
-    reuseExistingServer: true,
-    timeout: 60_000,
-  },
+  webServer: [
+    {
+      command: `npx next start -p ${PORT}`,
+      url: `http://localhost:${PORT}/event`,
+      reuseExistingServer: true,
+      timeout: 60_000,
+    },
+    {
+      // The same build with a test-only owner configuration: exercises sign-in failures, sessions and action checks.
+      command: `npx next start -p ${ADMIN_E2E_PORT}`,
+      url: `http://localhost:${ADMIN_E2E_PORT}/robots.txt`,
+      env: ADMIN_E2E_ENV,
+      reuseExistingServer: true,
+      timeout: 60_000,
+    },
+  ],
 });

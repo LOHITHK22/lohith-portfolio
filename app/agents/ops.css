@@ -145,3 +145,11 @@
 .ops-tasks summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
 .ops-steps { margin: .5rem 0 0; padding-left: 1.2rem; font-size: .85rem; color: var(--o-fg-2); }
 .ops-steps span { color: var(--o-fg); }
+
+/* Owner command center (/admin/agents) */
+.admin-actions { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.2rem; }
+.admin-form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.5rem; }
+.admin-form input { min-height: 44px; padding: 0 0.75rem; border: 1px solid var(--o-line); border-radius: 6px; background: var(--o-panel-2); color: var(--o-fg); font-size: 0.9rem; }
+.admin-form button { min-height: 44px; padding: 0 1rem; border: 1px solid var(--o-silver); border-radius: 6px; background: transparent; color: var(--o-fg); font-size: 0.9rem; cursor: pointer; }
+.admin-form button:hover { background: var(--o-panel); }
+.admin-diff { max-height: 28rem; overflow: auto; margin-top: 0.6rem; padding: 0.8rem; font-size: 12px; line-height: 1.5; white-space: pre; color: var(--o-fg-2); background: var(--o-panel-2); border-radius: 6px; }
