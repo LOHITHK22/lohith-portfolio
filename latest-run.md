@@ -1,24 +1,24 @@
-## Portfolio agents · 2026-12-30 21:18 UTC
+## Portfolio agents · 2026-12-31 17:38 UTC
 
-Overall: ✅ **success** · trigger: schedule · mode: review · requests: 46/120
+Overall: ✅ **success** · trigger: schedule · mode: review · requests: 45/120
 
 | Agent | Status | Summary |
 |---|---|---|
 | NOVA | ✅ success | 6 screen(s) checked in motion; video: /@1440x900@1x 1920x1080 x0.83, /@1920x1080@1x 1920x1080 x1, /@390x844@3x 1080x1920 x1.32; 3 finding(s). |
 | ATLAS | ✅ success | 2 task(s) from 3 finding(s): P2 nova-typography -> NOVA (report); P3 nova-video-shimmer -> NOVA (report). |
-| ASTRA | ✅ success | Coordinated 7 agent(s); trigger schedule; 46/120 outbound requests used. |
-| SCOUT | ✅ success | 12/12 sources read; 3 new resource(s) verified and staged for review. |
-| SYNC | ➖ no-change | 5 repo(s) checked since 2026-12-29 17:40 UTC: 0 commit(s), 0 item(s) worth review. |
+| ASTRA | ✅ success | Coordinated 7 agent(s); trigger schedule; 45/120 outbound requests used. |
+| SCOUT | ✅ success | 12/12 sources read; 2 new resource(s) verified and staged for review. |
+| SYNC | ➖ no-change | 5 repo(s) checked since 2026-12-30 21:18 UTC: 0 commit(s), 0 item(s) worth review. |
 | SENTINEL | ✅ success | 9/9 live pages passed, 2/2 links OK; build/tests: lint success, typecheck success, agent unit tests success, build success, e2e tests success. |
-| PULSE | ✅ success | / LCP 208 ms, TTFB 57 ms, JS 208 KB, first video frame 351 ms (286 KB video); /recruiter LCP 244 ms, TTFB 56 ms, JS 182 KB; /event LCP 420 ms, TTFB 52 ms, JS 185 KB, 1 stall(s). 0 regression(s) vs previous run. 0 automated a11y finding(s). |
-| FORGE | ✅ success | Prepared a resource-library change: +3 proposed, −0 dead link(s). Branch pushed; PR creation is disabled in repo settings (link recorded). |
+| PULSE | ✅ success | / LCP 332 ms, TTFB 109 ms, JS 208 KB, first video frame 538 ms (286 KB video), 1 stall(s); /recruiter LCP 248 ms, TTFB 73 ms, JS 182 KB; /event LCP 396 ms, TTFB 73 ms, JS 185 KB. 0 regression(s) vs previous run. 0 automated a11y finding(s). |
+| FORGE | ✅ success | Prepared a resource-library change: +2 proposed, −0 dead link(s). Branch pushed; PR creation is disabled in repo settings (link recorded). |
 | PRISM | ⏭️ skipped | Not selected for this run. |
-| SCRIBE | ✅ success | Recorded run gh-52799408294-1. |
+| SCRIBE | ✅ success | Recorded run gh-53007779227-1. |
 
-Proposal: branch pushed, PR creation blocked by repo settings. Open it here: https://github.com/LOHITHK22/lohith-portfolio/compare/main...agent/resources-2026-12-30?expand=1
+Proposal: branch pushed, PR creation blocked by repo settings. Open it here: https://github.com/LOHITHK22/lohith-portfolio/compare/main...agent/resources-2026-12-31?expand=1
 
 ### NOVA
-- / @ 390x844@3x: /video/intro-v3/b-portrait-av1-crf30.webm: edge shimmer 14.3 (max 6) · nova-video-shimmer
+- / @ 390x844@3x: /video/intro-v3/b-portrait-av1-crf30.webm: edge shimmer 12.6 (max 6) · nova-video-shimmer
 - / @ 390x844@3x: "APPLIED AIDATA ENGINEERINGAUTONOMOUS SYS" 13.12px (min 14) · nova-typography
 - /recruiter @ 1920x1080@1x: "Professional impact" 12.8px (min 14) · nova-typography
 
@@ -27,10 +27,9 @@ Proposal: branch pushed, PR creation blocked by repo settings. Open it here: htt
 - P3 Edge shimmer in the intro video -> NOVA · 1 instance(s); report: no typed repair; recorded for NOVA
 
 ### SCOUT
-- [Safe in Words, Not in Deeds: Measuring the Stated-to-Enacted Safety Gap in Agentic Systems](https://arxiv.org/abs/2612.46899v1) · arXiv · LLM agent evaluation · 2026-12-29 · agents
-- [QCover: Coverage-Guaranteed Query Synthesis for Knowledge Self-Improvement](https://arxiv.org/abs/2612.44536v1) · arXiv · retrieval-augmented generation · 2026-12-28 · rag
-- [Apache Airflow providers/2026-12-29](https://github.com/apache/airflow/releases/tag/providers%2F2026-12-29) · Apache Airflow releases · 2026-12-30 · data-engineering
+- [Meta-Rubrics: Learning to Discover Rubrics at Deployment for Efficient Task Adaptation](https://arxiv.org/abs/2612.49083v1) · arXiv · LLM agent evaluation · 2026-12-30 · agents
+- [Benchmarking and Improving GraphRAG Methods Under Polysemous Scenarios](https://arxiv.org/abs/2612.48147v1) · arXiv · retrieval-augmented generation · 2026-12-30 · rag
 
 ### FORGE
-- [Proposal branch ready (open PR manually)](https://github.com/LOHITHK22/lohith-portfolio/compare/main...agent/resources-2026-12-30?expand=1) · review and merge to publish
+- [Proposal branch ready (open PR manually)](https://github.com/LOHITHK22/lohith-portfolio/compare/main...agent/resources-2026-12-31?expand=1) · review and merge to publish
 

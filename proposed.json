@@ -1,6 +1,18 @@
 {
   "items": [
     {
+      "id": "https://arxiv.org/abs/2612.49083",
+      "title": "Meta-Rubrics: Learning to Discover Rubrics at Deployment for Efficient Task Adaptation",
+      "url": "https://arxiv.org/abs/2612.49083v1",
+      "proposedAt": "2026-12-31T17:38:16.836Z"
+    },
+    {
+      "id": "https://arxiv.org/abs/2612.48147",
+      "title": "Benchmarking and Improving GraphRAG Methods Under Polysemous Scenarios",
+      "url": "https://arxiv.org/abs/2612.48147v1",
+      "proposedAt": "2026-12-31T17:38:16.836Z"
+    },
+    {
       "id": "https://arxiv.org/abs/2612.46899",
       "title": "Safe in Words, Not in Deeds: Measuring the Stated-to-Enacted Safety Gap in Agentic Systems",
       "url": "https://arxiv.org/abs/2612.46899v1",
