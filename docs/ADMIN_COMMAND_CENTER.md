@@ -37,14 +37,26 @@ There is deliberately **no** merge, approve, deploy, branch-protection, variable
   Actions run as the owner's GitHub account, so GitHub's own history shows them, and each is appended to `control/audit.json`.
 - **No MEND credentials:** the MEND App key never leaves the `mend-propose` environment, and this page cannot read it.
 
-Tests: `scripts/agents/tests/admin-session.test.mjs` (sealing, tampering, expiry, owner checks, CSRF, origin, confirmation) and `tests/e2e/admin.spec.ts` (404 without configuration, no public links, robots).
+Tests:
+- `scripts/agents/tests/admin-session.test.mjs`: sealing, tampering, expiry, owner checks, CSRF, origin, confirmation.
+- `tests/e2e/admin.spec.ts`: 404 without configuration, no public links, robots.
+- `tests/e2e/admin-configured.spec.ts`: a server with test-only settings. It covers:
+  - redirect to sign-in;
+  - the GitHub authorize URL and state cookie;
+  - a missing code, a forged state and a code GitHub refuses;
+  - expired, forged, re-keyed and non-owner sessions;
+  - a valid session that renders without exposing its token;
+  - actions refused without a session, from another origin, without the CSRF token or without the exact phrase.
 
 ## Setup (owner, about 10 minutes, $0)
 
 1. GitHub → Settings → Developer settings → GitHub Apps → **New GitHub App**:
    - name: for example `lohith-portfolio-admin`;
    - homepage: `https://lohithkovuri.store`;
-   - callback URL: `https://lohithkovuri.store/admin/callback`, plus a protected preview URL if you want to use it there;
+   - callback URLs (add both):
+     - `https://lohithkovuri.store/admin/callback` (production);
+     - `https://lohith-portfolio-git-feat-phase56-ad-322013-lohithk22s-projects.vercel.app/admin/callback` (the protected preview of PR #38, behind Vercel's login);
+   - leave **Request user authorization (OAuth) during installation** and **Enable Device Flow** unticked;
    - tick **Expire user authorization tokens**;
    - webhook: off;
    - repository permissions: **Contents: Read and write**, **Actions: Read and write**, **Issues: Read and write**, **Pull requests: Read-only**;
@@ -56,7 +68,13 @@ Tests: `scripts/agents/tests/admin-session.test.mjs` (sealing, tampering, expiry
    - `ADMIN_SESSION_SECRET` (`openssl rand -base64 48`);
    - `ADMIN_GITHUB_LOGIN` = `LOHITHK22`;
    - `ADMIN_GITHUB_ID` = your numeric id (`gh api user --jq .id`).
-4. Redeploy, open `https://lohithkovuri.store/admin/login` and sign in.
+4. **Verify on the protected preview before merging #38.** In Vercel, add the five variables to **Preview** and limit them to the branch `feat/phase56-admin-command-center`. Then redeploy that branch (push any commit, or use Vercel → Deployments → Redeploy).
+5. Open the preview URL above while signed in to Vercel. Then:
+   - visit `/admin/agents`: you are sent to GitHub, then back, signed in;
+   - check that a private window, or another GitHub account, is refused;
+   - check that **Sign out** works;
+   - run one harmless action: `RUN scout`.
+6. After #38 is merged, add the same variables to **Production**. Use a new `ADMIN_SESSION_SECRET` there; it is fine for preview and production to differ. Redeploy and sign in at `https://lohithkovuri.store/admin/login`.
 
 `main`'s ruleset still blocks any direct write to `main`, even with this App's Contents permission. Only `agent-data` and branches can be written.
 

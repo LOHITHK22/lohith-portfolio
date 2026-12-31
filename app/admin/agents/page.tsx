@@ -70,7 +70,7 @@ export default async function CommandCenter({ searchParams }: { searchParams: { 
               {[
                 ["Emergency stop", { on: "On: nothing is repaired or published", off: "Off", unset: "Not set: fails closed", unavailable: "Unreadable: fails closed" }[control]],
                 ["Daily monitoring", schedule.error ? "unavailable" : astra],
-                ["Weekly repairs (MEND)", schedule.error ? "unavailable" : mend],
+                ["Daily repairs (MEND)", schedule.error ? "unavailable" : mend],
                 ["Repair PRs awaiting your review", prs.error ? "unavailable" : String(prs.production.length)],
                 ["Verified · rejected repairs", `${ops.verified} · ${ops.rejected}`],
                 ["Executions, last 30 days", `${health.d30.executions} (${health.d30.failures} failed)`],
