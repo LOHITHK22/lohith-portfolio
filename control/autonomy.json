@@ -1,4 +1,7 @@
 {
-  "emergencyStop": true,
-  "reason": "re-enabled automatically after demonstration https://github.com/LOHITHK22/lohith-portfolio/actions/runs/50925613573"
+  "emergencyStop": false,
+  "reason": "released for the seven-day controlled pilot (owner approval, Phase 5.7) after production verification of 37162fd",
+  "pilotStartedAt": "2026-12-31T22:22:30Z",
+  "pilotEndsAt": "2027-01-07T22:22:30Z",
+  "pilotApprovedBy": "owner approval, Phase 5.7"
 }
