@@ -1,6 +1,18 @@
 {
   "items": [
     {
+      "id": "https://arxiv.org/abs/2612.50420",
+      "title": "Arena-OM: Agent Harness for Ontology Matching Evaluation",
+      "url": "https://arxiv.org/abs/2612.50420v1",
+      "proposedAt": "2027-01-01T17:52:50.365Z"
+    },
+    {
+      "id": "https://arxiv.org/abs/2612.50902",
+      "title": "RAGossip: Inferring Document Membership in RAG through Target Fact Recovery",
+      "url": "https://arxiv.org/abs/2612.50902v1",
+      "proposedAt": "2027-01-01T17:52:50.365Z"
+    },
+    {
       "id": "https://arxiv.org/abs/2612.45911",
       "title": "Real Returns, Misleading Lessons: Experience Mirage in Financial LLM Agents",
       "url": "https://arxiv.org/abs/2612.45911v1",
