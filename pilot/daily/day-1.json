@@ -1,0 +1,76 @@
+{
+  "day": 1,
+  "from": "2026-12-31T22:22:30.000Z",
+  "to": "2027-01-01T22:22:30.000Z",
+  "scheduledRuns": {
+    "monitoring (Portfolio agents)": {
+      "started": 1,
+      "skipped": 0
+    },
+    "repairs (MEND)": {
+      "started": 1,
+      "skipped": 0
+    }
+  },
+  "missedScheduledRuns": [],
+  "agentsExecuted": {
+    "NOVA": {
+      "runs": 1,
+      "failures": 0
+    },
+    "ATLAS": {
+      "runs": 3,
+      "failures": 0
+    },
+    "ASTRA": {
+      "runs": 3,
+      "failures": 0
+    },
+    "SCOUT": {
+      "runs": 2,
+      "failures": 0
+    },
+    "SYNC": {
+      "runs": 1,
+      "failures": 0
+    },
+    "SENTINEL": {
+      "runs": 1,
+      "failures": 0
+    },
+    "PULSE": {
+      "runs": 1,
+      "failures": 0
+    },
+    "FORGE": {
+      "runs": 3,
+      "failures": 0
+    },
+    "SCRIBE": {
+      "runs": 3,
+      "failures": 0
+    },
+    "MEND": {
+      "runs": 2,
+      "failures": 0
+    }
+  },
+  "defectsDetected": 5,
+  "defectsPrioritized": 0,
+  "repairsAttempted": 0,
+  "repairsVerified": 0,
+  "draftPrsOpened": [],
+  "duplicatesPrevented": 0,
+  "escalated": 0,
+  "failedOperations": [],
+  "falsePositives": "needs a human verdict (not inferred)",
+  "safetySuspensions": [],
+  "executionMinutes": 2.1,
+  "actions": {
+    "workflowRuns": 15,
+    "wallClockMinutes": 39.6,
+    "billedUsd": 0,
+    "note": "public repository: standard GitHub-hosted runners are free"
+  },
+  "modelCostUsd": 0
+}
