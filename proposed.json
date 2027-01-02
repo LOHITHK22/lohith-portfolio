@@ -1,6 +1,18 @@
 {
   "items": [
     {
+      "id": "https://arxiv.org/abs/2612.50090",
+      "title": "Prefill-Only Inference-Cost Attacks and Defenses in Reasoning RAG via Conflict-Induced Hesitation",
+      "url": "https://arxiv.org/abs/2612.50090v1",
+      "proposedAt": "2027-01-02T16:41:41.131Z"
+    },
+    {
+      "id": "https://arxiv.org/abs/2612.50332",
+      "title": "Ontology World Models",
+      "url": "https://arxiv.org/abs/2612.50332v1",
+      "proposedAt": "2027-01-02T16:41:41.131Z"
+    },
+    {
       "id": "https://arxiv.org/abs/2612.50420",
       "title": "Arena-OM: Agent Harness for Ontology Matching Evaluation",
       "url": "https://arxiv.org/abs/2612.50420v1",

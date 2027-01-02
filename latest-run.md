@@ -1,4 +1,4 @@
-## Portfolio agents · 2027-01-01 17:52 UTC
+## Portfolio agents · 2027-01-02 16:41 UTC
 
 Overall: ✅ **success** · trigger: schedule · mode: review · requests: 43/120
 
@@ -8,22 +8,22 @@ Overall: ✅ **success** · trigger: schedule · mode: review · requests: 43/12
 | ATLAS | ✅ success | 1 task(s) from 1 finding(s): P3 nova-video-shimmer -> NOVA (escalate). |
 | ASTRA | ✅ success | Coordinated 7 agent(s); trigger schedule; 43/120 outbound requests used. |
 | SCOUT | ✅ success | 12/12 sources read; 2 new resource(s) verified and staged for review. |
-| SYNC | ➖ no-change | 5 repo(s) checked since 2026-12-31 22:28 UTC: 0 commit(s), 0 item(s) worth review. |
+| SYNC | ➖ no-change | 5 repo(s) checked since 2027-01-01 17:52 UTC: 0 commit(s), 0 item(s) worth review. |
 | SENTINEL | ✅ success | 9/9 live pages passed, 2/2 links OK; build/tests: lint success, typecheck success, agent unit tests success, build success, e2e tests success. |
-| PULSE | ✅ success | / LCP 264 ms, TTFB 62 ms, JS 208 KB, first video frame 400 ms (286 KB video), 1 stall(s); /recruiter LCP 212 ms, TTFB 56 ms, JS 182 KB; /event LCP 448 ms, TTFB 54 ms, JS 185 KB, 1 stall(s). 0 regression(s) vs previous run. 0 automated a11y finding(s). |
+| PULSE | ✅ success | / LCP 228 ms, TTFB 60 ms, JS 208 KB, first video frame 356 ms (286 KB video); /recruiter LCP 180 ms, TTFB 58 ms, JS 182 KB; /event LCP 416 ms, TTFB 55 ms, JS 185 KB. 0 regression(s) vs previous run. 0 automated a11y finding(s). |
 | FORGE | ✅ success | Prepared a resource-library change: +2 proposed, −0 dead link(s). Publication: handed to the forge-publish job. |
 | PRISM | ⏭️ skipped | Not selected for this run. |
-| SCRIBE | ✅ success | Recorded run gh-53174376637-1. |
+| SCRIBE | ✅ success | Recorded run gh-53324587425-1. |
 
 Proposal: undefined
 
 ### NOVA
-- / @ 390x844@3x: /video/intro-v3/b-portrait-av1-crf30.webm: edge shimmer 9.5 (max 6) · nova-video-shimmer
+- / @ 390x844@3x: /video/intro-v3/b-portrait-av1-crf30.webm: edge shimmer 13.8 (max 6) · nova-video-shimmer
 
 ### ATLAS
 - P3 Edge shimmer in the intro video -> NOVA · 1 instance(s); escalate: no typed repair; NOVA owns it and a human decides
 
 ### SCOUT
-- [Arena-OM: Agent Harness for Ontology Matching Evaluation](https://arxiv.org/abs/2612.50420v1) · arXiv · LLM agent evaluation · 2026-12-31 · agents
-- [RAGossip: Inferring Document Membership in RAG through Target Fact Recovery](https://arxiv.org/abs/2612.50902v1) · arXiv · retrieval-augmented generation · 2026-12-31 · rag
+- [Prefill-Only Inference-Cost Attacks and Defenses in Reasoning RAG via Conflict-Induced Hesitation](https://arxiv.org/abs/2612.50090v1) · arXiv · retrieval-augmented generation · 2026-12-31 · rag
+- [Ontology World Models](https://arxiv.org/abs/2612.50332v1) · arXiv · LLM agent evaluation · 2026-12-31 · agents
 
